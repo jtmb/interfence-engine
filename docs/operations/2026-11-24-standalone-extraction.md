@@ -75,7 +75,23 @@ running. No model was loaded and no controller action was started.
 ```text
 python -B scripts/checks/check_repository.py
   python_syntax_files 287, skills 20, PowerShell syntax 23 passed, failures []
+
+python -B -m unittest discover -s scripts/checks -p 'test_*.py'
+  Ran 644 tests
+  delivered folder : failures=1, errors=84, skipped=4
+  source component : failures=1, errors=84, skipped=4
+  failing test IDs : identical sets (Compare-Object empty)
+
+cargo test --release --locked  (in scripts/runtime/interfence-engine)
+  test result: ok. 21 passed; 0 failed
 ```
+
+The 85 failing Python tests are pre-existing and environmental, not caused by the
+move: the identical set fails in the untouched source component. They need the
+compiled native runtime artifacts and the live installation (`D:\Codex\strata`)
+that this folder does not ship; one of them,
+`test_snapshot_check_matches_the_live_install_when_present`, deliberately compares
+the deploy snapshot against that live install and reports drift.
 
 ## Decisions recorded during the move
 
