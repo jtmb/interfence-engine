@@ -1,0 +1,383 @@
+{
+  "schema": 1,
+  "host": "192.168.0.13",
+  "port": 8082,
+  "default_model": "qwen3.8-flash-next-coder-iq1_m-huihui-uncensored",
+  "idle_timeout_seconds": 300,
+  "models": {
+    "qwen3.8-flash-next-coder-iq1_m-huihui-uncensored": {
+      "name": "Strata Coder \u2014 Uncensored",
+      "profile": "D:\\Codex\\strata\\strata-coder-uncensored-latest.json",
+      "profile_sha256": "fc6e84e8e6f8ac335a669d0ed88df61a202b3725a8f86564e4f79ca1e7206c24"
+    },
+    "qwen3.8-flash-next-coder-iq1_m": {
+      "name": "Strata Coder \u2014 Standard",
+      "profile": "D:\\Codex\\strata\\profiles\\coder-standard.json",
+      "profile_sha256": "79f822b6cd1baa1c9df77dcbc2864dc073ce07e8db01f4e497be8ade1a645821"
+    },
+    "qwen3.8-9b-distill-q8_0": {
+      "name": "Strata Qwen3.8 9B Distill \u2014 Q8 (llama.cpp)",
+      "profile": "D:\\Codex\\strata\\profiles\\model-library-2026-11-09\\qwen9b-q8.json",
+      "profile_sha256": "6f89cab60e6053c5381f807cdedd128b1530c59a5b98f9cf4841cce8d2c70c7f"
+    },
+    "lmstudio:qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive": {
+      "name": "Qwen3.6 35B A3B Uncensored HauhauCS Aggressive",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-cbf05e65eef3.json",
+      "profile_sha256": "873ef0eddd2942f139ab363860ca8b737382fa573d2fc60bf08fa2a4e0026e3b"
+    },
+    "lmstudio:google/gemma-4-26b-a4b-qat": {
+      "name": "Gemma 4 26B A4B QAT",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-94dd42fede2e.json",
+      "profile_sha256": "f36b7caa15081e0323801f17391e4c3dd6cb01fed1ab82f857eab148bcf11bc6"
+    },
+    "lmstudio:gemma4-26b-a4b-uncensored-hauhaucs-balanced": {
+      "name": "Gemma4 26B A4B Uncensored HauhauCS Balanced",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-e3c3295f0bf7.json",
+      "profile_sha256": "bf2e520fc6c19a716b56e7206c7b04c92728c8b559a478561260481c2c5d87a2"
+    },
+    "lmstudio:qwen3.8-9b-distill": {
+      "name": "Qwen3.8 9B",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-aa52e32db954.json",
+      "profile_sha256": "408b6939c5b756e11b01e0027a2dd2b7f7e539abdc9e94bcc3de1d1bbdc06585"
+    },
+    "lmstudio:qwen3.8-27b-uncensored": {
+      "name": "Qwen3.8 27B Uncensored",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-cc9ffb65b8e6.json",
+      "profile_sha256": "95ce97fbd61eb05938c621410802a133e257dc50e0ffcb42d2e9113002d4d3b7"
+    },
+    "lmstudio:qwen/qwen3.8-27b": {
+      "name": "Qwen3.8 27B",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-401ffb2c754c.json",
+      "profile_sha256": "1d257e999e1ba5215d544d82955eaaf19643d3b5623200a18417c5a8659f88b0"
+    },
+    "lmstudio:qwen2.5-coder-3b-instruct": {
+      "name": "Qwen2.5 Coder 3B Instruct",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-bae3a681777e.json",
+      "profile_sha256": "013a2d7c4dca1590afdb3cf4e08d0b3eb0135830b744493780d0c9aecc7d6bb1"
+    },
+    "lmstudio:qwen/qwen3.5-9b": {
+      "name": "Qwen3.5 9B",
+      "profile": "D:\\Codex\\strata\\profiles\\lmstudio-00fbfb02d898.json",
+      "profile_sha256": "78930615aa89953bfe79a77ea94b8e74a54e51d709cc0b35e4725689a1439df1"
+    },
+    "qwen3.6-35b-a3b-hauhaucs-q4km-llamacpp": {
+      "name": "Qwen3.6 35B-A3B Uncensored \u2014 Q4_K_M",
+      "profile": "D:\\Codex\\strata\\profiles\\model-library-2026-11-09\\qwen36-uncensored-guarded.json",
+      "profile_sha256": "6f94b533729d3567aa98832a3a1322a9bf6c9dad4a7f66413d4020f18bbbbb9a"
+    },
+    "qwopus3.8-27b-coder-flash-q4km-mtp-llamacpp": {
+      "name": "Qwopus3.8 27B Coder Flash \u2014 Q4_K_M MTP (Q8_0 KV)",
+      "profile": "D:\\Codex\\strata\\profiles\\model-library-2026-11-09\\qwopus-coder-flash-guarded.json",
+      "profile_sha256": "7621726467ce9c4c662ab9308f8be435d780564274dd3e50d4e89163988a778b"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp": {
+      "name": "CyberTiel35B-A3B \u2014 UD-Q4_K_XL MTP (128K)",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel35b-q4xl-mtp-cpuvision-u256-mtp3-t10-cache-adaptive-cold-mtp-v3.json",
+      "profile_sha256": "00649a5908b6d229da2e2aa48b3c7794e665d8ccf35dddaa38a8764464e784f8"
+    },
+    "ornith-1.5-9b-q8_0-llamacpp-pageable-b12177-msvc-greedy-draft": {
+      "name": "Ornith 1.5 9B \u00b7 Q8_0",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-b12177-msvc-greedy-draft-q8-interactive.json",
+      "profile_sha256": "59a2ffcb82859142f717bee47c8a1361b93d1484a3e4ad3eb876de4b5827ae01"
+    }
+  },
+  "model_library_root": "F:\\Strata-data\\models",
+  "model_library_policy": "owned-native-only-v1",
+  "benchmark_models": {
+"cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-buffer-packing-v1-candidate": {
+    "name": "CyberTiel private buffer packing candidate",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-buffer-packing-v1-candidate.json",
+    "profile_sha256": "8b98ee4900506eb7307c6b221a230c1ab3ddd230d0651ee8cbcfa91dd4ca9e96"
+  },
+  "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-buffer-packing-v1-control": {
+    "name": "CyberTiel private buffer packing control",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-buffer-packing-v1-control.json",
+    "profile_sha256": "5e631a87a0aa51f4b481b1369b9b3a532bd7ddb4c6a8126160d296d7512d893d"
+  },
+"cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-kv-priority-v2-candidate": {
+    "name": "CyberTiel private multibuffer cache priority candidate",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-kv-priority-v2-candidate.json",
+    "profile_sha256": "4bf98626075771756735bd4336be3f4e20cc108d4066c27dd6de5af533cea813"
+  },
+  "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-kv-priority-v2-control": {
+    "name": "CyberTiel private multibuffer cache priority control",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-kv-priority-v2-control.json",
+    "profile_sha256": "7c7966edf80de57595981c486a380faae68aabd567243a3f7a3d7fbc11a2171a"
+  },
+"cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-kv-priority-v1-candidate": {
+    "name": "CyberTiel private cache priority candidate",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-kv-priority-v1-candidate.json",
+    "profile_sha256": "d369a173155a1da8c0e63635f05d5218386230de1460fdd97a96a2170635826c"
+  },
+  "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-kv-priority-v1-control": {
+    "name": "CyberTiel private cache priority control",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-kv-priority-v1-control.json",
+    "profile_sha256": "05bce8853c85a2be34081a94fb97cc443a1fff347ed8e75ba54f39677e157c31"
+  },
+"cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-openmp-wait-v1-candidate": {
+    "name": "CyberTiel private OpenMP wait candidate",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-openmp-wait-v1-candidate.json",
+    "profile_sha256": "01cbbc9f4601b1885d9f6e28caae1bf776ae113a30cca24394cd606bdc987df9"
+  },
+  "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-openmp-wait-v1-control": {
+    "name": "CyberTiel private OpenMP wait control",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-openmp-wait-v1-control.json",
+    "profile_sha256": "d8b2d9e70987a431a0e2b288c8794219d59ec50c6e780ac9b4717a9f756e8b9c"
+  },
+"cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-gpu-timing-diagnostic-v1": {
+    "name": "CyberTiel private GPU timing diagnostic",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-gpu-timing-diagnostic-v1.json",
+    "profile_sha256": "29d478fd2e68d0ac69677b223de46fece68232457afb430b3d289765231019b3"
+  },
+"cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-sampler-backup-v1-candidate": {
+    "name": "CyberTiel private sampler backup candidate",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-sampler-backup-v1-candidate.json",
+    "profile_sha256": "97f76ee54e78a717d336831dceb36a0fc40a8504df347a233cce505cf5e5d073"
+  },
+  "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-sampler-backup-v1-control": {
+    "name": "CyberTiel private sampler backup control",
+    "profile": "D:\\Codex\\strata\\profiles\\cybertiel-sampler-backup-v1-control.json",
+    "profile_sha256": "6e345c1f69e5819e6d9411e221e545c66b676221f77ffdcd3174a4a139a17075"
+  },
+    "ornith-1.5-9b-q8_0-agentic-screen": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-q8-screen.json",
+      "profile_sha256": "ba40ec9ccd4ea615934b213fa7437f8bf48b654807771dd499a3dcdb35ff85c5"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp2": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen MTP2",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp2-q8-screen.json",
+      "profile_sha256": "f93316fa09614d59cbee76c554033ebe7e54078c2788ed0b4c60b00397f857f5"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen MTP3",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-q8-screen.json",
+      "profile_sha256": "d42810a688d6e4f14ad5670d99ed7a1434fa063ce80bf58990cbb3df202b5072"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp4": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen MTP4",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp4-q8-screen.json",
+      "profile_sha256": "a780e3f18cd778f033d964ab37088d7198ce97a61f6118dfa66f55d93826a6e4"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen MTP6",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-q8-screen.json",
+      "profile_sha256": "0d79fc92e05c0eb3a043ea3b2d76d3cf687be1e47007907486ceb953f3a2b61c"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp2-gpu-sampling": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen MTP2 GPU sampler",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp2-gpu-sampling-q8-screen.json",
+      "profile_sha256": "4673ad43ad9a1e992f480202bfed8a72ec964d0ede31b20855128bad420ecd81"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 guarded screen MTP3 GPU sampler",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-q8-screen.json",
+      "profile_sha256": "6ebff68f7c3749b3c1de0d45482f88ec6ee269f9014f41cf2b547c08e87ba783"
+    },
+    "ornith-1.5-9b-q8_0-llamacpp": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 interactive",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-q8-interactive.json",
+      "profile_sha256": "b97d0f50b9d06462f56544074fd879e44fd07d2ea36432bc6610410cb48f4694"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP0 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-pageable-q8-screen.json",
+      "profile_sha256": "697de8578bff94e22ff076bd6aa539d252083b7c7ffdf2b15a2d1c279fc9cc91"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp2-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP2 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp2-pageable-q8-screen.json",
+      "profile_sha256": "47e4314ab54c42b9be92aab605f27729a94e03a2994b3e25fcb6878829e77cc3"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-pageable-q8-screen.json",
+      "profile_sha256": "839c68846b0f613ae30c6da2e4ee3aa8748ea4d84539143687c7b4b8ed0b5e14"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp4-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP4 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp4-pageable-q8-screen.json",
+      "profile_sha256": "cc1395195b78de7ffbc70ab8249d256d4c613017254c615712998bd3829a5921"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-pageable-q8-screen.json",
+      "profile_sha256": "a660a957f226ca411d351aff462c74196288300d07c29d682745a570c99cf2b8"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp2-gpu-sampling-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP2 GPU sampler guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp2-gpu-sampling-pageable-q8-screen.json",
+      "profile_sha256": "811c5ad091316b1a61e9d280dcb9d0161dc6e70695e667ff3f29b7a639c9467a"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-q8-screen.json",
+      "profile_sha256": "87e598ced2cf39f383ea6dfbf34c1ccab88ac1553003834f5fd7182aaca7d05c"
+    },
+    "ornith-1.5-9b-q8_0-llamacpp-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP2 interactive",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp2-pageable-q8-interactive.json",
+      "profile_sha256": "db4b43a8ff41c8acf949bd9f695636dd59728501eaa48b27d227e7f4d1cb6beb"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp4-gpu-sampling-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP4 GPU sampler guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp4-gpu-sampling-pageable-q8-screen.json",
+      "profile_sha256": "52d322f2ff079fbf501fd37bc72583fb96bb384042ab3b1c121a116f840e7aa3"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-gpu-sampling-pageable": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-q8-screen.json",
+      "profile_sha256": "221becc02927e7a0f24082a217ee2059a20a7dcd269ac4fa83f6f4e5eb79f97e"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-pageable-u32": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP0 u32 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-pageable-u32-q8-screen.json",
+      "profile_sha256": "812af31f0a16aa985827758b129f0cc3db3f5597738d1c4b7b4bc3c84b3922db"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-pageable-u32": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 u32 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-pageable-u32-q8-screen.json",
+      "profile_sha256": "bc083390d9b6a4cae16d531035bb3aa154e282c3b9d7c77f9ff7537c3d568432"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp4-gpu-sampling-pageable-u32": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP4 GPU sampler u32 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp4-gpu-sampling-pageable-u32-q8-screen.json",
+      "profile_sha256": "2b118ebe18636ee2e59f409f7b5c041fbabea0f4d0082a5526b54d94d0b93a62"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-gpu-sampling-pageable-u32": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler u32 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-u32-q8-screen.json",
+      "profile_sha256": "01f57d2f787c2086b935b91209dc094f6e12076b6a3e2d1e4a514d1ed532ab7f"
+    },
+    "ornith-1.5-9b-q8_0-llamacpp-pageable-u32": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler u32 interactive",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-u32-q8-interactive.json",
+      "profile_sha256": "5d9792afcd68efedacb9259d1b1acad92a022c8ffa82df044d2ae516b052a130"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-pageable-b12177": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP0 b12177 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-pageable-b12177-q8-screen.json",
+      "profile_sha256": "3e810e26a3f874e83e1c8f14f493f49c70aa44980a8a184874b0a33b61827394"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp2-pageable-b12177": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP2 b12177 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp2-pageable-b12177-q8-screen.json",
+      "profile_sha256": "c83ec1eceebe04c855bc8f4e81bc2cd4f8d1e3c37667c0752784b660e7597418"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-pageable-b12177": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 b12177 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-pageable-b12177-q8-screen.json",
+      "profile_sha256": "1bc605a8f1a126fc33d5d3b4aac7aad16eb7e4fcae20d22a192f6565a1daed61"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-pageable-b12177": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 b12177 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-pageable-b12177-q8-screen.json",
+      "profile_sha256": "62774305c209bd7ae51003a5f6a104e648e966f0fa37dd5992133b7485a1c76f"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-b12177": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler b12177 guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-b12177-q8-screen.json",
+      "profile_sha256": "4b425c2fc695561cb961b08c487bd47456e226f8b65128ba98c3f00666e725b0"
+    },
+    "ornith-1.5-9b-q8_0-llamacpp-pageable-b12177": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 b12177 interactive",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-pageable-b12177-q8-interactive.json",
+      "profile_sha256": "27d33882cd6bfb23dad606cf1ec3e7c938207cb368c7de370e18fa574077dac6"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-b12177-greedy-draft": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler b12177 greedy draft guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-b12177-greedy-draft-q8-screen.json",
+      "profile_sha256": "ac78c86f2d578631362b4552f7114b6b0ebe9306d54bb536c9541fc2597dba86"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-gpu-sampling-pageable-b12177-greedy-draft": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler b12177 greedy draft guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-b12177-greedy-draft-q8-screen.json",
+      "profile_sha256": "9cafa553d2c5b43916802443a3320b3b7fbc410aef201070438d0070b8b8c09c"
+    },
+    "ornith-1.5-9b-q8_0-llamacpp-pageable-b12177-greedy-draft": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler b12177 greedy draft interactive",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-b12177-greedy-draft-q8-interactive.json",
+      "profile_sha256": "c4716d23cd356452a0f147d487fe393ed19d650623a9900bb5c139a50c308753"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-b12177-msvc-greedy-draft": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler MSVC parity greedy draft guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-b12177-msvc-greedy-draft-q8-screen.json",
+      "profile_sha256": "28f41341a8d57959ca93b8fb86e24e731fe2ff22a66e2e12066b4b86eff85c41"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-gpu-sampling-pageable-b12177-msvc-greedy-draft": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler MSVC parity greedy draft guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-b12177-msvc-greedy-draft-q8-screen.json",
+      "profile_sha256": "371d62b523ab0e7566534753c0c3ba0f82b96cc86db62ebd8ed10423bd6d8504"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-mmq": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler MSVC parity greedy draft u128 MMQ guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-mmq-q8-screen.json",
+      "profile_sha256": "190bde6f649f4ad8442061c6885525eade97e9f59e07e8331494b3118a63023d"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-mmq": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler MSVC parity greedy draft u128 MMQ guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-mmq-q8-screen.json",
+      "profile_sha256": "9e46e158bbbf24d08552f7ced19266aa18e55214f5e4fc18206b479be5718d55"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-msvc": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP3 GPU sampler MSVC parity u128 probabilistic GPU guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-msvc-q8-screen.json",
+      "profile_sha256": "348563a182602fcfabe8c515fe0e184889782510fae73c8cf243349ad1bb1917"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp6-gpu-sampling-pageable-u128-b12177-msvc": {
+      "name": "Ornith 1.5 9B \u00b7 Q8 \u00b7 pageable MTP6 GPU sampler MSVC parity u128 probabilistic GPU guarded screen",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp6-gpu-sampling-pageable-u128-b12177-msvc-q8-screen.json",
+      "profile_sha256": "faa0916fb331778c1d69c10c03f76113577fe21684b2e32b1c821a42d7d4082a"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-gpu-profile": {
+      "name": "Ornith GPU timing diagnostic (not a speed candidate)",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-gpu-profile-q8-screen.json",
+      "profile_sha256": "d39aa1de6a32a77ef139b81a541247a209ad7664dcf48ff061a2db2dc32386b8"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft": {
+      "name": "Ornith draft-head matched control",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-msvc-greedy-draft-q8-screen.json",
+      "profile_sha256": "ebdf4cbbe01c2b3f3faa56a8248f7545958aa66a0fb2a1a24c652614af881211"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-vsub-greedy-draft": {
+      "name": "Ornith draft-head candidate",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-vsub-greedy-draft-q8-screen.json",
+      "profile_sha256": "2b6367cef016dbc9820a5d70b0c0287af385ddaf9943dcb90ffa41fc52de065f"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-vsub-linked-greedy-draft": {
+      "name": "Ornith draft-head candidate",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-vsub-linked-greedy-draft-q8-screen.json",
+      "profile_sha256": "7ec32459e1fb35ce4b81ad168e39e8f4cc66e6540e187b71f6571a58adc36a59"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-vsub-chunked-greedy-draft": {
+      "name": "Ornith draft-head candidate",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-vsub-chunked-greedy-draft-q8-screen.json",
+      "profile_sha256": "451975131e1178fe78e475f101ecc8ad442478949043dd07c60be750e4532a63"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-vsub-budget-greedy-draft-full-head": {
+      "name": "Ornith draft-head matched control",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-vsub-budget-greedy-draft-full-head-q8-screen.json",
+      "profile_sha256": "c1cf1cd390b22173daab0712e874e36a1bbaedd4a3ad15207e41bf6431c8042d"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-gpu-sampling-pageable-u128-b12177-vsub-budget-greedy-draft": {
+      "name": "Ornith draft-head candidate",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-gpu-sampling-pageable-u128-b12177-vsub-budget-greedy-draft-q8-screen.json",
+      "profile_sha256": "e8b23f1512305f05afff65ad88a98148eed8d377ef43259025ac1d3bc491a78f"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-pageable-u128-b12177-vsub-budget-greedy-draft-full-head": {
+      "name": "Ornith draft-head matched control",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-pageable-u128-b12177-vsub-budget-greedy-draft-full-head-q8-screen.json",
+      "profile_sha256": "22dc0391627007fba165c888c43bc631e388b6d6e09f226bde1d3b1402869d6a"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-mtp3-pageable-u128-b12177-vsub-budget-greedy-draft": {
+      "name": "Ornith draft-head candidate",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-mtp3-pageable-u128-b12177-vsub-budget-greedy-draft-q8-screen.json",
+      "profile_sha256": "c2eca62154b217c18f52aaee16db48627db82abbcea4a7eaa67accbf398f9b74"
+    },
+    "ornith-1.5-9b-q8_0-agentic-screen-pageable-u128-b12177-vsub-budget-full-head": {
+      "name": "Ornith draft-head matched control",
+      "profile": "D:\\Codex\\strata\\model-setup\\2026-11-09-agentic9b\\profiles\\ornith-pageable-u128-b12177-vsub-budget-full-head-q8-screen.json",
+      "profile_sha256": "b8d0ba674340e3422e35550dd229713c8441e90916dd4084c4973a6e783792b6"
+    }
+  }
+}

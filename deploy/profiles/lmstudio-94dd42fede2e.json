@@ -1,0 +1,8 @@
+{
+  "engine": "lmstudio",
+  "model_key": "google/gemma-4-26b-a4b-qat",
+  "port": 1234,
+  "model_name": "lmstudio:google/gemma-4-26b-a4b-qat",
+  "max_context": 51152,
+  "tokenizer_sdk": "C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\lm-studio-mcps-setup\\node_modules\\@lmstudio\\sdk\\dist\\index.cjs"
+}

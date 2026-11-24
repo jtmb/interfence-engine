@@ -1,0 +1,15 @@
+{
+  "id": "13cc29e023224b259c828f5b06635737",
+  "state": "failed",
+  "suite": "prompt-cache-v1",
+  "models": [
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp"
+  ],
+  "samples": 2,
+  "completed": 0,
+  "total": 2,
+  "phase": "Keep 15 GiB free on C: and 15 GiB on the runtime drive after the 3.00 GiB job estimate",
+  "estimated_output_bytes": 3221225472,
+  "error": "Keep 15 GiB free on C: and 15 GiB on the runtime drive after the 3.00 GiB job estimate",
+  "retired": true
+}

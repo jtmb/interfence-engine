@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-02",
+  "scope": "Strata allocation diagnosis, no TPS acceptance",
+  "runs": [
+    {
+      "run_id": "2026-11-02_021306_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf512-stageRing8-noLibraryWarm-trace",
+      "regeneration": "D:\\Codex\\strata\\candidate-0.1.52\\control\\python\\python.exe -B C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\strata-workbench\\scripts\\benchmarks\\strata_guarded_screen.py --variant control --pcie-frac 0.55 --embed-vram --cache 3500 --prefill 512 --stager-ring 8 --no-library-warm --trace-startup --repeats 3",
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "scope": "Short-input screen; not occupied-128K or promotion acceptance",
+      "library_warm": false,
+      "stager_threads": null,
+      "runtime_upload_staging_below_mib": null,
+      "pageable_fallback_diagnostic": null,
+      "replies": 0,
+      "decode_tps": null,
+      "peak_shared_mib": 712.9296875,
+      "peak_dedicated_gib": 18.278594970703125,
+      "minimum_available_ram_gib": 13.932849884033203,
+      "native_allocation_failure_lines": null,
+      "last_allocation_mark": "strata trace: 1946 MiB free after before the prompt path init",
+      "missing_rocsolver_kpack_warnings": 0,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_021628_strata-coder-short-control-aa34a07f",
+      "regeneration": "D:\\Codex\\strata\\candidate-0.1.52\\control\\python\\python.exe -B C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\strata-workbench\\scripts\\benchmarks\\strata_guarded_screen.py --variant control --pcie-frac 0.55 --embed-vram --cache 3500 --prefill 512 --stager-ring 8 --stager-threads 4 --no-library-warm --trace-startup --repeats 3",
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "scope": "Short-input screen; not occupied-128K or promotion acceptance",
+      "library_warm": false,
+      "stager_threads": 4,
+      "runtime_upload_staging_below_mib": null,
+      "pageable_fallback_diagnostic": null,
+      "replies": 0,
+      "decode_tps": null,
+      "peak_shared_mib": 704.9296875,
+      "peak_dedicated_gib": 18.326950073242188,
+      "minimum_available_ram_gib": 13.899406433105469,
+      "native_allocation_failure_lines": null,
+      "last_allocation_mark": "strata trace: 1942 MiB free after before the prompt path init",
+      "missing_rocsolver_kpack_warnings": 0,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_021750_strata-coder-short-control-722ac405",
+      "regeneration": "D:\\Codex\\strata\\candidate-0.1.52\\control\\python\\python.exe -B C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\strata-workbench\\scripts\\benchmarks\\strata_guarded_screen.py --variant control --pcie-frac 0.55 --embed-vram --cache 3500 --prefill 512 --stager-ring 8 --stager-threads 4 --no-library-warm --trace-startup --hip-allocation-trace --load-only --repeats 1",
+      "status": "stopped",
+      "reason": "New native error",
+      "retired": true,
+      "scope": "Allocation diagnostic only; no throughput acceptance",
+      "library_warm": false,
+      "stager_threads": 4,
+      "runtime_upload_staging_below_mib": null,
+      "pageable_fallback_diagnostic": null,
+      "replies": 0,
+      "decode_tps": null,
+      "peak_shared_mib": 122.3359375,
+      "peak_dedicated_gib": 2.906810760498047,
+      "minimum_available_ram_gib": 18.13239288330078,
+      "native_allocation_failure_lines": [
+        ":1:                         :0   : 37625256849 us: [pid:9440 tid: 0x2a435] Video memory allocation failed!"
+      ],
+      "last_allocation_mark": null,
+      "missing_rocsolver_kpack_warnings": 0,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_022049_strata-coder-short-control-770bc662",
+      "regeneration": "D:\\Codex\\strata\\candidate-0.1.52\\control\\python\\python.exe -B C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\strata-workbench\\scripts\\benchmarks\\strata_guarded_screen.py --variant control --pcie-frac 0.55 --embed-vram --cache 3500 --prefill 512 --stager-ring 8 --stager-threads 4 --no-library-warm --trace-startup --hip-allocation-trace --runtime-staging --load-only --repeats 1",
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "scope": "Allocation diagnostic only; no throughput acceptance",
+      "library_warm": false,
+      "stager_threads": 4,
+      "runtime_upload_staging_below_mib": 1024,
+      "pageable_fallback_diagnostic": null,
+      "replies": 0,
+      "decode_tps": null,
+      "peak_shared_mib": 712.984375,
+      "peak_dedicated_gib": 18.178028106689453,
+      "minimum_available_ram_gib": 13.835201263427734,
+      "native_allocation_failure_lines": null,
+      "last_allocation_mark": "strata trace: 1904 MiB free after before the prompt path init",
+      "missing_rocsolver_kpack_warnings": 90,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_022651_strata-coder-short-control-a0c41ad0",
+      "regeneration": "D:\\Codex\\strata\\candidate-0.1.52\\control\\python\\python.exe -B C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\strata-workbench\\scripts\\benchmarks\\strata_guarded_screen.py --variant control --pcie-frac 0.55 --embed-vram --cache 3500 --prefill 512 --stager-ring 8 --stager-threads 4 --no-library-warm --trace-startup --hip-allocation-trace --runtime-staging --pageable-staging-diagnostic --load-only --repeats 1",
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "scope": "Allocation diagnostic only; no throughput acceptance",
+      "library_warm": false,
+      "stager_threads": 4,
+      "runtime_upload_staging_below_mib": 1024,
+      "pageable_fallback_diagnostic": true,
+      "replies": 0,
+      "decode_tps": null,
+      "peak_shared_mib": 715.7109375,
+      "peak_dedicated_gib": 18.28665542602539,
+      "minimum_available_ram_gib": 13.751110076904297,
+      "native_allocation_failure_lines": null,
+      "last_allocation_mark": "strata trace: 1956 MiB free after before the prompt path init",
+      "missing_rocsolver_kpack_warnings": 0,
+      "profile_unchanged": true
+    }
+  ],
+  "removed_scratch": [
+    {
+      "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_021306_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf512-stageRing8-noLibraryWarm-trace\\scratch",
+      "bytes": 0
+    },
+    {
+      "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_021628_strata-coder-short-control-aa34a07f\\scratch",
+      "bytes": 1126
+    },
+    {
+      "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_021750_strata-coder-short-control-722ac405\\scratch",
+      "bytes": 1125
+    },
+    {
+      "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_022049_strata-coder-short-control-770bc662\\scratch",
+      "bytes": 1126
+    },
+    {
+      "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_022651_strata-coder-short-control-a0c41ad0\\scratch",
+      "bytes": 1124
+    }
+  ],
+  "removed_bytes": 4501,
+  "path_preparation_failure_receipt": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_strata-path-preflight-failure.json",
+  "current_model_processes": [],
+  "diagnostic_listeners": [],
+  "guard_policy_unchanged": true,
+  "remaining_constraint": "Mandatory prompt-path initialization exceeds current adapter-wide shared-memory growth guard; exact remaining allocation identity unproven. Do not infer hardware failure or subtract presumed pins."
+}

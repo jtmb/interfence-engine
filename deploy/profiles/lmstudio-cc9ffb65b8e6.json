@@ -1,0 +1,8 @@
+{
+  "engine": "lmstudio",
+  "model_key": "qwen3.8-27b-uncensored",
+  "port": 1234,
+  "model_name": "lmstudio:qwen3.8-27b-uncensored",
+  "max_context": 10062,
+  "tokenizer_sdk": "C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\lm-studio-mcps-setup\\node_modules\\@lmstudio\\sdk\\dist\\index.cjs"
+}

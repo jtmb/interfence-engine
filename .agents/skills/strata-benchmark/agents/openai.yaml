@@ -1,0 +1,3 @@
+interface:
+  display_name: "Strata Benchmark"
+  short_description: "Measure TPS and review quality/memory tradeoffs"

@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "scope": "Imported Strata-owned scripts; live runtime and private inputs stay untracked",
+  "files": [
+    {
+      "path": "audit_tps2_delivery.py",
+      "sha256": "ec0471857409ae044696b7ff66b0c92a02c5fee79f79e89001d77748454cf8ff",
+      "bytes": 10215
+    },
+    {
+      "path": "audit-completion.ps1",
+      "sha256": "390debbc746806b009dba462116a0742f866e37fcbede086c1e80131bb7d7fac",
+      "bytes": 9974
+    },
+    {
+      "path": "check_context_keys.py",
+      "sha256": "d2d3d2d03683db4ef7deab5d541e5f330950ac2fc6ebbf3441d62ed1f7b1ca6c",
+      "bytes": 1643
+    },
+    {
+      "path": "compare_tps2.py",
+      "sha256": "c64e50a0f7b31c145f3310b1c6e084c79da380ad5bf9d6dcf461fde15bb25165",
+      "bytes": 5065
+    },
+    {
+      "path": "diagnose_wsl_reader.py",
+      "sha256": "6038be7f8a7b6d040c986223fa97c082e519715f3ed064726bb87a2f126f9c9c",
+      "bytes": 2789
+    },
+    {
+      "path": "experiment.py",
+      "sha256": "39cfc5817d3e1a1506c219dad7e718b2097234b0cbf551e861a30839bf1d4f9d",
+      "bytes": 25470
+    },
+    {
+      "path": "inspect_linux_references.py",
+      "sha256": "84e15730d517e417cf78b7cef3aecad81b2865dc23c8ad55860033bc41216ede",
+      "bytes": 1650
+    },
+    {
+      "path": "inspect_retired_wsl.py",
+      "sha256": "8c34dc2c28837c4cc0c82c1b1bfb95e27c22150917307adebf579faff32a667f",
+      "bytes": 15322
+    },
+    {
+      "path": "open-code-strata.ps1",
+      "sha256": "ea0dc2f8d1872eb29679f152821d0772d0e0886a5f73e8368769e62c1ab24cad",
+      "bytes": 3319
+    },
+    {
+      "path": "opencode_native.py",
+      "sha256": "5fc9a0b91feb23ed2df0570519b81f1c3e7b0371d226620f857ef9f485369eb0",
+      "bytes": 7354
+    },
+    {
+      "path": "preserve_generated_inputs.py",
+      "sha256": "8b0ff4b72d9a97ca718bce9256a91b21288d4ff0cf8847956d862fd4e6cf8a00",
+      "bytes": 2200
+    },
+    {
+      "path": "qualify_runtime.py",
+      "sha256": "077fa56ad5ea9d94c5aad37e30699304db644248b2a3be12efd0d89209007ef9",
+      "bytes": 7608
+    },
+    {
+      "path": "reconcile-owned-outputs.ps1",
+      "sha256": "879d9fc96f588408879859a514fd1f052f134c6e96a73af0c6ac2a0bb83a58da",
+      "bytes": 8600
+    },
+    {
+      "path": "reconcile-tps2-bindings.ps1",
+      "sha256": "3b8c667c79b4ae7644ebc9ed59d3856b76d36919dee3e33f1caacfd15ae1bf61",
+      "bytes": 3227
+    },
+    {
+      "path": "reconcile-tps2-empty-opencode.ps1",
+      "sha256": "7f35535e48d0d6d46363f7f9efd42b3dfa46a2af08d192b465cada10a0015e46",
+      "bytes": 3937
+    },
+    {
+      "path": "reconcile-tps2-final-empty.ps1",
+      "sha256": "36cf6840070bfff6978dd849b1b13638b7bd4eaedc85a271e2b83c5f2a39a671",
+      "bytes": 4145
+    },
+    {
+      "path": "reconcile-tps2-lifecycle-temp.ps1",
+      "sha256": "9461392c58ca478739038860f574dfe0955c659c61ee4d50fe6def7500999162",
+      "bytes": 3262
+    },
+    {
+      "path": "reconcile-tps2-restoration-temp.ps1",
+      "sha256": "2ff87abd733a1ba528e07fdc4ad1dec7b6e265917114ea2ed209541215661ff6",
+      "bytes": 2972
+    },
+    {
+      "path": "reconcile-tps2-temp.ps1",
+      "sha256": "11e667739f7790eb310b1fe94552f3ab3ba5843aa2262fb4fb711bcc0cdd87bb",
+      "bytes": 3313
+    },
+    {
+      "path": "repair_runtime.py",
+      "sha256": "d75933584993aff0fe1ef03f3b06b2798a9b0d3af5fdf756f44ca3fc1447c7c8",
+      "bytes": 2685
+    },
+    {
+      "path": "restore-pre-tps2-profile.ps1",
+      "sha256": "d41969ea4d046311ac1875b349641a81af04a67e0ad1fa8c1270f4aa7ac7f224",
+      "bytes": 1757
+    },
+    {
+      "path": "retire-approved-wsl.ps1",
+      "sha256": "d1129ec0bee1d613b81573aac777088a789c5276591b7d4b711f886eafcd6149",
+      "bytes": 5558
+    },
+    {
+      "path": "run-tps2.ps1",
+      "sha256": "cb85e3ce3eff8388e2caff1c5161a3a40ebd61b22ffb05b4fd25dc3895067143",
+      "bytes": 5268
+    },
+    {
+      "path": "stage_candidate.py",
+      "sha256": "7e26143402cd01fed3ee0f110a6e87a68315e03565d7afac8957147d1656d07e",
+      "bytes": 5684
+    },
+    {
+      "path": "stage-tps2-async-balanced.ps1",
+      "sha256": "077cffb1eb585adab4efebfb87bec723a696f270af1927d094ddf78f3f7d57fe",
+      "bytes": 5481
+    },
+    {
+      "path": "stage-tps2-selected.ps1",
+      "sha256": "d7e336d18efc9a72c23821e5ae42d70c23cc88fdf6866f9cdfcdd9318f5e3897",
+      "bytes": 3464
+    },
+    {
+      "path": "start_runtime.py",
+      "sha256": "5e17c35e444db3e46defedb10ea0878768d03e84eecec3a22acfcf67cb65a75a",
+      "bytes": 801
+    },
+    {
+      "path": "strata-latest.ps1",
+      "sha256": "230aac791fe7cecda8ad8804fd125d3d389c05ca8ad3a0acd86297e3e1219612",
+      "bytes": 8134
+    },
+    {
+      "path": "summarize_tps2.py",
+      "sha256": "d2f48f6d3012b69f08f332a330de94fc5652a8b338509b5c2575f65a2394b4f9",
+      "bytes": 3323
+    },
+    {
+      "path": "test-installed-runtime.ps1",
+      "sha256": "6a7f9c9a06ea63b23f50d518f67d9ce5c0b692c2ded5e56165b9ae7455d490f9",
+      "bytes": 4529
+    },
+    {
+      "path": "verify_cache_independent.py",
+      "sha256": "14292b05776963734e559344b9dcce3669fe87518fb6f41100bad781991dc517",
+      "bytes": 2122
+    },
+    {
+      "path": "verify_graph_independent.py",
+      "sha256": "6ff091acc1771cf20e0248f30a2f9613bb1fd1ac17673d5366c5506ca3e943d0",
+      "bytes": 2205
+    },
+    {
+      "path": "verify_installed_cancel_tps2.py",
+      "sha256": "45f3d095c748cd578c2d06a87f0488731b01f4954eb657ecdd4b64e27daf7f6f",
+      "bytes": 3033
+    },
+    {
+      "path": "verify_installed_tps2.py",
+      "sha256": "b619a5d7056dd83fe94c65a6c73a0b8a686a009f12a333b8dcffb5c59c81a902",
+      "bytes": 4929
+    },
+    {
+      "path": "verify_intervals.py",
+      "sha256": "fc4a9f4629703fc18b11fb53e9b66f0cffb85f11f19653d9bf49cca033b41381",
+      "bytes": 1647
+    },
+    {
+      "path": "verify_opencode_reopen.py",
+      "sha256": "c7373ec21135cfce47cf68656b2b623ba12f57e1b67f0b87a59997dcd5eea4aa",
+      "bytes": 3992
+    }
+  ]
+}

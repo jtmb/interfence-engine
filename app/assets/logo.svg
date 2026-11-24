@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">interfence-engine</title>
+  <desc id="description">An architectural I and E joined by a blue bridge: a guarded interface between operator and engine.</desc>
+  <rect x="0" y="0" width="128" height="128" rx="24" fill="#19191c"/>
+  <rect x="30" y="30" width="12" height="68" rx="1" fill="#ededf0"/>
+  <rect x="54" y="30" width="12" height="68" rx="1" fill="#ededf0"/>
+  <rect x="54" y="30" width="44" height="12" rx="1" fill="#ededf0"/>
+  <rect x="54" y="58" width="38" height="12" rx="1" fill="#ededf0"/>
+  <rect x="54" y="86" width="44" height="12" rx="1" fill="#ededf0"/>
+  <rect x="42" y="58" width="12" height="12" rx="0" fill="#527fe2"/>
+</svg>

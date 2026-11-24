@@ -1,0 +1,8 @@
+{
+  "engine": "lmstudio",
+  "model_key": "gemma4-26b-a4b-uncensored-hauhaucs-balanced",
+  "port": 1234,
+  "model_name": "lmstudio:gemma4-26b-a4b-uncensored-hauhaucs-balanced",
+  "max_context": 8120,
+  "tokenizer_sdk": "C:\\Users\\james\\OneDrive\\Documents\\ChatGPT\\lm-studio-mcps-setup\\node_modules\\@lmstudio\\sdk\\dist\\index.cjs"
+}

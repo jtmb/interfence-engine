@@ -1,0 +1,16 @@
+{
+  "id": "3eb4d1b721fd4d7999bc4b5757b17ff4",
+  "state": "failed",
+  "suite": "prompt-cache-v1",
+  "models": [
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp"
+  ],
+  "samples": 2,
+  "completed": 0,
+  "total": 2,
+  "phase": "shared GPU growth hard limit",
+  "estimated_output_bytes": 3221225472,
+  "model": "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp",
+  "error": "shared GPU growth hard limit",
+  "retired": true
+}

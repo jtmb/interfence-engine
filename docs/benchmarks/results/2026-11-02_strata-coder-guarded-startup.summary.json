@@ -1,0 +1,236 @@
+{
+  "date": "2026-11-02",
+  "timezone": "America/Toronto",
+  "scope": "Strata Coder startup screens; no successful generation; no accepted TPS upgrade",
+  "context_capacity": 131072,
+  "occupied_128k_test": "not admitted: available RAM below23GiB",
+  "guard_thresholds_unchanged": true,
+  "runs": [
+    {
+      "run_id": "2026-11-02_015222_strata-coder-c131072-short-intervals-control",
+      "variant": "control",
+      "pcie_frac": null,
+      "embed_vram": false,
+      "expert_budget": 4100,
+      "prefill": "auto",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 17.729415893554688,
+      "peak_dedicated_gib": 2.5358352661132812,
+      "peak_shared_mib": 721.84375,
+      "shared_growth_mib": 585.17578125,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_015355_strata-coder-c131072-short-intervals-control-pcie0.55",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": false,
+      "expert_budget": 4100,
+      "prefill": "auto",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 17.80377960205078,
+      "peak_dedicated_gib": 2.4149703979492188,
+      "peak_shared_mib": 474.9453125,
+      "shared_growth_mib": 327.9375,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_015410_strata-coder-c131072-short-intervals-mmap-pcie0.55",
+      "variant": "mmap",
+      "pcie_frac": 0.55,
+      "embed_vram": false,
+      "expert_budget": 4100,
+      "prefill": "auto",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 17.725238800048828,
+      "peak_dedicated_gib": 2.3555831909179688,
+      "peak_shared_mib": 474.9453125,
+      "shared_growth_mib": 327.9375,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_015731_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": true,
+      "expert_budget": 4100,
+      "prefill": "auto",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "dedicated GPU headroom early-stop limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 16.627979278564453,
+      "peak_dedicated_gib": 19.708667755126953,
+      "peak_shared_mib": 229.52734375,
+      "shared_growth_mib": 100.59375,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_015910_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": true,
+      "expert_budget": 3500,
+      "prefill": "auto",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 14.117958068847656,
+      "peak_dedicated_gib": 18.230758666992188,
+      "peak_shared_mib": 840.47265625,
+      "shared_growth_mib": 718.125,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_020011_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf512",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": true,
+      "expert_budget": 3500,
+      "prefill": "512",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 13.964439392089844,
+      "peak_dedicated_gib": 18.291683197021484,
+      "peak_shared_mib": 789.53515625,
+      "shared_growth_mib": 666.63671875,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_020116_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf128",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": true,
+      "expert_budget": 3500,
+      "prefill": "128",
+      "plain_hipblas": false,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 14.129215240478516,
+      "peak_dedicated_gib": 18.917545318603516,
+      "peak_shared_mib": 789.13671875,
+      "shared_growth_mib": 663.9453125,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_020239_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf128-plainHIPBLAS",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": true,
+      "expert_budget": 3500,
+      "prefill": "128",
+      "plain_hipblas": true,
+      "stager_ring": null,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 13.865753173828125,
+      "peak_dedicated_gib": 18.24954605102539,
+      "peak_shared_mib": 610.79296875,
+      "shared_growth_mib": 488.1953125,
+      "profile_unchanged": true
+    },
+    {
+      "run_id": "2026-11-02_020444_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf512-stageRing8",
+      "variant": "control",
+      "pcie_frac": 0.55,
+      "embed_vram": true,
+      "expert_budget": 3500,
+      "prefill": "512",
+      "plain_hipblas": false,
+      "stager_ring": 8,
+      "status": "stopped",
+      "reason": "shared GPU growth hard limit",
+      "retired": true,
+      "replies": 0,
+      "decode_tps": null,
+      "minimum_available_gib": 14.144073486328125,
+      "peak_dedicated_gib": 18.254806518554688,
+      "peak_shared_mib": 727.9765625,
+      "shared_growth_mib": 600.328125,
+      "profile_unchanged": true
+    }
+  ],
+  "preserved_profiles": {
+    "D:\\Codex\\strata\\profiles\\qwen9b-q8.json": true,
+    "D:\\Codex\\strata\\strata-coder-uncensored-latest.json": true
+  },
+  "cleanup": {
+    "removed": [
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_015222_strata-coder-c131072-short-intervals-control\\scratch",
+        "bytes": 1104
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_015355_strata-coder-c131072-short-intervals-control-pcie0.55\\scratch",
+        "bytes": 1126
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_015410_strata-coder-c131072-short-intervals-mmap-pcie0.55\\scratch",
+        "bytes": 1144
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_015731_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM\\scratch",
+        "bytes": 1126
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_015910_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500\\scratch",
+        "bytes": 1125
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_020011_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf512\\scratch",
+        "bytes": 1124
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_020116_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf128\\scratch",
+        "bytes": 1126
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_020239_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf128-plainHIPBLAS\\scratch",
+        "bytes": 1125
+      },
+      {
+        "path": "D:\\Codex\\strata\\benchmarks\\2026-11-01\\2026-11-01_151912_qwen36-hauhaucs-q4m-mtp-screen\\2026-11-02_020444_strata-coder-c131072-short-intervals-control-pcie0.55-embedVRAM-cache3500-pf512-stageRing8\\scratch",
+        "bytes": 1126
+      }
+    ],
+    "removed_bytes": 10126,
+    "retained": "Minimal unique manifests, config snapshots, stdout/stderr, engine logs and guard-stop samples for allocation review; all removed scratch was recreated by the launcher"
+  }
+}

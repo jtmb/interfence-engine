@@ -1,0 +1,58 @@
+{
+  "phase": "all",
+  "arms": {
+    "historical-8k": {
+      "status": "failed",
+      "requests": 0,
+      "native_decode_tps": null,
+      "native_prefill_tps": null,
+      "ttft_seconds": [],
+      "cache_n": [],
+      "finish": [],
+      "wall_seconds": []
+    },
+    "current-8k": {
+      "status": "failed",
+      "requests": 0,
+      "native_decode_tps": null,
+      "native_prefill_tps": null,
+      "ttft_seconds": [],
+      "cache_n": [],
+      "finish": [],
+      "wall_seconds": []
+    },
+    "cpu18": {
+      "status": "completed",
+      "requests": 1,
+      "native_decode_tps": 22.336656273806913,
+      "native_prefill_tps": 240.1204546280608,
+      "ttft_seconds": [
+        33.65599999999904
+      ],
+      "cache_n": [
+        0
+      ],
+      "finish": [
+        "stop"
+      ],
+      "wall_seconds": [
+        51.34300000000076
+      ]
+    }
+  },
+  "thresholds": {
+    "historical_decode_tps": 66.4,
+    "historical_prefill_tps": 695.09,
+    "min_decode_gain": 0.05,
+    "max_control_spread": 1.05,
+    "cache_8k_cold_ttft_seconds": 33.365,
+    "cache_15k_cold_ttft_seconds": 84.236,
+    "cache_warm_ttft_seconds": 0.2,
+    "cache_warm_margin_seconds": 0.05,
+    "cache_new_tokens": 8,
+    "branch_ttft_gain": 0.15,
+    "cache_capacity_gain": 0.15,
+    "decode_regression_limit": 0.95,
+    "prefill_regression_limit": 0.95
+  }
+}

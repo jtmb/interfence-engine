@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "captured": "2026-11-12",
+  "machine": {
+    "cpu": "AMD Ryzen 9 5900X (12C/24T)",
+    "ram_bytes": 34292678656,
+    "gpu": "AMD Radeon RX 7900 XT",
+    "gpu_vram_bytes": 21458059264,
+    "gpu_driver": "31.0.14000.58004",
+    "os_power_plan": "Balanced",
+    "cpu_performance_under_load_percent": 118.9,
+    "gpu_power_peak_watts": 297,
+    "pages_input_per_second_avg": 208.7,
+    "pages_input_per_second_max": 2004.5,
+    "available_ram_mib_with_model_loaded": 6769.3
+  },
+  "installed_profile": {
+    "identity": "cpu16-mtp2-cpuvision-cache-none-v1",
+    "profile": "cybertiel35b-q4xl-mtp-cpuvision-cache-none-v1.json",
+    "cpu_gate_up_layers": 17,
+    "ubatch": 512,
+    "batch": 512,
+    "load_mode": "none",
+    "cache_ram_mib": 4096,
+    "ctx_checkpoints": 8,
+    "threads": 16,
+    "threads_batch": 12,
+    "mtp_draft_max": 2,
+    "context": 131072,
+    "kv": "q8_0/q8_0",
+    "model": "Cyber-Tiel-Coder-35B-A3B-MTP-UD-Q4_K_XL.gguf",
+    "model_sha256": "0bbcf3cc9be4c976bad20e641baf629dad9c178d39ebdc9cd72129179943c06a",
+    "engine": "D:\\Codex\\strata\\model-console\\expert-stream-pageable-build\\runtime\\llama-server.exe",
+    "engine_llama_dll_sha256": "357453828921aadbd3cded643e07c242c582408f550a5522df30d55fc5a6ab1f",
+    "engine_llama_dll_matches_build_receipt": true,
+    "cpu_model_buffer_mib": 5475.31,
+    "vulkan_model_buffer_mib": 16210.16
+  },
+  "manual_measurements": {
+    "cache_on_cpu17": {
+      "load_seconds": 29.48,
+      "prompt_tokens": 12798,
+      "cold": {
+        "wall_seconds": 66.14,
+        "ttft_ms": 59726.097,
+        "prefill_tps": 214.28,
+        "decode_tps": 19.95
+      },
+      "warm_identical": {
+        "wall_seconds": 6.486,
+        "ttft_ms": 137.114,
+        "prefill_tps": 29.17,
+        "new_tokens": 4,
+        "cached_tokens": 12794,
+        "decode_tps": 20.19
+      }
+    },
+    "cache_on_context_curve": {
+      "3870_tokens": {
+        "ttft_ms": 10794.457,
+        "prefill_tps": 358.5,
+        "decode_tps": 23.59,
+        "output_tokens": 128
+      },
+      "8070_tokens": {
+        "ttft_ms": 23496.178,
+        "prefill_tps": 200.5,
+        "decode_tps": 25.13,
+        "output_tokens": 128
+      },
+      "12270_tokens": {
+        "ttft_ms": 29980.302,
+        "prefill_tps": 157.2,
+        "decode_tps": 21.15,
+        "output_tokens": 128
+      }
+    },
+    "cache_off_cpu16": {
+      "prompt_tokens": 8070,
+      "cold": {
+        "ttft_ms": 29960.758,
+        "prefill_tps": 269.4,
+        "decode_tps": 23.76
+      },
+      "repeat_no_cache": {
+        "ttft_ms": 27962.204,
+        "decode_tps": 23.63
+      }
+    },
+    "long_decode_cache_off_cpu16": {
+      "prompt_tokens": 8072,
+      "output_tokens": 861,
+      "wall_seconds": 63.6,
+      "prefill_tps": 283.5,
+      "decode_tps": 24.54,
+      "note": "Confirms the 20-25 tok/s decode is not a short-generation warmup artifact."
+    },
+    "draft_acceptance": {
+      "cache_on_cpu17": 0.57265,
+      "cache_off_cpu16": 0.65138,
+      "mean_accepted_length_cache_on": 2.14
+    }
+  },
+  "ui_benchmarks": {
+    "prompt_cache_v1": {
+      "job": "2026-11-12_135342_app-benchmark-916e0dd4",
+      "status": "completed",
+      "samples": "2/2",
+      "prompt_tokens": 15198,
+      "cold": {
+        "ttft_seconds": 76.578,
+        "prefill_tps": 198.63,
+        "output_tokens": 15,
+        "correct": true
+      },
+      "warm": {
+        "ttft_seconds": 0.157,
+        "prefill_tps": 31.25,
+        "new_tokens": 4,
+        "output_tokens": 15,
+        "correct": true
+      },
+      "accuracy": 1.0,
+      "peak_gpu_dedicated_bytes": 20186345472,
+      "peak_gpu_shared_bytes": 121593856,
+      "retired": true
+    },
+    "speed_v1": {
+      "job": "2026-11-12_155357_app-benchmark-87fea60f",
+      "status": "failed",
+      "error": "shared GPU growth hard limit",
+      "samples_completed": "0/3",
+      "peak_gpu_dedicated_bytes": 19614121984,
+      "peak_gpu_shared_bytes": 1236783104,
+      "min_available_ram_bytes": 7097450496,
+      "peak_shared_threshold_note": "shared GPU growth hard limit defaults to 256 MiB"
+    }
+  },
+  "historical_accepted_run": {
+    "job": "2026-11-08_111728_519180 ... /04-cpu16-t16-b12-none-pageable-u512-rebar-mtp2-cpuvision",
+    "prompt_tokens": 8538,
+    "generated_tokens": 5215,
+    "prefill_tps": 772.32,
+    "decode_tps": 73.77,
+    "draft_acceptance": 0.72995,
+    "mean_accepted_length": 2.46,
+    "cpu_model_buffer_mib": 5187.31,
+    "vulkan_model_buffer_mib": 16498.16,
+    "argv_equal_to_current_cache_off_cpu16_except_paths": true,
+    "current_replay_decode_tps": 23.76,
+    "regression_factor": 3.1
+  },
+  "ab_tests": {
+    "cache_flags": {
+      "cache_on": 25.13,
+      "cache_off": 23.76,
+      "conclusion": "prompt cache flags do not cause the decode regression"
+    },
+    "cpu_layers": {
+      "cpu17": 25.13,
+      "cpu16": 23.76,
+      "conclusion": "one extra CPU gate/up layer does not explain the regression"
+    },
+    "engine_binary": {
+      "llama_dll_matches_receipt": true,
+      "conclusion": "installed engine binary unchanged"
+    },
+    "model_bytes": {
+      "sha256_equal_between_library_copies": true,
+      "conclusion": "model weights unchanged"
+    },
+    "remaining_difference": "host state; not isolated"
+  },
+  "warm_cache_effect": {
+    "rr_8k_seconds_cold": 30.331,
+    "rr_8k_seconds_warm": 0.15,
+    "rr_15k_seconds_cold": 76.578,
+    "rr_15k_seconds_warm": 0.157,
+    "mechanism": "llama.cpp server prompt cache + hybrid context checkpoints"
+  }
+}

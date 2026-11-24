@@ -1,0 +1,3 @@
+interface:
+  display_name: "Strata Runtime"
+  short_description: "Manage owned Strata processes and profiles"

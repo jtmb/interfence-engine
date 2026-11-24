@@ -1,0 +1,31 @@
+# Build output and generated state (never source)
+/build/
+/target/
+**/target/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+node_modules/
+
+# Private runtime state and model weights never belong in source control
+/*.gguf
+*.gguf
+*.partial
+*.safetensors
+/model-setup/
+/state/
+/profiles/
+*.env
+.env*
+
+# Logs (evidence lives in docs/, not loose logs)
+*.log
+
+# Editor and OS noise
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

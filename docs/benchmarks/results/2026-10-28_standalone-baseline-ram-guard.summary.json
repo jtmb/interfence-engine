@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "date": "2026-10-28",
+  "timezone": "America/Toronto",
+  "name": "standalone-baseline-ram-guard",
+  "run_id": "2026-10-28_221931_matched-baseline-a-intervals-baseline",
+  "decision": "aborted-no-upgrade",
+  "correct_coding_tps": null,
+  "installed_profile_unchanged": true,
+  "minimum_available_bytes": 33787904,
+  "runtime_host_floor_bytes": 1073741824.0,
+  "loaded_vram_free_mib": 115,
+  "server_stopped": true,
+  "children_after_unload": [],
+  "scratch_removed_bytes": 0,
+  "tradeoffs": "Baseline could not complete under current memory pressure; latency, decode and quality acceptance unmeasured. Earlier qualified profile preserved.",
+  "next_action": "Model benchmarks deferred by user; wait for explicit resumption and host headroom.",
+  "load_seconds": 17.358044399999926,
+  "partial_run_peak_working_set_gib": 15.243217468261719,
+  "partial_run_peak_private_gib": 15.751605987548828
+}

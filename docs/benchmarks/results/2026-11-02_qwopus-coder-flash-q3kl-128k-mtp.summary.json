@@ -1,0 +1,330 @@
+{
+  "artifact": {
+    "path": "F:\\models\\mradermacher\\Qwopus3.8-27B-Coder-Flash-i1-GGUF\\Qwopus3.8-27B-Coder-Flash.i1-Q3_K_L.gguf",
+    "bytes": 14559801280,
+    "sha256": "a0a04c2fde102c33a63691e3a6672a8f2c720b98ba47e9a23273aae2a3cca16b",
+    "integrated_nextn_blocks": 1
+  },
+  "screens": 3,
+  "incomplete_runs": [],
+  "responses": 5,
+  "target_generated_tps": [
+    30,
+    35
+  ],
+  "accepted_upgrade": false,
+  "scope": "Exploratory Qwopus setup; no interleaved quality or speed promotion",
+  "runs": [
+    {
+      "run": "2026-11-02_044856_qwopus-q3kl-c131072-g66-ffn8-mtp3-t6-ub128-d32768-code-explicit-qwopus-medium-repack-kvq5_1-CPUgateUp-tb12-temp0.6",
+      "status": "stopped",
+      "stop_reason": "Independent output assertion failed; no further repeat",
+      "retired": true,
+      "retirement_error": null,
+      "mode": "qwopus-medium",
+      "requested_occupied_tokens": 32768,
+      "diagnostic_cache_erase_between_replies": false,
+      "configured_context": 131072,
+      "gpu_layers": 66,
+      "cpu_ffn_layers": 8,
+      "cpu_ffn_mode": "gate-up",
+      "mtp_max": 3,
+      "draft_p_min": 0.0,
+      "threads": 6,
+      "batch_threads": 12,
+      "cpu_affinity": "none",
+      "no_op_offload": false,
+      "ubatch": 128,
+      "repack": true,
+      "backend_sampling": false,
+      "model_quant": "Q3_K_L",
+      "target_KV": "q5_1",
+      "draft_KV": "q5_1",
+      "target_V": "q5_1",
+      "draft_V": "q5_1",
+      "cache_device": "GPU",
+      "load_seconds": 6.125,
+      "all_requested_replies_correct": false,
+      "pooled_engine_decode_tps": null,
+      "pooled_correct_decode_tps": null,
+      "engine_rate_includes_reasoning": true,
+      "resource_extrema": {
+        "min_available_ram_bytes": 16142905344.0,
+        "min_commit_headroom_bytes": 24531378176.0,
+        "peak_dedicated_gpu_bytes": 19917537280.0,
+        "peak_shared_gpu_bytes": 255361024.0,
+        "min_gpu_free_bytes": 1540521984.0
+      },
+      "new_error_samples": 0,
+      "allocations": {
+        "resolved_load_mode": "none",
+        "load_mode_evidence": [
+          "0.00.358.319 I load_tensors: loading model tensors, this can take a while... (load_mode = none)"
+        ],
+        "cpu_model": [
+          "0.01.315.930 I load_tensors:          CPU model buffer size =  1105.37 MiB"
+        ],
+        "vulkan_model": [
+          "0.01.315.932 I load_tensors:      Vulkan0 model buffer size = 12769.45 MiB"
+        ],
+        "staging": null,
+        "kv": [
+          "0.04.827.921 I llama_kv_cache:    Vulkan0 KV buffer size =  3072.00 MiB",
+          "0.05.811.927 I llama_kv_cache:    Vulkan0 KV buffer size =   192.00 MiB"
+        ],
+        "recurrent": [
+          "0.04.880.757 I llama_memory_recurrent:    Vulkan0 RS buffer size =   598.50 MiB"
+        ],
+        "compute": [
+          "0.04.931.752 I sched_reserve:    Vulkan0 compute buffer size =    98.02 MiB",
+          "0.04.931.759 I sched_reserve: Vulkan_Host compute buffer size =    42.27 MiB",
+          "0.05.820.449 I sched_reserve:    Vulkan0 compute buffer size =    12.77 MiB",
+          "0.05.820.454 I sched_reserve: Vulkan_Host compute buffer size =     9.52 MiB",
+          "0.05.832.810 I sched_reserve:    Vulkan0 compute buffer size =    12.77 MiB",
+          "0.05.832.815 I sched_reserve: Vulkan_Host compute buffer size =     9.52 MiB",
+          "0.06.185.245 I sched_reserve:    Vulkan0 compute buffer size =    98.02 MiB",
+          "0.06.185.250 I sched_reserve: Vulkan_Host compute buffer size =    42.27 MiB"
+        ],
+        "native_errors": null
+      },
+      "measurements": [
+        {
+          "repeat": 1,
+          "input_tokens": 32655,
+          "output_tokens": 1915,
+          "decode_tps": 39.8668165053536,
+          "prefill_tps": 327.73737941612944,
+          "first_token_seconds": 99.6559999999954,
+          "task_seconds": 147.67199999999866,
+          "correct": true,
+          "ordered_retrieval": true,
+          "finish": "stop",
+          "draft_tokens": 1698,
+          "accepted_draft_tokens": 1348,
+          "prompt_sha256": "87c7ccda08266bf5b5f2730216dd9d408ac84ef05eedaa769a95528ad1d3c527",
+          "includes_reasoning": true,
+          "cache_erase": null
+        },
+        {
+          "repeat": 2,
+          "input_tokens": 32655,
+          "output_tokens": 5828,
+          "decode_tps": 38.8992719674476,
+          "prefill_tps": 330.3275031043249,
+          "first_token_seconds": 98.89100000000326,
+          "task_seconds": 248.68800000000192,
+          "correct": false,
+          "ordered_retrieval": true,
+          "finish": "stop",
+          "draft_tokens": 5181,
+          "accepted_draft_tokens": 4101,
+          "prompt_sha256": "87c7ccda08266bf5b5f2730216dd9d408ac84ef05eedaa769a95528ad1d3c527",
+          "includes_reasoning": true,
+          "cache_erase": null
+        }
+      ]
+    },
+    {
+      "run": "2026-11-02_050307_qwopus-q3kl-c131072-g65-ffn8-mtp3-t6-ub128-d32768-code-explicit-qwopus-medium-repack-kvq5_1-CPUgateUp-tb12-temp0.6",
+      "status": "bounded_inference_completed",
+      "stop_reason": null,
+      "retired": true,
+      "retirement_error": null,
+      "mode": "qwopus-medium",
+      "requested_occupied_tokens": 32768,
+      "diagnostic_cache_erase_between_replies": false,
+      "configured_context": 131072,
+      "gpu_layers": 65,
+      "cpu_ffn_layers": 8,
+      "cpu_ffn_mode": "gate-up",
+      "mtp_max": 3,
+      "draft_p_min": 0.0,
+      "threads": 6,
+      "batch_threads": 12,
+      "cpu_affinity": "none",
+      "no_op_offload": false,
+      "ubatch": 128,
+      "repack": true,
+      "backend_sampling": false,
+      "model_quant": "Q3_K_L",
+      "target_KV": "q5_1",
+      "draft_KV": "q5_1",
+      "target_V": "q5_1",
+      "draft_V": "q5_1",
+      "cache_device": "GPU",
+      "load_seconds": 5.828000000001339,
+      "all_requested_replies_correct": true,
+      "pooled_engine_decode_tps": 37.60659636879924,
+      "pooled_correct_decode_tps": null,
+      "engine_rate_includes_reasoning": true,
+      "resource_extrema": {
+        "min_available_ram_bytes": 11271106560.0,
+        "min_commit_headroom_bytes": 19906990080.0,
+        "peak_dedicated_gpu_bytes": 19753287680.0,
+        "peak_shared_gpu_bytes": 270893056.0,
+        "min_gpu_free_bytes": 1704771584.0
+      },
+      "new_error_samples": 0,
+      "allocations": {
+        "resolved_load_mode": "none",
+        "load_mode_evidence": [
+          "0.00.373.921 I load_tensors: loading model tensors, this can take a while... (load_mode = none)"
+        ],
+        "cpu_model": [
+          "0.01.330.169 I load_tensors:          CPU model buffer size =  1224.36 MiB"
+        ],
+        "vulkan_model": [
+          "0.01.330.170 I load_tensors:      Vulkan0 model buffer size = 12650.46 MiB"
+        ],
+        "staging": null,
+        "kv": [
+          "0.05.299.171 I llama_kv_cache:    Vulkan0 KV buffer size =  3072.00 MiB",
+          "0.05.629.728 I llama_kv_cache:    Vulkan0 KV buffer size =   192.00 MiB"
+        ],
+        "recurrent": [
+          "0.05.301.620 I llama_memory_recurrent:        CPU RS buffer size =    12.47 MiB",
+          "0.05.371.051 I llama_memory_recurrent:    Vulkan0 RS buffer size =   586.03 MiB"
+        ],
+        "compute": [
+          "0.05.430.700 I sched_reserve:    Vulkan0 compute buffer size =    95.52 MiB",
+          "0.05.430.707 I sched_reserve: Vulkan_Host compute buffer size =    57.74 MiB",
+          "0.05.639.800 I sched_reserve:    Vulkan0 compute buffer size =    12.77 MiB",
+          "0.05.639.807 I sched_reserve: Vulkan_Host compute buffer size =     9.52 MiB",
+          "0.05.654.501 I sched_reserve:    Vulkan0 compute buffer size =    12.77 MiB",
+          "0.05.654.508 I sched_reserve: Vulkan_Host compute buffer size =     9.52 MiB",
+          "0.05.922.735 I sched_reserve:    Vulkan0 compute buffer size =    95.52 MiB",
+          "0.05.922.742 I sched_reserve: Vulkan_Host compute buffer size =    57.74 MiB"
+        ],
+        "native_errors": null
+      },
+      "measurements": [
+        {
+          "repeat": 1,
+          "input_tokens": 32655,
+          "output_tokens": 2441,
+          "decode_tps": 38.215794757124996,
+          "prefill_tps": 323.43306263803476,
+          "first_token_seconds": 100.98399999999674,
+          "task_seconds": 164.82799999999406,
+          "correct": true,
+          "ordered_retrieval": true,
+          "finish": "stop",
+          "draft_tokens": 2097,
+          "accepted_draft_tokens": 1742,
+          "prompt_sha256": "87c7ccda08266bf5b5f2730216dd9d408ac84ef05eedaa769a95528ad1d3c527",
+          "includes_reasoning": true,
+          "cache_erase": null
+        },
+        {
+          "repeat": 2,
+          "input_tokens": 32655,
+          "output_tokens": 3088,
+          "decode_tps": 37.53466986993319,
+          "prefill_tps": 321.26853799646096,
+          "first_token_seconds": 101.68800000000192,
+          "task_seconds": 183.92199999999866,
+          "correct": true,
+          "ordered_retrieval": true,
+          "finish": "stop",
+          "draft_tokens": 2703,
+          "accepted_draft_tokens": 2187,
+          "prompt_sha256": "87c7ccda08266bf5b5f2730216dd9d408ac84ef05eedaa769a95528ad1d3c527",
+          "includes_reasoning": true,
+          "cache_erase": null
+        },
+        {
+          "repeat": 3,
+          "input_tokens": 32655,
+          "output_tokens": 1654,
+          "decode_tps": 36.87094964643927,
+          "prefill_tps": 321.6191221581619,
+          "first_token_seconds": 101.56300000000192,
+          "task_seconds": 146.40600000000268,
+          "correct": true,
+          "ordered_retrieval": true,
+          "finish": "stop",
+          "draft_tokens": 1482,
+          "accepted_draft_tokens": 1160,
+          "prompt_sha256": "87c7ccda08266bf5b5f2730216dd9d408ac84ef05eedaa769a95528ad1d3c527",
+          "includes_reasoning": true,
+          "cache_erase": null
+        }
+      ]
+    },
+    {
+      "run": "2026-11-02_051436_qwopus-q3kl-c131072-g65-ffn8-mtp3-t6-ub128-d128000-code-explicit-qwopus-medium-repack-kvq5_1-CPUgateUp-tb12-temp0.6",
+      "status": "stopped",
+      "stop_reason": "process PID not found (pid=14412)",
+      "retired": true,
+      "retirement_error": null,
+      "mode": "qwopus-medium",
+      "requested_occupied_tokens": 128000,
+      "diagnostic_cache_erase_between_replies": false,
+      "configured_context": 131072,
+      "gpu_layers": 65,
+      "cpu_ffn_layers": 8,
+      "cpu_ffn_mode": "gate-up",
+      "mtp_max": 3,
+      "draft_p_min": 0.0,
+      "threads": 6,
+      "batch_threads": 12,
+      "cpu_affinity": "none",
+      "no_op_offload": false,
+      "ubatch": 128,
+      "repack": true,
+      "backend_sampling": false,
+      "model_quant": "Q3_K_L",
+      "target_KV": "q5_1",
+      "draft_KV": "q5_1",
+      "target_V": "q5_1",
+      "draft_V": "q5_1",
+      "cache_device": "GPU",
+      "load_seconds": 9.828000000001339,
+      "all_requested_replies_correct": false,
+      "pooled_engine_decode_tps": null,
+      "pooled_correct_decode_tps": null,
+      "engine_rate_includes_reasoning": false,
+      "resource_extrema": {
+        "min_available_ram_bytes": 12672409600.0,
+        "min_commit_headroom_bytes": 21204119552.0,
+        "peak_dedicated_gpu_bytes": 19712679936.0,
+        "peak_shared_gpu_bytes": 252059648.0,
+        "min_gpu_free_bytes": 1745379328.0
+      },
+      "new_error_samples": 0,
+      "allocations": {
+        "resolved_load_mode": "none",
+        "load_mode_evidence": [
+          "0.00.351.854 I load_tensors: loading model tensors, this can take a while... (load_mode = none)"
+        ],
+        "cpu_model": [
+          "0.01.292.072 I load_tensors:          CPU model buffer size =  1224.36 MiB"
+        ],
+        "vulkan_model": [
+          "0.01.292.073 I load_tensors:      Vulkan0 model buffer size = 12650.46 MiB"
+        ],
+        "staging": null,
+        "kv": [
+          "0.09.200.492 I llama_kv_cache:    Vulkan0 KV buffer size =  3072.00 MiB",
+          "0.09.521.694 I llama_kv_cache:    Vulkan0 KV buffer size =   192.00 MiB"
+        ],
+        "recurrent": [
+          "0.09.205.345 I llama_memory_recurrent:        CPU RS buffer size =    12.47 MiB",
+          "0.09.259.487 I llama_memory_recurrent:    Vulkan0 RS buffer size =   586.03 MiB"
+        ],
+        "compute": [
+          "0.09.317.451 I sched_reserve:    Vulkan0 compute buffer size =    95.52 MiB",
+          "0.09.317.457 I sched_reserve: Vulkan_Host compute buffer size =    57.74 MiB",
+          "0.09.531.706 I sched_reserve:    Vulkan0 compute buffer size =    12.77 MiB",
+          "0.09.531.713 I sched_reserve: Vulkan_Host compute buffer size =     9.52 MiB",
+          "0.09.548.240 I sched_reserve:    Vulkan0 compute buffer size =    12.77 MiB",
+          "0.09.548.247 I sched_reserve: Vulkan_Host compute buffer size =     9.52 MiB",
+          "0.10.023.146 I sched_reserve:    Vulkan0 compute buffer size =    95.52 MiB",
+          "0.10.023.151 I sched_reserve: Vulkan_Host compute buffer size =    57.74 MiB"
+        ],
+        "native_errors": null
+      },
+      "measurements": []
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Preserve source and frozen verification code bytes exactly.
+* -text
+# Imported Windows scripts and frozen verifiers retain CRLF bytes.
+* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

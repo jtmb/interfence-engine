@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "date": "2026-10-28",
+  "scope": "Strata model/GPU benchmarks",
+  "active": false,
+  "reason": "User: Stop running benchmarks for now; load Qwen3.6 and add the existing Qwen9B through Strata",
+  "release_requires": "New explicit user instruction to resume model/GPU benchmarks",
+  "baseline": "2026-10-28_221931_matched-baseline-a-intervals-baseline",
+  "guard": "1GiB runtime floor retained; 23GiB available preflight required",
+  "release_date": "2026-11-02",
+  "release_reason": "User explicitly requested Strata testing first, 27B afterwards",
+  "authorized_scope": "Strata Coder guard-preserving benchmark optimization first; no guard waiver",
+  "normal_load_override": {
+    "authorized": true,
+    "instruction": "test as is, This is a semi normal system load.",
+    "scope": "Skip23GiB preflight for the planned normal-load comparison; sustained1GiB benchmark floor retained"
+  }
+}

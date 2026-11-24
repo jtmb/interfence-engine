@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-13T19:31:00+00:00",
+  "managed_identity": "cpu16-u256-mtp3-t10-cache-v1",
+  "gpu_driver": "32.0.31019.2002",
+  "conditions": "ChatGPT desktop open; controller-managed load; 131072 context; cache4096/checkpoints8",
+  "load_seconds": 22.5,
+  "coding_8k": {"prompt_tokens": 8070, "output_tokens": 412, "ttft_seconds": 12.795, "prefill_tps": 630.7, "decode_tps": 73.57, "cache_n": 0},
+  "cache_15k_cold": {"prompt_tokens": 15195, "output_tokens": 8, "ttft_seconds": 24.347, "prefill_tps": 616.7, "decode_tps": 64.9, "cache_n": 180},
+  "cache_15k_warm": {"prompt_tokens": 15195, "output_tokens": 8, "ttft_seconds": 0.073, "prefill_tps": 54.9, "decode_tps": 64.52, "cache_n": 15191},
+  "warm_cache_reused_tokens": 15191,
+  "retired": true
+}

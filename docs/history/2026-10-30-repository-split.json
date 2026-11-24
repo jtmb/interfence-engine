@@ -1,0 +1,502 @@
+{
+  "date": "2026-10-30",
+  "sourceRepository": "https://github.com/jtmb/Hey-Dummy",
+  "sourceRevision": "8d70dac5ddbb49414a5019cd9d63340cae123515",
+  "files": [
+    {
+      "path": "scripts/benchmarks/analyze.py",
+      "bytes": 8900,
+      "sha256": "94df5a3b1c048b8c2a82cb7afefea1b950f96dee7baabba4b6081fdea0ccc62c"
+    },
+    {
+      "path": "scripts/benchmarks/compare_models.py",
+      "bytes": 16293,
+      "sha256": "ac018128e9fed6ab5597c0b4751a12e94f055706739185bf235defe32ad30478"
+    },
+    {
+      "path": "scripts/benchmarks/experiment.py",
+      "bytes": 26758,
+      "sha256": "ec2bcc9830ab695de943be3d158a6f3194af286d1a8f6f489e1bba08609348e1"
+    },
+    {
+      "path": "scripts/benchmarks/run.py",
+      "bytes": 10236,
+      "sha256": "497f35277a3b0cc732e02b429486afffc306cd5166a4786636b31c4ea83acfa4"
+    },
+    {
+      "path": "scripts/benchmarks/workloads.py",
+      "bytes": 3233,
+      "sha256": "77341da75061c17d187818a742479d2cf2d51ab568224306167bf89bd6763b1d"
+    },
+    {
+      "path": "scripts/benchmarks/verifiers/check_context_keys.py",
+      "bytes": 1643,
+      "sha256": "d2d3d2d03683db4ef7deab5d541e5f330950ac2fc6ebbf3441d62ed1f7b1ca6c"
+    },
+    {
+      "path": "scripts/benchmarks/verifiers/verify_cache_independent.py",
+      "bytes": 2122,
+      "sha256": "14292b05776963734e559344b9dcce3669fe87518fb6f41100bad781991dc517"
+    },
+    {
+      "path": "scripts/benchmarks/verifiers/verify_graph_independent.py",
+      "bytes": 2205,
+      "sha256": "6ff091acc1771cf20e0248f30a2f9613bb1fd1ac17673d5366c5506ca3e943d0"
+    },
+    {
+      "path": "scripts/benchmarks/verifiers/verify_intervals.py",
+      "bytes": 1647,
+      "sha256": "fc4a9f4629703fc18b11fb53e9b66f0cffb85f11f19653d9bf49cca033b41381"
+    },
+    {
+      "path": "scripts/benchmarks/__pycache__/analyze.cpython-313.pyc",
+      "bytes": 13777,
+      "sha256": "f1a68b32d75b6612ef6db33191986ce2711eda0f081501ca83a6ac5df1cd876c"
+    },
+    {
+      "path": "scripts/benchmarks/__pycache__/run.cpython-313.pyc",
+      "bytes": 17946,
+      "sha256": "82ed58ae246386fab7bb1ae35ef2855ed8084036782c005bbac1e06135da74e8"
+    },
+    {
+      "path": "scripts/history/audit-completion.ps1",
+      "bytes": 9974,
+      "sha256": "390debbc746806b009dba462116a0742f866e37fcbede086c1e80131bb7d7fac"
+    },
+    {
+      "path": "scripts/history/audit_tps2_delivery.py",
+      "bytes": 10215,
+      "sha256": "ec0471857409ae044696b7ff66b0c92a02c5fee79f79e89001d77748454cf8ff"
+    },
+    {
+      "path": "scripts/history/compare_tps2.py",
+      "bytes": 5065,
+      "sha256": "c64e50a0f7b31c145f3310b1c6e084c79da380ad5bf9d6dcf461fde15bb25165"
+    },
+    {
+      "path": "scripts/history/diagnose_wsl_reader.py",
+      "bytes": 2789,
+      "sha256": "6038be7f8a7b6d040c986223fa97c082e519715f3ed064726bb87a2f126f9c9c"
+    },
+    {
+      "path": "scripts/history/inspect_linux_references.py",
+      "bytes": 1650,
+      "sha256": "84e15730d517e417cf78b7cef3aecad81b2865dc23c8ad55860033bc41216ede"
+    },
+    {
+      "path": "scripts/history/inspect_retired_wsl.py",
+      "bytes": 15322,
+      "sha256": "8c34dc2c28837c4cc0c82c1b1bfb95e27c22150917307adebf579faff32a667f"
+    },
+    {
+      "path": "scripts/history/opencode_native.py",
+      "bytes": 7354,
+      "sha256": "5fc9a0b91feb23ed2df0570519b81f1c3e7b0371d226620f857ef9f485369eb0"
+    },
+    {
+      "path": "scripts/history/preserve_generated_inputs.py",
+      "bytes": 2200,
+      "sha256": "8b0ff4b72d9a97ca718bce9256a91b21288d4ff0cf8847956d862fd4e6cf8a00"
+    },
+    {
+      "path": "scripts/history/qualify_runtime.py",
+      "bytes": 7608,
+      "sha256": "077fa56ad5ea9d94c5aad37e30699304db644248b2a3be12efd0d89209007ef9"
+    },
+    {
+      "path": "scripts/history/README.md",
+      "bytes": 590,
+      "sha256": "ecdd5a194aa8c62ddbf53b943e09ed72595b2d41e566201b493c7a74502936e0"
+    },
+    {
+      "path": "scripts/history/reconcile-owned-outputs.ps1",
+      "bytes": 8600,
+      "sha256": "879d9fc96f588408879859a514fd1f052f134c6e96a73af0c6ac2a0bb83a58da"
+    },
+    {
+      "path": "scripts/history/reconcile-tps2-bindings.ps1",
+      "bytes": 3227,
+      "sha256": "3b8c667c79b4ae7644ebc9ed59d3856b76d36919dee3e33f1caacfd15ae1bf61"
+    },
+    {
+      "path": "scripts/history/reconcile-tps2-empty-opencode.ps1",
+      "bytes": 3937,
+      "sha256": "7f35535e48d0d6d46363f7f9efd42b3dfa46a2af08d192b465cada10a0015e46"
+    },
+    {
+      "path": "scripts/history/reconcile-tps2-final-empty.ps1",
+      "bytes": 4145,
+      "sha256": "36cf6840070bfff6978dd849b1b13638b7bd4eaedc85a271e2b83c5f2a39a671"
+    },
+    {
+      "path": "scripts/history/reconcile-tps2-lifecycle-temp.ps1",
+      "bytes": 3262,
+      "sha256": "9461392c58ca478739038860f574dfe0955c659c61ee4d50fe6def7500999162"
+    },
+    {
+      "path": "scripts/history/reconcile-tps2-restoration-temp.ps1",
+      "bytes": 2972,
+      "sha256": "2ff87abd733a1ba528e07fdc4ad1dec7b6e265917114ea2ed209541215661ff6"
+    },
+    {
+      "path": "scripts/history/reconcile-tps2-temp.ps1",
+      "bytes": 3313,
+      "sha256": "11e667739f7790eb310b1fe94552f3ab3ba5843aa2262fb4fb711bcc0cdd87bb"
+    },
+    {
+      "path": "scripts/history/repair_runtime.py",
+      "bytes": 2685,
+      "sha256": "d75933584993aff0fe1ef03f3b06b2798a9b0d3af5fdf756f44ca3fc1447c7c8"
+    },
+    {
+      "path": "scripts/history/retire-approved-wsl.ps1",
+      "bytes": 5558,
+      "sha256": "d1129ec0bee1d613b81573aac777088a789c5276591b7d4b711f886eafcd6149"
+    },
+    {
+      "path": "scripts/history/run-tps2.ps1",
+      "bytes": 5268,
+      "sha256": "cb85e3ce3eff8388e2caff1c5161a3a40ebd61b22ffb05b4fd25dc3895067143"
+    },
+    {
+      "path": "scripts/history/stage-tps2-async-balanced.ps1",
+      "bytes": 5481,
+      "sha256": "077cffb1eb585adab4efebfb87bec723a696f270af1927d094ddf78f3f7d57fe"
+    },
+    {
+      "path": "scripts/history/stage-tps2-selected.ps1",
+      "bytes": 3464,
+      "sha256": "d7e336d18efc9a72c23821e5ae42d70c23cc88fdf6866f9cdfcdd9318f5e3897"
+    },
+    {
+      "path": "scripts/history/stage_candidate.py",
+      "bytes": 5684,
+      "sha256": "7e26143402cd01fed3ee0f110a6e87a68315e03565d7afac8957147d1656d07e"
+    },
+    {
+      "path": "scripts/history/summarize_tps2.py",
+      "bytes": 3323,
+      "sha256": "d2f48f6d3012b69f08f332a330de94fc5652a8b338509b5c2575f65a2394b4f9"
+    },
+    {
+      "path": "scripts/history/test-installed-runtime.ps1",
+      "bytes": 4529,
+      "sha256": "6a7f9c9a06ea63b23f50d518f67d9ce5c0b692c2ded5e56165b9ae7455d490f9"
+    },
+    {
+      "path": "scripts/history/verify_installed_cancel_tps2.py",
+      "bytes": 3033,
+      "sha256": "45f3d095c748cd578c2d06a87f0488731b01f4954eb657ecdd4b64e27daf7f6f"
+    },
+    {
+      "path": "scripts/history/verify_installed_tps2.py",
+      "bytes": 4929,
+      "sha256": "b619a5d7056dd83fe94c65a6c73a0b8a686a009f12a333b8dcffb5c59c81a902"
+    },
+    {
+      "path": "scripts/history/verify_opencode_reopen.py",
+      "bytes": 3992,
+      "sha256": "c7373ec21135cfce47cf68656b2b623ba12f57e1b67f0b87a59997dcd5eea4aa"
+    },
+    {
+      "path": "docs/benchmarks/historical-catalog.md",
+      "bytes": 6013,
+      "sha256": "0b2ab6b78f2e61595c8bfce4b2cd2716c9c0242585d5d4ba137cb6cf59388072"
+    },
+    {
+      "path": "docs/benchmarks/history-2026-10-28-tps2.md",
+      "bytes": 23651,
+      "sha256": "b96d5087975924c1bea97605313793c303400f0d7c44d2f7762b82c2e11caba2"
+    },
+    {
+      "path": "docs/benchmarks/protocol.md",
+      "bytes": 7196,
+      "sha256": "27f3ee754e5478e69796d2581e7046d7aee6bb73b0a803e816fefc1c0c0a002c"
+    },
+    {
+      "path": "docs/benchmarks/results/2026-10-28_standalone-baseline-ram-guard.md",
+      "bytes": 2381,
+      "sha256": "a1c35fe6230a9088790f6f2974d6f223cea59da47e84aecc23b02622f6e81dc8"
+    },
+    {
+      "path": "docs/benchmarks/results/2026-10-28_standalone-baseline-ram-guard.summary.json",
+      "bytes": 913,
+      "sha256": "c9b274051af295c5072838de22b6ccf1e321721c072766e8595731ae8f31ea84"
+    },
+    {
+      "path": "docs/benchmarks/results/2026-10-29-qwen36-q4-functional-and-normal-load.md",
+      "bytes": 7670,
+      "sha256": "ec0dc52be04fa196db1629ae30d65456efd5e07d1c4a3e9668db35849c49ed57"
+    },
+    {
+      "path": "docs/benchmarks/results/README.md",
+      "bytes": 1086,
+      "sha256": "12ad2f257e688feaa2d5b5889f92dbc81273c008bd01ce67045bf72cc221eb8e"
+    },
+    {
+      "path": "docs/research/2026-10-28-native-notes.md",
+      "bytes": 10317,
+      "sha256": "4945bfd930e4a644e9a47351db473f98282047786c631814e1b73e79b99b0b59"
+    },
+    {
+      "path": "docs/research/2026-10-29-llamacpp-100tps-defaults.md",
+      "bytes": 6216,
+      "sha256": "682d662cc7a6526c9381ceea52724ab0cbbd455d93b8582dbbdc2d234266f438"
+    },
+    {
+      "path": "docs/research/2026-10-29-qwen36-q4.md",
+      "bytes": 4575,
+      "sha256": "80908c92200467cb44300af714d57ac2a20b894e5d23938d12c383f25a082267"
+    },
+    {
+      "path": "docs/research/2026-10-29-qwen9b-llamacpp.md",
+      "bytes": 1887,
+      "sha256": "7a3726ff49c0a818a3337d96d832375e79c4d9116bdeb06cdffd2f46c4cc8b78"
+    },
+    {
+      "path": "docs/history/2026-10-28-imported-source.json",
+      "bytes": 5822,
+      "sha256": "b3de080b9a1af0325b2e6162fc6698fbf60bb484441105d664ffd410873026cd"
+    },
+    {
+      "path": ".agents/skills/strata-benchmark/SKILL.md",
+      "bytes": 3126,
+      "sha256": "9dc6166951a38e6c20417813fb34696ace544ec46669289e5982f610ebc9c5cc"
+    },
+    {
+      "path": ".agents/skills/strata-repository/SKILL.md",
+      "bytes": 2037,
+      "sha256": "98788bf8f99c301e617e4af43af1717b3ec6cdfbf8d471022fd07c75bfea9d2b"
+    },
+    {
+      "path": ".agents/skills/strata-runtime/SKILL.md",
+      "bytes": 6580,
+      "sha256": "2c4e2f60391d2ec6aad54c5242b2d4444e02d876fd1e88a581081ab5b749e7f0"
+    },
+    {
+      "path": ".agents/skills/strata-benchmark/agents/openai.yaml",
+      "bytes": 117,
+      "sha256": "cc16c4404ebefe65f4b587b6b08d7409bbcce257ddae3d9d51bfd2a981f027ca"
+    },
+    {
+      "path": ".agents/skills/strata-repository/agents/openai.yaml",
+      "bytes": 118,
+      "sha256": "5e6e0ba0e21ec31c4dcc9fa3b573d6a896c812d34465b6d91b4b39f0ac234a76"
+    },
+    {
+      "path": ".agents/skills/strata-runtime/agents/openai.yaml",
+      "bytes": 110,
+      "sha256": "984f5829856160aa4b9f767d7f4fe7115043f99383e168b751633625de70b704"
+    },
+    {
+      "path": "scripts/runtime/acquire_qwen36.py",
+      "bytes": 4452,
+      "sha256": "977dfc2f17a180acc5f6cb31766f2fc9e7d71b3dbcb8dbce002d0ad6edbea836"
+    },
+    {
+      "path": "scripts/runtime/amd_windows.py",
+      "bytes": 16377,
+      "sha256": "35304f23c08d4cc9c14eff871ff84b2ee1e0a249230a38b583dbaac593cce766"
+    },
+    {
+      "path": "scripts/runtime/configure-local-plugins.py",
+      "bytes": 7087,
+      "sha256": "885b409b8a2d8ec9f85175b2d0bf78ff8194e31445f1b764944e50671ad85064"
+    },
+    {
+      "path": "scripts/runtime/configure-opencode-kali.py",
+      "bytes": 9306,
+      "sha256": "75bbdfc81f34e02c230de819568024624fd110f0c3c787e0680d19e3ed726927"
+    },
+    {
+      "path": "scripts/runtime/generation_meter.py",
+      "bytes": 2965,
+      "sha256": "1521e08e828499ee2735aef19719921a982e5b847359dc5bac5e68ae18806ec0"
+    },
+    {
+      "path": "scripts/runtime/install-opencode-kali.sh",
+      "bytes": 3974,
+      "sha256": "802284e604bf59da4e29ca12b7c45078833836244535e7711867a0de96b01432"
+    },
+    {
+      "path": "scripts/runtime/lmstudio_backend.py",
+      "bytes": 3914,
+      "sha256": "61446727999d6147facba678a100341f29ac9c4192a172c11e35f42a257780c7"
+    },
+    {
+      "path": "scripts/runtime/lmstudio_meter.py",
+      "bytes": 3341,
+      "sha256": "64ec662078cb0bba9259460b8594905f9f4ba6b7ce95321a9dcd5727ec2f310c"
+    },
+    {
+      "path": "scripts/runtime/migrate_controller.py",
+      "bytes": 3118,
+      "sha256": "ca9209c96d64b98007ceb4d22c09bac65e33011fbfd334547e36f678eb35d3c4"
+    },
+    {
+      "path": "scripts/runtime/model_controller.py",
+      "bytes": 26247,
+      "sha256": "5ac20a2a51a2e77b71e4b517a5e9ac221b5df84e743a909a0bdcac4bf0baae6c"
+    },
+    {
+      "path": "scripts/runtime/monitor_bootstrap.py",
+      "bytes": 6035,
+      "sha256": "f426de40f590cace2530093f93ca9545e1bb163bcef36e3990740c68343ddf7b"
+    },
+    {
+      "path": "scripts/runtime/native_backend.py",
+      "bytes": 456,
+      "sha256": "5eb891d70445aadfbefc3651086271b69b2ea5295c15d8adc95ea4cd1c94db61"
+    },
+    {
+      "path": "scripts/runtime/open-code-strata-kali.ps1",
+      "bytes": 1188,
+      "sha256": "fad298091a3247852dadc9cb6b21b4b70732a7290f2a7ec52ab31f3a392e1188"
+    },
+    {
+      "path": "scripts/runtime/open-code-strata.ps1",
+      "bytes": 3323,
+      "sha256": "f02c4c6109dc998865b0850a5d9ded55ddf7792fe6d127902b9014532694774f"
+    },
+    {
+      "path": "scripts/runtime/prepare_models.py",
+      "bytes": 3721,
+      "sha256": "3bb1889cfff8c280ba66ff5e82de5c2086b052bce612a6823bdf7ae7c3768b67"
+    },
+    {
+      "path": "scripts/runtime/restore-profile.ps1",
+      "bytes": 2110,
+      "sha256": "9a13dcc16aab773a7f8838a3f1d57c79380c15045270daacff9d7448d059d1f9"
+    },
+    {
+      "path": "scripts/runtime/routing_backend.py",
+      "bytes": 7770,
+      "sha256": "4ebed3637714581761cfba6a807ab7988693f91dc5610814697a58b0e9337b56"
+    },
+    {
+      "path": "scripts/runtime/start_runtime.py",
+      "bytes": 749,
+      "sha256": "299b9d2040068145772ca6ae6f9fcf5511045eeaca53b6743fd4a0c3bf7da247"
+    },
+    {
+      "path": "scripts/runtime/strata-latest.ps1",
+      "bytes": 10056,
+      "sha256": "aa8ce8b8e9b6af0d22694bfd26d4332c13ac8687df151dab1acf1d58a969b665"
+    },
+    {
+      "path": "scripts/checks/test_benchmark_analysis.py",
+      "bytes": 6586,
+      "sha256": "aee5a1ca3ba31ae472cd892f3fb5d029bc9968362dc0c877440a549621091935"
+    },
+    {
+      "path": "scripts/checks/test_generation_meter.py",
+      "bytes": 1539,
+      "sha256": "4a15c046aeae31f393bb4f32875ac98e79909178e669b92608aea43e39b792a8"
+    },
+    {
+      "path": "scripts/checks/test_lmstudio_backend.py",
+      "bytes": 2340,
+      "sha256": "cdd9193cdbc93ccad59bd745fb6f9b7eb4d18ddad4947e8ba0e4283b8023c19b"
+    },
+    {
+      "path": "scripts/checks/test_model_controller.py",
+      "bytes": 10433,
+      "sha256": "a948d97f62d55fd425dd95b26f004cc86ca71942fcb740cf8d3eb784e033ffbe"
+    },
+    {
+      "path": "scripts/checks/test_monitor_bootstrap.py",
+      "bytes": 4468,
+      "sha256": "b0964eb38cabc9cf00c1901714fcbcfd2a96a18cb823fccad30f872f5acd68d2"
+    },
+    {
+      "path": "scripts/checks/test_routing_backend.py",
+      "bytes": 1801,
+      "sha256": "edcc220abafd4ea5307147bb9af813eb25bbd7db74f1b2bfb0eec288bf57b51d"
+    },
+    {
+      "path": "scripts/checks/verify_runtime_models.py",
+      "bytes": 10212,
+      "sha256": "2f8e4feb37b01e98822adc20c46ff4ee692adae075d96cb4c6dff26d32eb2de5"
+    },
+    {
+      "path": "scripts/checks/verify_tool_formation_parser.py",
+      "bytes": 1931,
+      "sha256": "c81b56f273e2d8dd9caf6e27aefa1e79d115d7376e864a1506af963fe6d9dcbb"
+    },
+    {
+      "path": "docs/operations/bootstrap.md",
+      "bytes": 6666,
+      "sha256": "a37ed3ee074caa34a03d484c555e05861520d1c740beb1230db372f4ea630f39"
+    },
+    {
+      "path": "docs/operations/models.md",
+      "bytes": 8558,
+      "sha256": "98d0a72d6f69f23192f8cec26d96e06a40c40b6b08f41c8fa0dab17686b72a7d"
+    },
+    {
+      "path": "docs/operations/opencode-kali.md",
+      "bytes": 6702,
+      "sha256": "5760b8fec94ea46391ccffafcbeb24de5d8c2723ada8ebc2177694589f065d25"
+    },
+    {
+      "path": "docs/operations/status.md",
+      "bytes": 11111,
+      "sha256": "9567fa32d622d29e2e1e69b3f9329e7218c7ab3713601ca98dd4d9e437c2a894"
+    },
+    {
+      "path": "docs/operations/usage.md",
+      "bytes": 2202,
+      "sha256": "1abbe2d5764e65dc85f3dd7ebbcc905ba253c9a23f64ed60c40d9be2751ccd9b"
+    },
+    {
+      "path": "docs/operations/2026-10-29-opencode-latency.md",
+      "bytes": 2445,
+      "sha256": "f595dadd5c74944c9ae3d1d8fe7f3feab287f156f25868467448bef2783cb3da"
+    },
+    {
+      "path": "docs/plans/2026-10-28-optimization.md",
+      "bytes": 17002,
+      "sha256": "bb9adbbf9330fe9a88ee4ccfb93e7b17cb89b9d253c840791a3e00d91889c557"
+    },
+    {
+      "path": "docs/plans/2026-10-28-tps-next.md",
+      "bytes": 1816,
+      "sha256": "12e4f5d1e1689c0cd81c9a9f8b4443ea02632f8d8d4bdea0deb9e83888aa8d8e"
+    },
+    {
+      "path": "Start Strata.cmd",
+      "bytes": 127,
+      "sha256": "85b752af0f061f27cef28efb0583485f99b29883f2ada8c001b38704e2e71708"
+    },
+    {
+      "path": "OpenCode Strata.cmd",
+      "bytes": 131,
+      "sha256": "b8a322e981afd40c26e72816a4886a70d498c01436eed4c07751bc7ff04db589"
+    },
+    {
+      "path": "OpenCode Strata Kali.cmd",
+      "bytes": 152,
+      "sha256": "178ec7645bd40865dd4f8b69c7f18923905b4f8f6f3aa4b1111661a2e8a12e51"
+    },
+    {
+      "path": "strata-latest.ps1",
+      "bytes": 158,
+      "sha256": "4c3e2750c2b014493c27677eba5fd46cc7050108be26883e4100202ce90e4f8f"
+    },
+    {
+      "path": "open-code-strata.ps1",
+      "bytes": 109,
+      "sha256": "336ea0886d88ba845e901fb2cb9abf7b3d8ef5ca802747577501da0295c32e05"
+    },
+    {
+      "path": "restore-pre-tps2-profile.ps1",
+      "bytes": 66,
+      "sha256": "e86b1272769b6499c360303214a43ce6ebe659e9cfc696d774d179f39fbfd598"
+    }
+  ],
+  "preservation": "Original source paths retained after automatic move rejection; excluded from Hey Dummy Git tracking. Live services/models unchanged.",
+  "preservedWhitespaceException": {
+    "path": "scripts/runtime/amd_windows.py",
+    "reason": "Existing upstream comment whitespace/EOF preserved byte-for-byte; not new normalization"
+  }
+}

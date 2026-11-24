@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "created": "2026-11-12T22:46:28.884387+00:00",
+  "repository": "\\\\wsl.localhost\\Ubuntu\\home\\brajam\\repos\\veyra-monorepo\\libs",
+  "commit": null,
+  "branch": null,
+  "runner": "\\\\wsl.localhost\\Ubuntu\\home\\brajam\\repos\\veyra-monorepo\\libs\\strata-workbench\\scripts\\benchmarks\\cybertiel_regression_replay.py",
+  "runner_sha256": "09ee73398b9b90ff55542390b305e90d50c77696edf6f855a65a9b6bf6833eaa",
+  "candidates": [
+    "cache8192",
+    "cpu16",
+    "cpu18",
+    "current-12k",
+    "current-8k",
+    "current-cache-15k",
+    "current-cache-8k",
+    "historical-8k",
+    "step2048",
+    "t12-b12",
+    "t8-b12",
+    "t8-b8",
+    "u256"
+  ],
+  "arms": {
+    "historical-8k": {
+      "candidate": "historical-8k",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "current-8k": {
+      "candidate": "current-8k",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "current-12k": {
+      "candidate": "current-12k",
+      "workload": "coding-12k",
+      "cache": false
+    },
+    "current-cache-8k-initial": {
+      "candidate": "current-cache-8k",
+      "workload": "cache-8k",
+      "cache": true
+    },
+    "current-cache-15k-initial": {
+      "candidate": "current-cache-15k",
+      "workload": "cache-15k",
+      "cache": true
+    },
+    "t12-b12": {
+      "candidate": "t12-b12",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "t8-b12": {
+      "candidate": "t8-b12",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "t8-b8": {
+      "candidate": "t8-b8",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "u256": {
+      "candidate": "u256",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "cpu16": {
+      "candidate": "cpu16",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "cpu18": {
+      "candidate": "cpu18",
+      "workload": "coding-8k",
+      "cache": false
+    },
+    "step2048": {
+      "candidate": "step2048",
+      "workload": "cache-15k",
+      "cache": true
+    },
+    "cache8192": {
+      "candidate": "cache8192",
+      "workload": "cache-15k",
+      "cache": true
+    }
+  },
+  "fixtures": {
+    "coding-8k": "a83ee1d61d2b969bd0c4e10ffd531fb8b0144b1aa99266a45f48bcc4bb20f153",
+    "coding-12k": "e176de9e6078fcd12b84b0215475f3f85e77f8e522004ee40d850137f4383bf3",
+    "cache-8k": "6f9f5a93a52c7d63737aeb37f676cb1e29cb5ffb09b1607a5e2aca5eb2f15b74",
+    "cache-15k": "9c2e692b52749f0d731f49e2730404e0353add662dda4c9dd923fdee418eb39e"
+  },
+  "thresholds": {
+    "historical_decode_tps": 66.4,
+    "historical_prefill_tps": 695.09,
+    "min_decode_gain": 0.05,
+    "max_control_spread": 1.05,
+    "cache_8k_cold_ttft_seconds": 33.365,
+    "cache_15k_cold_ttft_seconds": 84.236,
+    "cache_warm_ttft_seconds": 0.2,
+    "cache_warm_margin_seconds": 0.05,
+    "cache_new_tokens": 8,
+    "branch_ttft_gain": 0.15,
+    "cache_capacity_gain": 0.15,
+    "decode_regression_limit": 0.95,
+    "prefill_regression_limit": 0.95
+  },
+  "budgets": {
+    "throughput_seconds": 900,
+    "cache_seconds": 600,
+    "mtp_seconds": 2100
+  },
+  "sealed": true,
+  "notes": [
+    "Fixtures are deterministic and hashed; historical 8,348/8,538-byte fixture is not reconstructed here.",
+    "Token counts are observed from the engine response, not estimated from raw text.",
+    "All arms are finite single-parameter children of a reviewed managed parent."
+  ],
+  "inputs_sha256": "ab25ecb2a38504181fc92bc4ab90b249cc39427d5cd4be84ca100bf01a710df5"
+}

@@ -1,0 +1,24 @@
+{
+  "schema": 2,
+  "patches": "scripts/runtime/patches/*.hpp",
+  "trees": {
+    "runtime": {
+      "files": 3224,
+      "bytes": 99651418,
+      "tree_sha256": "578716ed71b1de9a528634ab2e1bf7bfd7c0f1247329d43a775d7b5cd4fd1700",
+      "path": "native/llama.cpp",
+      "description": "Active CyberTiel expert-stream loader tree",
+      "base_commit": "abb76ab380c7f3f731e365a859fb4cc64e939bb8",
+      "note": "Vendored patched build tree. Excludes weights, binaries, builds and caches."
+    },
+    "workspace": {
+      "files": 3282,
+      "bytes": 100095865,
+      "tree_sha256": "4921791389317c366f1eb93fc21af3223947df36dbd974aa57559365923f5770",
+      "path": "native/workspace",
+      "description": "Native workspace/telemetry build tree",
+      "base_commit": "abb76ab380c7f3f731e365a859fb4cc64e939bb8",
+      "note": "Vendored patched build tree. Excludes weights, binaries, builds and caches."
+    }
+  }
+}
