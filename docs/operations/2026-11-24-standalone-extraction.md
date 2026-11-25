@@ -145,3 +145,8 @@ belong in an `artifacts` folder.
   `test_host_ram_observation`, `test_build_owned_output_limit`,
   `test_request_launch` — 55 tests, 0 failures. `check_repository.py` passes with
   288 Python files.
+- **Full suite:** 644 tests, 1 failure and 28 errors, down from 1 failure and 84
+  errors before the fixture recovery. Every remaining error is
+  `qwen36_allocation_guard.GuardError` and needs the pinned deployment modules
+  from the live `D:\Codex\strata` install; the failure is the live-install
+  snapshot drift check. Both are environmental, not caused by this change.
