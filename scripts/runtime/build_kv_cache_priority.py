@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 import build_host_commit_admission as build
+from artifact_root import owned_root
 from build_kv_memory_priority import usage,TASK_LIMIT
 
 
@@ -14,7 +15,7 @@ def main():
     output=root/('memory-policy-v1' if observe else 'kv-priority-v1')
     variant='owner-observation-v1' if observe else 'v2' if sys.argv[2:] in (['--multibuffer'],['--multibuffer-repair']) else 'v1'
     receipt_path=output/('cache-build-'+variant+'.json')
-    if not root.is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()) or receipt_path.exists():
+    if not root.is_relative_to(owned_root()) or receipt_path.exists():
         raise RuntimeError('Owned current stage and no prior cache build required')
     fixture_path=output/('native-fixture-v1.json' if observe else 'native-fixture-'+('v3' if sys.argv[2:]==['--multibuffer-repair'] else variant)+'.json');fixture=json.loads(fixture_path.read_text())
     if fixture['status']!='passed_synthetic_not_model_qualified' or not all(p['job_retired'] for p in fixture['positions']):

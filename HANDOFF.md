@@ -16,6 +16,12 @@ Updated 2026-11-24. This repository is the standalone extraction of
   (7,600,128 B), built from this folder on 2026-11-24 and launch-verified.
 - `./build.ps1` rebuilds and repackages into `app/`; Cargo output stays in a temp
   target directory.
+- Disposable build/benchmark output now goes to `artifacts/` inside the
+  repository (`scripts/runtime/artifact_root.py`, override
+  `INTERFENCE_ARTIFACT_ROOT`). No runtime path depends on an `H:` drive; `H:`
+  survives only in dated evidence and frozen `deploy/` manifests.
+- Repository memory root initialized (`MEMORY.md`, `docs/memory/`) with notes for
+  the artifact root and the extraction provenance.
 - Repository check passes: 287 Python files parse, 20 skills, 23 PowerShell files,
   no broken documentation links.
 

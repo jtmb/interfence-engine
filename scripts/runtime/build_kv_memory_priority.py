@@ -11,6 +11,7 @@ import sys
 import time
 
 import build_host_commit_admission as build
+from artifact_root import ensure_owned_root, owned_root, system_root
 
 TASK_LIMIT=662700032
 RUNTIME_EVIDENCE=4846249
@@ -95,8 +96,8 @@ def remove_generated(path,root,expected):
 
 def main():
     root=Path(sys.argv[1]).resolve();output=root/'kv-priority-v1'
-    if os.name!='nt' or root.name!='native-commit-v1' or not root.is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):
-        raise RuntimeError('Existing Windows H native stage required')
+    if os.name!='nt' or root.name!='native-commit-v1' or not root.is_relative_to(owned_root()):
+        raise RuntimeError('Existing Windows artifacts native stage required')
     suffix='';previous=None
     if output.exists():
         if sys.argv[2:]!=['--resume']:raise RuntimeError('Preserve prior outcome; inspected resume required')
@@ -113,7 +114,7 @@ def main():
         if (output/('build-receipt'+suffix+'.json')).exists():raise RuntimeError('Preserve previous resumed outcome')
     before=usage(root.parent)
     if before+NEXT_PEAK>TASK_LIMIT:raise RuntimeError('Declared complete first-stage peak does not fit')
-    if min(shutil.disk_usage('C:/').free,shutil.disk_usage('H:/').free-NEXT_PEAK)<15*2**30:
+    if min(shutil.disk_usage(system_root()).free,shutil.disk_usage(ensure_owned_root()).free-NEXT_PEAK)<15*2**30:
         raise RuntimeError('Original compiler disk reserves unavailable')
     source=build.REPO/'native/llama.cpp';vulkan=source/'ggml/src/ggml-vulkan'
     pins={str(p.relative_to(source)):build.sha(p) for p in vulkan.rglob('*') if p.is_file()}

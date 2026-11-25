@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from allocation_adapters import argv_hash
+from artifact_root import owned_root
 
 ADAPTER='vulkan-host-commit-admission-v1'
 COLD_ADAPTER='vulkan-admission-mtp-cold-boundary-v1'
@@ -39,7 +40,7 @@ CHANGED_MEMBERS={ADAPTER:{'ggml-vulkan.dll'},COLD_ADAPTER:{'ggml-vulkan.dll','ll
     HOST_RAM_ADAPTER:{'ggml-vulkan.dll','llama.dll','llama-common.dll','llama-server-impl.dll','mtmd.dll'}}
 ENV='STRATA_VK_HOST_COMMIT_ADMISSION'
 RAM_ENV='STRATA_VK_HOST_RAM_ADMISSION'
-OWNED_ROOT=Path(r'H:\AgentArtifacts\projects\veyra')
+OWNED_ROOT=owned_root()
 
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

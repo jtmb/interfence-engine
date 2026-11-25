@@ -13,6 +13,7 @@ import psutil
 
 SCRIPTS=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(SCRIPTS/'runtime'),str(SCRIPTS/'benchmarks')]
+from artifact_root import owned_root
 import build_host_commit_admission as build
 import interactive_guard_settings as settings
 import qwen36_allocation_guard as guard
@@ -28,8 +29,8 @@ def main():
         'caps_bytes':caps,'maximum_tensor_bytes_each':1048576,'complete_tensor_checks_each':9,
         'maximum_child_seconds':120,'maximum_loads':0,'maximum_additional_unique_bytes':8*2**20}
     if not args.run:print(json.dumps(declaration,indent=2));return
-    if os.name!='nt' or root.name!='native-commit-v1' or not root.is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):
-        raise RuntimeError('Existing Windows H native stage required')
+    if os.name!='nt' or root.name!='native-commit-v1' or not root.is_relative_to(owned_root()):
+        raise RuntimeError('Existing Windows artifacts native stage required')
     if output.exists():raise RuntimeError('Preserve previous fixture; no unchanged replay')
     priority=root/'kv-priority-v1'
     spec=importlib.util.spec_from_file_location('saved_packing_budget',priority/'matched-priority-v1.py')

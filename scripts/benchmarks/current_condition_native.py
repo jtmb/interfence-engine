@@ -15,6 +15,7 @@ import time
 
 HERE=Path(__file__).resolve()
 sys.path.insert(0,str(HERE.parents[1]/'runtime'))
+from artifact_root import ensure_owned_root, owned_root, system_root
 from current_condition_coding import native_module_hashes,observed_openmp_modules,openmp_wait_observation,plan_executable,registered_entry,sha,write
 
 
@@ -102,7 +103,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model',required=True);parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--private-model',action='store_true',help='Use only an explicitly registered private experiment route')
-    parser.add_argument('--reuse-runtime-temp',type=Path,help='Reuse compatible extracted CLI support files in an existing owned H tmp; no dependency copy')
+    parser.add_argument('--reuse-runtime-temp',type=Path,help='Reuse compatible extracted CLI support files in an existing owned artifacts tmp; no dependency copy')
     parser.add_argument('--final-correction',action='store_true',help='One fixture-only pre-idle self-correction within the unchanged 10-request budget')
     parser.add_argument('--contract-review',action='store_true',help='One generic README-contract reminder after visible tests pass; never exposes independent tests')
     parser.add_argument('--review-placement',choices=('post-test-system','initial-system'),default='post-test-system')
@@ -129,13 +130,13 @@ def main():
     import agentic9b_screen as screen
     from native_fixture import wsl_path
     output=args.output;runtime=Path(r'D:\Codex\strata')
-    if not output.is_absolute() or not output.resolve().is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):
-        raise SystemExit('Fixture must stay inside the existing H project root')
+    if not output.is_absolute() or not output.resolve().is_relative_to(owned_root()):
+        raise SystemExit('Fixture must stay inside the repository artifacts root')
     if output.exists():raise SystemExit('Previous native attempt preserved; no dispatch')
     output.mkdir(parents=True);api=None;process=None;load_report=None;engine=None;requests_before=None;guards=None;saved={}
     result={'status':'failed','declaration':declaration};protected={};started=time.monotonic();pressure=None
     try:
-        if shutil.disk_usage('C:\\').free<15*2**30 or shutil.disk_usage('H:\\').free<15*2**30+64*2**20:
+        if shutil.disk_usage(system_root()).free<15*2**30 or shutil.disk_usage(ensure_owned_root()).free<15*2**30+64*2**20:
             raise RuntimeError('Unchanged storage reserve failed before model load')
         api=screen.ControllerAPI();result['before']=api.idle_unloaded()
         catalog=json.loads((runtime/'models.json').read_text());entry=registered_entry(catalog,args.model,args.private_model)
@@ -173,8 +174,8 @@ def main():
         linux,command=screen.native_command(output,'selected',1,memory_module=memory_module)
         if args.reuse_runtime_temp:
             temp=args.reuse_runtime_temp.resolve(strict=True)
-            if not temp.is_dir() or temp.name!='tmp' or not temp.is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):
-                raise RuntimeError('Compatible CLI temp must be an existing owned H tmp')
+            if not temp.is_dir() or temp.name!='tmp' or not temp.is_relative_to(owned_root()):
+                raise RuntimeError('Compatible CLI temp must be an existing owned artifacts tmp')
             cached=[p for p in temp.rglob('*') if p.is_file()]
             if sum(p.stat().st_size for p in cached)>32*2**20:raise RuntimeError('Reusable CLI temp exceeds its bound')
             declaration['reused_cli_temp']={str(p):sha(p) for p in cached}

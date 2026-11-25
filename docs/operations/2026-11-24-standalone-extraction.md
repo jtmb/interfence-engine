@@ -112,3 +112,36 @@ the deploy snapshot against that live install and reports drift.
    historical helper path remains as a thin shim. The installed runtime at
    `D:\Codex\strata` and the model library at `F:\Strata-data` are unchanged and
    still referenced as compatibility identities, not as build targets.
+
+## Follow-up, 2026-11-24 — no H: drive, artifacts in the repository
+
+Owner direction: we are on Windows, remove H-drive dependencies, and artifacts
+belong in an `artifacts` folder.
+
+- **New root:** `scripts/runtime/artifact_root.py` resolves
+  `<repository>/artifacts` (`owned_root()`), creates it on demand
+  (`ensure_owned_root()`) and refuses paths outside it (`require_owned()`).
+  `INTERFENCE_ARTIFACT_ROOT` overrides it for a test sandbox. `system_root()`
+  replaces the hard-coded `C:` used by the storage-reserve checks.
+- **Call sites updated (11 files):** `native_allocation_runtime.py`,
+  `build_host_commit_admission.py`, `build_kv_cache_priority.py`,
+  `build_kv_memory_priority.py`, `build_mtp_cold_boundary.py`,
+  `build_sampler_backup_boundary.py`, `current_condition_coding.py`,
+  `current_condition_native.py`, `preserve_vulkan_shader_bytes.py`,
+  `verify_kv_memory_priority.py`, `verify_vulkan_buffer_packing.py`. Their
+  refusal messages now name the repository artifact root instead of an "H stage".
+- **No runtime H path remains.** `H:`/`/mnt/h` survives only in
+  `docs/history/`, dated `docs/operations/` evidence and the frozen `deploy/`
+  manifests, which are historical records never read at runtime.
+- **72 ignored source files recovered.** The git-only extraction had silently
+  dropped files excluded by the component's whitelist `.gitignore`: 47 C++
+  fixtures/headers under `scripts/checks`, 21 patch headers under
+  `scripts/runtime/patches`, and 4 upstream llama.cpp helpers. They were copied
+  from the monorepo working tree on 2026-11-24; `test_request_launch` and three
+  other modules had been erroring only because of that gap.
+- **Focused tests after the change:** `test_native_fixture`,
+  `test_native_allocation_runtime`, `test_preserve_vulkan_shader_bytes`,
+  `test_current_condition_coding`, `test_current_condition_native`,
+  `test_host_ram_observation`, `test_build_owned_output_limit`,
+  `test_request_launch` — 55 tests, 0 failures. `check_repository.py` passes with
+  288 Python files.

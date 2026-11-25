@@ -1,0 +1,38 @@
+{
+  "notes": {
+    "artifact-root": {
+      "applied": "2026-11-24T23:53:09+00:00",
+      "note_sha256": "fb3da26e1c343ceeaf77900289a9652b090e6cb98892ffc51b68df1d5b559e55",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-11-24T23:53:09+00:00",
+        "reference": "Owner message 2026-11-24: 'we are on windows. remove any H drive dependencies' and 'artifacts go in an artifacts folder'"
+      },
+      "sources": {
+        "AGENTS.md": "e6d62cd2d49f2af8b802d359b4b41eb32345c566ba470cdf589c971b51dbe496",
+        "artifacts/README.md": "a13e4049ffb87e3cabaa3b96f95a9458e18514b1a607d0e8e483579a5ab6af1a",
+        "scripts/runtime/artifact_root.py": "7414d540b1af82ed03cacfb666a794578fcb2475e4a1aff097c2a574c413eb2b"
+      },
+      "updated": "2026-11-24",
+      "verified": "2026-11-24"
+    },
+    "standalone-extraction": {
+      "applied": "2026-11-24T23:53:16+00:00",
+      "note_sha256": "576f850a7681ecb112f692bf893a31d4a331d8fd1f67c53c49c84d1cc867be9b",
+      "origin": "observed-result",
+      "review": {
+        "basis": "observed-result",
+        "recorded": "2026-11-24T23:53:16+00:00",
+        "reference": "Extraction performed 2026-11-24; inventory verified against the monorepo working tree"
+      },
+      "sources": {
+        "HANDOFF.md": "2d1f40ad95b1477e7c162db99ab30432ebcf5ba3ad7a2da26ebdb84040b95689",
+        "docs/operations/2026-11-24-standalone-extraction.md": "d4614d2388272967809cb9cdf5b351bc05db6b2286ef07fb7d2d6f9f60f9c35c"
+      },
+      "updated": "2026-11-24",
+      "verified": "2026-11-24"
+    }
+  },
+  "version": 1
+}

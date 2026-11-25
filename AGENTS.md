@@ -32,14 +32,18 @@ local-only artifacts, quote the absolute path and inline the content instead.
 
 ## Storage
 
-New disposable output goes to the shared artifact root
-`H:\AgentArtifacts\projects\veyra` (`/mnt/h/AgentArtifacts/projects/veyra` under
-WSL) when that volume is mounted; otherwise use the user's temp directory and
-record the path. The installed runtime and existing private state stay at
-`D:\Codex\strata`; model weights stay in the owned library `F:\Strata-data\models`.
-LM Studio's `F:\models` and settings are never used or modified by our loader.
-Windows install paths, backend IDs and protocol/env names (`STRATA_*`) are
-compatibility identities: do not rename them.
+New disposable output goes under `artifacts/` at the repository root. Resolve it
+with `scripts/runtime/artifact_root.py` (`owned_root()`, `ensure_owned_root()`,
+`require_owned()`); set `INTERFENCE_ARTIFACT_ROOT` to relocate it for a one-off
+run or a test sandbox. Never add a drive-letter or WSL-mount artifact root.
+
+The installed runtime and existing private state stay at `D:\Codex\strata`; model
+weights stay in the owned library `F:\Strata-data\models`. LM Studio's `F:\models`
+and settings are never used or modified by our loader. Windows install paths,
+backend IDs and protocol/env names (`STRATA_*`) are compatibility identities: do
+not rename them. `H:` and `/mnt/h/...` paths inside `docs/history/`, dated
+`docs/operations/` records and the frozen `deploy/` manifests are historical
+evidence and are never read at runtime.
 
 ## Standing owner decisions
 

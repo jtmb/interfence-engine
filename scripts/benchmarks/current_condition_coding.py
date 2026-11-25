@@ -18,6 +18,7 @@ import time
 HERE=Path(__file__).resolve()
 sys.path.insert(0,str(HERE.parents[1]/'runtime'))
 from streaming_request import StreamFailure,post_stream
+from artifact_root import ensure_owned_root, owned_root, system_root
 
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -258,13 +259,13 @@ def main():
     from cybertiel_domain_candidate import CANDIDATE_PROMPT_SHA256
     from verifiers.check_context_keys import extract_keys
     runtime=Path(r'D:\Codex\strata');output=Path(args.output);reference=None
-    if not output.is_absolute() or not output.resolve().is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):
-        raise SystemExit('Output must stay inside the declared H project root')
+    if not output.is_absolute() or not output.resolve().is_relative_to(owned_root()):
+        raise SystemExit('Output must stay inside the repository artifacts root')
     if output.exists():raise SystemExit('Existing attempt preserved; no request sent')
     if args.reference_inputs:
         reference_path=args.reference_inputs
-        if (not reference_path.resolve().is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()) or
-                reference_path.stat().st_size>2*2**20):raise SystemExit('Frozen reference must be bounded and owned on H')
+        if (not reference_path.resolve().is_relative_to(owned_root()) or
+                reference_path.stat().st_size>2*2**20):raise SystemExit('Frozen reference must be bounded and owned in artifacts')
         reference=json.loads(reference_path.read_text())
         declaration['reference_inputs_sha256']=sha(reference_path)
     output.mkdir(parents=True);api=None;loaded_report=None;owner=None;requests_before=None;submitted=0;phase_probe=None
@@ -272,7 +273,7 @@ def main():
     try:
         os.environ['STRATA_BENCHMARK_DIR']=str(output)
         import experiment
-        if shutil.disk_usage('C:\\').free<15*2**30 or shutil.disk_usage('H:\\').free<15*2**30+64*2**20:
+        if shutil.disk_usage(system_root()).free<15*2**30 or shutil.disk_usage(ensure_owned_root()).free<15*2**30+64*2**20:
             raise RuntimeError('Storage reserve failed before model loading')
         api=ControllerAPI();before=api.idle_unloaded();result['before']=before
         catalog=json.loads((runtime/'models.json').read_text())

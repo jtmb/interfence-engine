@@ -8,6 +8,10 @@ __pycache__/
 .venv/
 node_modules/
 
+# Disposable run output stays in the artifacts folder; only its README is tracked
+/artifacts/*
+!/artifacts/README.md
+
 # Private runtime state and model weights never belong in source control
 /*.gguf
 *.gguf

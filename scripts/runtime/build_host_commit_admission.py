@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
+from artifact_root import ensure_owned_root, owned_root, system_root
 
 REPO=Path(__file__).resolve().parents[2]
 ROOT=Path(r'D:\Codex\strata')
@@ -113,8 +114,8 @@ def main():
         'regeneration':str(Path(__file__).resolve()),'installed_runtime_unchanged':True,'model_loaded':False}
     if not args.build:print(json.dumps(declaration,indent=2));return
     if os.name!='nt':raise RuntimeError('Windows compiler executor required')
-    allowed=Path(r'H:\AgentArtifacts\projects\veyra').resolve()
-    if not output.is_absolute() or not output.resolve().is_relative_to(allowed):raise RuntimeError('Output outside H project root')
+    allowed=owned_root()
+    if not output.is_absolute() or not output.resolve().is_relative_to(allowed):raise RuntimeError('Output outside the artifacts root')
     attempt_suffix=''
     if output.exists():
         receipts=sorted(output.glob('build-receipt*.json'),key=lambda p:p.stat().st_mtime_ns)
@@ -123,7 +124,7 @@ def main():
                 any(row.get('pid') and not row.get('job_retired') for row in previous.get('steps',{}).values())):
             raise RuntimeError('Previous outcome/owned processes require inspection before continuation')
         attempt_suffix='-v'+str(len(receipts)+1)
-    if shutil.disk_usage('C:\\').free<15*2**30 or shutil.disk_usage('H:\\').free<15*2**30+ADDITIONAL_PEAK:
+    if shutil.disk_usage(system_root()).free<15*2**30 or shutil.disk_usage(ensure_owned_root()).free<15*2**30+ADDITIONAL_PEAK:
         raise RuntimeError('Compiler disk reserves unavailable')
     source=REPO/'native/llama.cpp';vulkan=source/'ggml/src/ggml-vulkan';old=ORIGINAL/'source/ggml/src/ggml-vulkan'
     unchanged={}

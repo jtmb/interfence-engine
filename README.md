@@ -43,6 +43,7 @@ unloads a model.
 
 ```text
 build.ps1                  Portable release build + packaging into app/
+artifacts/                 Disposable build/benchmark output (untracked)
 scripts/runtime/           Service, backends, model/bootstrap integration,
                            native build helpers and the app source tree
 scripts/benchmarks/        Runners, analysis and frozen verifiers

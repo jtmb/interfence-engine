@@ -10,6 +10,7 @@ import psutil
 
 SCRIPTS=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(SCRIPTS/'runtime'),str(SCRIPTS/'benchmarks')]
+from artifact_root import owned_root
 import build_host_commit_admission as build
 import interactive_guard_settings as settings
 import qwen36_allocation_guard as guard
@@ -18,7 +19,7 @@ from agentic9b_screen import ControllerAPI
 
 def main():
     root=Path(sys.argv[1]).resolve();output=root/'kv-priority-v1'
-    if not output.is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):raise RuntimeError('Owned H stage required')
+    if not output.is_relative_to(owned_root()):raise RuntimeError('Owned artifacts stage required')
     suffix='v3' if sys.argv[2:]==['--multibuffer-repair'] else 'v2' if sys.argv[2:]==['--multibuffer'] else 'v1'
     if suffix not in ('v2','v3'):raise RuntimeError('Current fixture requires the explicit multibuffer correction; preserve originalv1')
     receipt_path=output/('native-fixture-'+suffix+'.json')

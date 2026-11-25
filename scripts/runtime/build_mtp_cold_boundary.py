@@ -1,4 +1,4 @@
-"""Build baseline/cold-boundary common DLLs in the existing H native stage.
+"""Build baseline/cold-boundary common DLLs in the existing artifacts native stage.
 
 Reuses compatible import libraries, compiler and expanded CMake commands. Does not
 run Ninja targets, regenerate shaders, install a runtime or load a model.
@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 import build_host_commit_admission as build
+from artifact_root import ensure_owned_root, owned_root, system_root
 
 RESET='''                // A full prefill has no hidden state from a preceding token.
                 if (k == i_batch_beg[seq_id] && t.pos[0] == 0) {
@@ -82,7 +83,7 @@ def main():
         'maximum_link_seconds_each':180,'no_shader_regeneration':True,'no_activation_or_model':True}
     if not args.build:print(json.dumps(declaration,indent=2));return
     if os.name!='nt':raise RuntimeError('Existing Windows compiler required')
-    root=args.output.resolve();allowed=Path(r'H:\AgentArtifacts\projects\veyra').resolve()
+    root=args.output.resolve();allowed=owned_root()
     if not root.is_relative_to(allowed) or root.name!='native-commit-v1':raise RuntimeError('Reuse the existing authorized native stage')
     if args.finish:
         finish_compilation(root);return
@@ -101,7 +102,7 @@ def main():
     before=build.bytes_under(root)
     if before+declaration['additional_compile_peak_bytes']>build.ADDITIONAL_PEAK-32*2**20:
         raise RuntimeError('Declared compile peak does not fit the existing native stage')
-    if shutil.disk_usage('C:\\').free<15*2**30 or shutil.disk_usage('H:\\').free<15*2**30+declaration['additional_compile_peak_bytes']:
+    if shutil.disk_usage(system_root()).free<15*2**30 or shutil.disk_usage(ensure_owned_root()).free<15*2**30+declaration['additional_compile_peak_bytes']:
         raise RuntimeError('Unchanged disk reserves failed')
     source=build.REPO/'native/llama.cpp';baseline=build.ORIGINAL/'source'
     current=source/'common/speculative.cpp';original=baseline/'common/speculative.cpp'

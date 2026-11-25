@@ -1,4 +1,4 @@
-"""Build only the server DLL in the existing H stage; no activation or inference.
+"""Build only the server DLL in the existing artifacts stage; no activation or inference.
 
 Reuses existing compatible public import libraries and UI library in place. The
 same DLL defaults to the old backup path; the explicit child flag enables elision.
@@ -11,6 +11,7 @@ import shutil
 import subprocess
 
 import build_host_commit_admission as build
+from artifact_root import ensure_owned_root, owned_root, system_root
 
 FLAG='VEYRA_SKIP_UNUSED_SAMPLER_BACKUP'
 PEAK=56*2**20
@@ -161,15 +162,15 @@ def main():
         'target':'llama-server-impl.dll only','source_checkout_copied':False,'dependency_copies':False,
         'model_loaded':False,'activation':False,'flag':FLAG,'generated_root':str(stage)}
     if not args.build:print(json.dumps(declaration,indent=2));return
-    if os.name!='nt' or root.name!='native-commit-v1' or not root.is_relative_to(Path(r'H:\AgentArtifacts\projects\veyra').resolve()):
-        raise RuntimeError('Reuse the existing authorized native H stage on Windows')
+    if os.name!='nt' or root.name!='native-commit-v1' or not root.is_relative_to(owned_root()):
+        raise RuntimeError('Reuse the existing authorized native artifacts stage on Windows')
     if args.repair_exports:repair_exports(root,stage);return
     if args.finish or args.repair_link:finish(root,stage,repair_link=args.repair_link);return
     if stage.exists():raise RuntimeError('Previous server build preserved; inspect it before another action')
     before=build.bytes_under(root);task_before=build.bytes_under(root.parent)
     if before+PEAK>build.ADDITIONAL_PEAK-32*2**20 or task_before+PEAK>=662700032:
         raise RuntimeError('Server DLL peak does not fit existing native/task allowance')
-    if shutil.disk_usage('C:\\').free<15*2**30 or shutil.disk_usage('H:\\').free<15*2**30+PEAK:
+    if shutil.disk_usage(system_root()).free<15*2**30 or shutil.disk_usage(ensure_owned_root()).free<15*2**30+PEAK:
         raise RuntimeError('Existing compiler disk reserves failed')
     cpu_path=root.parent/'sampler-backup-boundary-cpu-v2.json';cpu=json.loads(cpu_path.read_text())
     if not cpu['passed'] or cpu['skipped']:raise RuntimeError('Current native predicate/default/rollback CPU checks required')
