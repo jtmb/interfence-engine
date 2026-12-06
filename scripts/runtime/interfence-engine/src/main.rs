@@ -218,7 +218,7 @@ impl eframe::App for App {
     }
 }
 fn main() -> eframe::Result {
-    eframe::run_native("interfence-engine", eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_icon(brand::window_icon()).with_inner_size([1320., 860.]).with_min_inner_size([1024., 700.]), ..Default::default() }, Box::new(|ctx| Ok(Box::new(App::new(ctx)))))
+    eframe::run_native("Interfence Engine", eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_icon(brand::window_icon()).with_inner_size([1320., 860.]).with_min_inner_size([1024., 700.]), ..Default::default() }, Box::new(|ctx| Ok(Box::new(App::new(ctx)))))
 }
 #[cfg(test)]
 mod client_tests {

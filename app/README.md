@@ -1,6 +1,6 @@
 <img src="assets/logo.svg" width="80" height="80" alt="interfence-engine I/E bridge mark">
 
-# interfence-engine
+# Interfence Engine
 
 **A native Windows workspace for your local inference engine.**
 
@@ -10,7 +10,7 @@ another inference server or a model downloader.
 
 ## Get started
 
-1. Open the **interfence-engine** desktop shortcut, or run
+1. Open the **Interfence Engine** desktop shortcut, or run
    `D:\Codex\strata\interfence-engine\interfence-engine.exe`.
 2. If the controller is offline, choose **Start controller** to connect without
    loading a model. **Start & load** combines startup with an explicit load

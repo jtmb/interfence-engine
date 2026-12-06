@@ -90,7 +90,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust build failed.' }
 # Package the existing guarded launcher; never a second server implementation.
 $control = Join-Path $InstallRoot 'control'
 New-Item -ItemType Directory -Force -Path $control | Out-Null
-Copy-Item (Join-Path $repo 'strata-latest.ps1') (Join-Path $control 'strata-latest.ps1') -Force
+Copy-Item (Join-Path $repo 'scripts\runtime\strata-latest.ps1') (Join-Path $control 'strata-latest.ps1') -Force
 Copy-Item (Join-Path $repo 'scripts\runtime\start_runtime.py') (Join-Path $control 'start_runtime.py') -Force
 Copy-Item (Join-Path $repo 'scripts\runtime\backend_updates.py') (Join-Path $control 'backend_updates.py') -Force
 

@@ -91,8 +91,8 @@ impl App {
             p.rect_filled(top,0.,Color32::from_rgb(32,32,35));
             p.line_segment([top.left_bottom(),top.right_bottom()],Stroke::new(1_f32,LINE));
             p.image(self.logo.id(),box_at(16.,top.top()+7.,32.,32.),Rect::from_min_max(pos2(0.,0.),pos2(1.,1.)),Color32::WHITE);
-            label(&p,pos2(53.,top.top()+13.),"interfence-engine",14.,TEXT);
-            if screen.width()>780. {label(&p,pos2(186.,top.top()+15.),"LOCAL INFERENCE",10.,MUTED);}
+            label(&p,pos2(53.,top.top()+13.),"Interfence Engine",14.,TEXT);
+            if screen.width()>780. {label(&p,pos2(202.,top.top()+15.),"LOCAL INFERENCE",10.,MUTED);}
             let compact_nav=screen.width()<1100.;
             let sidebar=Rect::from_min_max(pos2(screen.left(),top.bottom()),pos2(screen.left()+if compact_nav {66.} else {194.},screen.bottom()));
             p.rect_filled(sidebar,0.,Color32::from_rgb(25,25,28)); p.line_segment([sidebar.right_top(),sidebar.right_bottom()],Stroke::new(1_f32,LINE));

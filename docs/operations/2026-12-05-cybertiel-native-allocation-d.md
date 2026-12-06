@@ -138,6 +138,33 @@ margin, allocation policy `mmap` (file-backed, no private weight copies).
 One chat completion with the catalog id returned `CyberTiel ready.` in 4.3 s
 (199 prompt tokens, 25 completion tokens, reasoning present).
 
+The app was rebuilt, installed to `D:\Codex\strata\interfence-engine`, and opened
+against the live controller: window title "Interfence Engine", Model server
+showing `Loaded - CyberTiel35B-A3B`, 131,072 context, KV Q8_0/Q8_0, MTP depth 3,
+10 CPU threads, and a Model library listing only the remaining local models (the
+retired three are gone). The install receipts `delivery.json` and
+`ui-receipt.json` were rewritten with the new hash and title.
+
+## App rename
+
+Display name is now "Interfence Engine": the window title and the header label in
+the native app, plus both READMEs. The executable and install folder keep the
+`interfence-engine` name because the app resolves its settings, control scripts and
+`D:\Codex\strata\interfence-engine` paths from it. Rebuilt with `./build.ps1`;
+`app\interfence-engine.exe` sha256
+`85AD8F79B907282F3C7BBD8AFC2192795E8E6834CFCAFB6D17B8FC86FEDD64D9`.
+
+**Defect fixed at cause:** `build.ps1` packaged the repository-root
+`strata-latest.ps1` (a 158-byte forwarding stub that resolves
+`scripts\runtime\strata-latest.ps1` relative to the package, where it does not
+exist) instead of the real 11,384-byte guarded launcher. Any packaged app whose
+controller was offline would fail its "Start controller" path. `build.ps1` now
+copies `scripts\runtime\strata-latest.ps1`.
+
+The source-only follow-up records the rename and verified launcher payload.
+It does not replace or commit the distributed executable. The recorded
+executable hash is historical verification of the December 5 build.
+
 ## Limits
 
 - The bundle is `built_not_model_qualified`: no benchmark or quality run was made,
