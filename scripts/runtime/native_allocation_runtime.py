@@ -2,10 +2,10 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from allocation_adapters import argv_hash
-from artifact_root import owned_root
 
 ADAPTER='vulkan-host-commit-admission-v1'
 COLD_ADAPTER='vulkan-admission-mtp-cold-boundary-v1'
@@ -40,7 +40,7 @@ CHANGED_MEMBERS={ADAPTER:{'ggml-vulkan.dll'},COLD_ADAPTER:{'ggml-vulkan.dll','ll
     HOST_RAM_ADAPTER:{'ggml-vulkan.dll','llama.dll','llama-common.dll','llama-server-impl.dll','mtmd.dll'}}
 ENV='STRATA_VK_HOST_COMMIT_ADMISSION'
 RAM_ENV='STRATA_VK_HOST_RAM_ADMISSION'
-OWNED_ROOT=owned_root()
+OWNED_ROOT=Path(os.environ.get("STRATA_NATIVE_ALLOCATION_ROOT") or r"D:\Codex\strata\native-allocation")
 
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -87,7 +87,7 @@ def verified_bundle(descriptor,original_exe):
             raise ValueError('Unreviewed Vulkan buffer-packing policy')
     manifest=Path(descriptor['manifest'])
     if not manifest.resolve().is_relative_to(OWNED_ROOT.resolve()) or manifest.stat().st_size>256*1024:
-        raise ValueError('Native allocation manifest is outside the owned H root or too large')
+        raise ValueError('Native allocation manifest is outside the owned native-allocation root or too large')
     if sha(manifest)!=descriptor['manifest_sha256']:raise ValueError('Native allocation build receipt changed')
     data=json.loads(manifest.read_text())
     if descriptor['adapter']==HOST_RAM_ADAPTER:

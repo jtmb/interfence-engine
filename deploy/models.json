@@ -2,19 +2,9 @@
   "schema": 1,
   "host": "192.168.0.13",
   "port": 8082,
-  "default_model": "qwen3.8-flash-next-coder-iq1_m-huihui-uncensored",
+  "default_model": "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp",
   "idle_timeout_seconds": 300,
   "models": {
-    "qwen3.8-flash-next-coder-iq1_m-huihui-uncensored": {
-      "name": "Strata Coder \u2014 Uncensored",
-      "profile": "D:\\Codex\\strata\\strata-coder-uncensored-latest.json",
-      "profile_sha256": "fc6e84e8e6f8ac335a669d0ed88df61a202b3725a8f86564e4f79ca1e7206c24"
-    },
-    "qwen3.8-flash-next-coder-iq1_m": {
-      "name": "Strata Coder \u2014 Standard",
-      "profile": "D:\\Codex\\strata\\profiles\\coder-standard.json",
-      "profile_sha256": "79f822b6cd1baa1c9df77dcbc2864dc073ce07e8db01f4e497be8ade1a645821"
-    },
     "qwen3.8-9b-distill-q8_0": {
       "name": "Strata Qwen3.8 9B Distill \u2014 Q8 (llama.cpp)",
       "profile": "D:\\Codex\\strata\\profiles\\model-library-2026-11-09\\qwen9b-q8.json",
@@ -65,15 +55,10 @@
       "profile": "D:\\Codex\\strata\\profiles\\model-library-2026-11-09\\qwen36-uncensored-guarded.json",
       "profile_sha256": "6f94b533729d3567aa98832a3a1322a9bf6c9dad4a7f66413d4020f18bbbbb9a"
     },
-    "qwopus3.8-27b-coder-flash-q4km-mtp-llamacpp": {
-      "name": "Qwopus3.8 27B Coder Flash \u2014 Q4_K_M MTP (Q8_0 KV)",
-      "profile": "D:\\Codex\\strata\\profiles\\model-library-2026-11-09\\qwopus-coder-flash-guarded.json",
-      "profile_sha256": "7621726467ce9c4c662ab9308f8be435d780564274dd3e50d4e89163988a778b"
-    },
     "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp": {
       "name": "CyberTiel35B-A3B \u2014 UD-Q4_K_XL MTP (128K)",
       "profile": "D:\\Codex\\strata\\profiles\\cybertiel35b-q4xl-mtp-cpuvision-u256-mtp3-t10-cache-adaptive-cold-mtp-v3.json",
-      "profile_sha256": "00649a5908b6d229da2e2aa48b3c7794e665d8ccf35dddaa38a8764464e784f8"
+      "profile_sha256": "d4f491e38431178622573a67a87344b6ae8490d65e9c91dbf83242d753d39d39"
     },
     "ornith-1.5-9b-q8_0-llamacpp-pageable-b12177-msvc-greedy-draft": {
       "name": "Ornith 1.5 9B \u00b7 Q8_0",
@@ -84,6 +69,51 @@
   "model_library_root": "F:\\Strata-data\\models",
   "model_library_policy": "owned-native-only-v1",
   "benchmark_models": {
+    "cybertiel-private-host-ram-v1-control": {
+      "name": "CyberTiel private host RAM control",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-host-ram-v1-control.json",
+      "profile_sha256": "d54ac2fe96f611db0325c3800673db128dcc6a015cfec1b02f0003b73a6de225"
+    },
+    "cybertiel-private-host-ram-v1-candidate": {
+      "name": "CyberTiel private host RAM candidate",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-host-ram-v1-candidate.json",
+      "profile_sha256": "60c054d4d5b82e82a217f70866acc3570bcf9fad879e21e0651e8d1e8afcca5e"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-cpu-projector-mmap-v2-candidate": {
+      "name": "CyberTiel private corrected CPU projector candidate",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-cpu-projector-mmap-v2-candidate.json",
+      "profile_sha256": "e28f854b5d1aaed91a08ac7f9099c8f4e57b611b6dfe754cdb4ef49ec1a83761"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-cpu-projector-mmap-v2-control": {
+      "name": "CyberTiel private corrected CPU projector control",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-cpu-projector-mmap-v2-control.json",
+      "profile_sha256": "d68840df8f36c1cc4e69a7cec8c5375b3ad959f6b8d94b01c492fd8975b7fa72"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-cpu-projector-mmap-v1-candidate": {
+      "name": "CyberTiel private CPU projector mapped",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-cpu-projector-mmap-v1-candidate.json",
+      "profile_sha256": "44cc68e0b3020b6905c87604d908f77f4220d562e317ab7e4f816ba7f2591bdf"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-cpu-projector-mmap-v1-control": {
+      "name": "CyberTiel private CPU projector default",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-cpu-projector-mmap-v1-control.json",
+      "profile_sha256": "3ca3eb0f199a6c7d20ee09d9aa4294b759280ac4f308ed83d2eefd0424b8c72e"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-memory-policy-v1-candidate": {
+      "name": "CyberTiel private fixed256MiB default",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-memory-policy-v1-candidate.json",
+      "profile_sha256": "a415abff0e3d60202d60e45fdfcf948080938e6b0863dbfb19b1b18edf991efc"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-memory-policy-v1-control": {
+      "name": "CyberTiel private fixed256MiB pageable-kv-high",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-memory-policy-v1-control.json",
+      "profile_sha256": "e24e48a42d35bb33bd8ecc87d3c4c3d98d69ce80b179239540817298e9215b5c"
+    },
+    "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-buffer-granularity256-v1": {
+      "name": "CyberTiel private256MiB allocation granularity",
+      "profile": "D:\\Codex\\strata\\profiles\\cybertiel-buffer-granularity256-v1.json",
+      "profile_sha256": "4f3b0a735de6548ef9c50cbc1a6e1ea86a34f533a296a970dd90cbea4ede3f46"
+    },
 "cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp-buffer-packing-v1-candidate": {
     "name": "CyberTiel private buffer packing candidate",
     "profile": "D:\\Codex\\strata\\profiles\\cybertiel-buffer-packing-v1-candidate.json",

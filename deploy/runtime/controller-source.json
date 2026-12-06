@@ -1,6 +1,6 @@
 {
   "owner": "CyberTiel managed OpenCode integration",
-  "directory": "D:\\Codex\\strata\\runtime\\recovery-accounting-2026-11-10",
+  "directory": "D:\\Codex\\strata\\runtime\\cybertiel-native-allocation-d-2026-12-05",
   "files": {
     "model_controller.py": "d5aaca2fa650ea69e558f95ab2252f0259d1ff3e5bbd1901f14ef5025d8a7fb5",
     "routing_backend.py": "f348ea0f8577ec09427abaf08f30f3fea84caefa70588bf0f4986cc1c96865e6",
@@ -27,6 +27,6 @@
     "native_log_observer.py": "c98319cbabcaf905f4891380d7e9360ff473cc146592d0969069e384c2d12de2",
     "allocation_adapters.py": "c87dde0d2222ade82b76d810a8dbf22d1fe0bfcae506e2c3596eccc7853cc701",
     "physical_residency.py": "db740e0332625a495ca26c49f674eabb71752f2e10af14245915daba6258b841",
-    "native_allocation_runtime.py": "4593befeb2685b71362e71af5fc79d635b0a95d2b0aae34c395827242b66a17e"
+    "native_allocation_runtime.py": "5f852ff2c8e9de33d18dbe7e9d73ce10eb8da8f41f54d6b39ba85d6214230369"
   }
 }

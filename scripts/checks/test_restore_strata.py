@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -55,7 +56,7 @@ class RestoreContractTests(unittest.TestCase):
     def test_manifest_pins_the_tracked_deployment(self):
         manifest = json.loads((DEPLOY / "manifest.json").read_text())
         self.assertEqual(manifest["schema"], 1)
-        self.assertIn("runtime/recovery-accounting-2026-11-10/model_controller.py", manifest["files"])
+        self.assertIn(manifest["runtime_directory"] + "/model_controller.py", manifest["files"])
         self.assertIn("profiles/cybertiel35b-q4xl-mtp-cpuvision-cache-none-v1.json", manifest["files"])
         self.assertIn("launch/strata-coder-uncensored-latest.json", manifest["files"])
         self.assertNotIn("models.json.before-cache-enable-20261112", manifest["files"])
@@ -79,7 +80,8 @@ class RestoreContractTests(unittest.TestCase):
             self.assertEqual(report["control_layer"]["descriptor_owner"],
                              "CyberTiel managed OpenCode integration")
             descriptor = json.loads((target / "runtime/controller-source.json").read_text())
-            self.assertEqual(Path(descriptor["directory"]), target / "runtime" / "recovery-accounting-2026-11-10")
+            manifest = json.loads((DEPLOY / "manifest.json").read_text())
+            self.assertEqual(Path(descriptor["directory"]), target / manifest["runtime_directory"])
             catalog = json.loads((target / "models.json").read_text())
             for entry in catalog["models"].values():
                 profile = Path(entry["profile"])
@@ -104,15 +106,64 @@ class RestoreContractTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("not empty", result.stderr)
 
-    def test_snapshot_check_matches_the_live_install_when_present(self):
-        live = Path(r"D:\Codex\strata")
-        if not live.is_dir():
-            self.skipTest("live Strata install not present on this host")
-        result = subprocess.run(
-            [sys.executable, "-B", str(SNAPSHOT), "--json"],
-            capture_output=True, text=True, timeout=300)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(json.loads(result.stdout)["status"], "match")
+    def test_snapshot_check_reports_drift_without_rewriting_manifest(self):
+        with tempfile.TemporaryDirectory(
+            dir=os.environ.get("STRATA_TEST_TMP")
+        ) as temporary:
+            root = Path(temporary)
+            script = root / "scripts/runtime/snapshot_deployment.py"
+            script.parent.mkdir(parents=True)
+            shutil.copyfile(SNAPSHOT, script)
+            deploy = root / "deploy"
+            deploy.mkdir()
+            live = root / "live"
+            runtime = json.loads((DEPLOY / "manifest.json").read_text())[
+                "runtime_directory"
+            ]
+            (live / runtime).mkdir(parents=True)
+            (live / "models.json").write_text("{}")
+            (root / "native/llama.cpp").mkdir(parents=True)
+
+            command = [sys.executable, "-B", str(script), "--live", str(live)]
+            result = subprocess.run(
+                command + ["--write", "--json"],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            manifest = deploy / "manifest.json"
+            engine = deploy / "engine-source.json"
+            report_files = (manifest, engine)
+
+            def stamps():
+                return [
+                    (path.read_bytes(), path.stat().st_mtime_ns)
+                    for path in report_files
+                ]
+
+            original = stamps()
+            result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(stamps(), original)
+
+            # Live and repository agree; only the recorded manifest is stale.
+            for path in (deploy / "models.json", live / "models.json"):
+                path.write_text('{"changed":true}')
+            result = subprocess.run(
+                command + ["--json"], capture_output=True, text=True, timeout=60
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["status"], "drift")
+            self.assertIn(
+                {
+                    "file": "models.json",
+                    "problem": "repository snapshot differs from deployment manifest",
+                },
+                report["problems"],
+            )
+            self.assertEqual(stamps(), original)
 
 
 if __name__ == "__main__":

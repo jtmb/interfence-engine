@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 DEPLOY = REPO / "deploy"
 WINDOWS_LIVE = Path(r"D:\Codex\strata")
 WSL_LIVE = Path("/mnt/d/Codex/strata")
-RUNTIME_DIR = Path("runtime/recovery-accounting-2026-11-10")
+RUNTIME_DIR = Path("runtime/cybertiel-native-allocation-d-2026-12-05")
 LAUNCH_FILES = ("strata-coder-uncensored-latest.json", "gpu-hold.json")
 MANIFEST = DEPLOY / "manifest.json"
 ENGINE_MANIFEST = DEPLOY / "engine-source.json"
@@ -205,6 +205,40 @@ def check(live):
     return expected, problems
 
 
+def check_manifest(expected):
+    """Compare the recorded deployment to the repository without rewriting it."""
+    manifest_path = MANIFEST.relative_to(DEPLOY).as_posix()
+    try:
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [
+            {
+                "file": manifest_path,
+                "problem": "missing or unreadable deployment manifest",
+            }
+        ]
+    if (
+        not isinstance(manifest, dict)
+        or manifest.get("schema") != 1
+        or manifest.get("source_root") != str(WINDOWS_LIVE)
+        or manifest.get("runtime_directory") != RUNTIME_DIR.as_posix()
+        or not isinstance(manifest.get("files"), dict)
+    ):
+        return [
+            {"file": manifest_path, "problem": "deployment manifest format differs"}
+        ]
+    recorded = manifest["files"]
+    missing = object()
+    return [
+        {
+            "file": path,
+            "problem": "repository snapshot differs from deployment manifest",
+        }
+        for path in sorted(expected.keys() | recorded.keys())
+        if expected.get(path, missing) != recorded.get(path, missing)
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", help="Live Strata root; defaults to D:\\Codex\\strata")
@@ -216,7 +250,10 @@ def main():
     if args.write:
         snapshot(live)
     expected, problems = check(live)
-    manifest = write_manifest()
+    if args.write:
+        write_manifest()
+    else:
+        problems.extend(check_manifest(expected))
     report = {
         "live": str(live),
         "deploy_files": len(expected),

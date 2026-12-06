@@ -4,13 +4,18 @@ Tracked copy of the Strata control layer, taken from `D:\Codex\strata` and pinne
 by hashes. This is what makes the repository an infrastructure-as-code source for
 a wiped install.
 
-- `runtime/recovery-accounting-2026-11-10/`: the 25 active controller modules
+- `runtime/cybertiel-native-allocation-d-2026-12-05/`: 26 controller modules
+  for the December 5 deployment. Native allocation bundles resolve under
+  `D:\Codex\strata\native-allocation`. The previous
+  `runtime/recovery-accounting-2026-11-10/` snapshot is retained for history.
 - `runtime/controller-source.json`: descriptor (owner + module hashes); the
   restore tool rewrites `directory` to the restored location
-- `profiles/`: 27 profile files plus the `model-library-2026-11-09` set
+- `profiles/`: controller profiles, including nine historical CyberTiel benchmark
+  copies that still pin H: manifests and cannot load under the default D: root.
 - `model-setup/2026-11-09-agentic9b/profiles/`: catalog-referenced profiles that
   live outside `profiles/`
-- `models.json`: 15-model catalog; weight paths stay external
+- `models.json`: 12 interactive models and historical benchmark registrations;
+  weight paths stay external.
 - `launch/`: the live launch configuration and GPU hold state
 - `manifest.json`: sha256 of every tracked deployment file
 - `engine-source.json`: tree hashes of `../native/llama.cpp` (runtime)
@@ -19,9 +24,12 @@ a wiped install.
 ## Verify or refresh
 
 ```text
-python -B scripts/runtime/snapshot_deployment.py --json   # exit 1 on drift
+python -B scripts/runtime/snapshot_deployment.py --json   # read-only; exit 1 on drift
 python -B scripts/runtime/snapshot_deployment.py --write  # refresh from live
 ```
+
+The default check also compares the repository bytes against `manifest.json`.
+Only `--write` refreshes the deployment and its manifests.
 
 ## Restore
 

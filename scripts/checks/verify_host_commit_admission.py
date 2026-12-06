@@ -46,7 +46,7 @@ def main():
         environment['VSCMD_SKIP_SENDTELEMETRY']='1'
         if args.reuse_probe_receipt:
             prior=args.reuse_probe_receipt
-            if not prior.resolve().is_relative_to(native.OWNED_ROOT.resolve()):raise RuntimeError('Prior fixture receipt outside H')
+            if not prior.resolve().is_relative_to(native.OWNED_ROOT.resolve()):raise RuntimeError('Prior fixture receipt outside the owned native-allocation root')
             prior_result=json.loads(prior.read_text());probe=prior.parent/'host-commit-native-probe.exe'
             if (prior_result.get('status')!='passed_synthetic_not_model_accepted' or
                     native.sha(probe)!=prior_result['probe_sha256'] or
