@@ -31,7 +31,7 @@ mod tests {
     }
 }
 fn helper(action:&str,engine:&str,version:Option<&str>)->Result<Value,String> {
-    let mut command=std::process::Command::new(Path::new(ROOT).join("candidate-0.1.52/control/python/python.exe"));
+    let mut command=std::process::Command::new(Path::new(ROOT).join("candidate-0.1.75.2/control/python/python.exe"));
     command.arg("-B").arg(Path::new(ROOT).join("interfence-engine/control/backend_updates.py")).args([action,engine]);
     if let Some(version)=version {command.args(["--version",version]);}
     let output=command.current_dir(ROOT).env("TEMP",Path::new(ROOT).join("state/tmp"))

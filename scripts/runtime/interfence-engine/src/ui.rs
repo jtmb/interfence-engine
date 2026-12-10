@@ -29,13 +29,14 @@ pub(super) fn configure(ctx: &egui::Context) {
     ctx.set_style(style);
 }
 #[derive(Clone,Copy)]
-enum Icon { Server, Model, Logs, Search, Copy, Refresh, Play, Stop, Settings, Chart }
+enum Icon { Server, Model, Logs, Search, Copy, Refresh, Play, Stop, Settings, Chart, Engine }
 fn icon(p: &egui::Painter, rect: Rect, kind: Icon, color: Color32) {
     let s=Stroke::new(1.3_f32,color);
     let at=|x:f32,y:f32|pos2(rect.left()+rect.width()*x/24.,rect.top()+rect.height()*y/24.);
     let line=|a:(f32,f32),b:(f32,f32)| {p.line_segment([at(a.0,a.1),at(b.0,b.1)],s);};
     match kind {
         Icon::Server => {for y in [3.,14.] {p.rect_stroke(Rect::from_min_max(at(4.,y),at(20.,y+7.)),2.,s);line((8.,y+3.5),(9.,y+3.5));line((13.,y+3.5),(17.,y+3.5));}},
+        Icon::Engine => {p.rect_stroke(Rect::from_min_max(at(6.,6.),at(18.,18.)),2.,s);for v in [9.,12.,15.] {line((v,3.),(v,6.));line((v,18.),(v,21.));line((3.,v),(6.,v));line((18.,v),(21.,v));}},
         Icon::Model => {for (a,b) in [((12.,3.),(20.,7.5)),((20.,7.5),(20.,16.5)),((20.,16.5),(12.,21.)),((12.,21.),(4.,16.5)),((4.,16.5),(4.,7.5)),((4.,7.5),(12.,3.)),((4.,7.5),(12.,12.)),((12.,12.),(20.,7.5)),((12.,12.),(12.,21.))] {line(a,b);}},
         Icon::Logs => {line((5.,7.),(10.,12.));line((10.,12.),(5.,17.));line((13.,17.),(20.,17.));},
         Icon::Search => {p.circle_stroke(at(10.,10.),rect.width()*0.27,s);line((15.,15.),(21.,21.));},
@@ -76,6 +77,18 @@ fn clipped(p:&egui::Painter, rect:Rect, value:&str, size:f32, color:Color32) {
     p.with_clip_rect(rect).galley(rect.min,galley,color);
 }
 
+/// The workspace pages in navigation order. The array index is the `view`
+/// value, so appending a page never renumbers an existing one.
+const PAGES: [(&str,&str,Icon);7] = [
+    ("Model server","Load a profile, monitor throughput and inspect engine output.",Icon::Server),
+    ("Model library","Inspect the profiles already registered with your engine.",Icon::Model),
+    ("Logs","Search engine and controller output in one workspace.",Icon::Logs),
+    ("Backends & startup","Manage isolated storage, backend updates and optional startup loading.",Icon::Settings),
+    ("Memory guards","See and configure interactive RAM, commit, GPU and paging limits.",Icon::Settings),
+    ("Benchmarking","Performance, quality, and evidence — beautifully compared without hiding failures.",Icon::Chart),
+    ("Engines","Monitor the shared controller and the official engine; start only through their guarded paths.",Icon::Engine),
+];
+
 impl App {
     pub(super) fn render(&mut self, ctx:&egui::Context, online:bool, loaded:bool, active:bool, transitioning:bool) {
         if self.confirm.is_none() {
@@ -97,7 +110,7 @@ impl App {
             let sidebar=Rect::from_min_max(pos2(screen.left(),top.bottom()),pos2(screen.left()+if compact_nav {66.} else {194.},screen.bottom()));
             p.rect_filled(sidebar,0.,Color32::from_rgb(25,25,28)); p.line_segment([sidebar.right_top(),sidebar.right_bottom()],Stroke::new(1_f32,LINE));
             if !compact_nav {label(&p,pos2(23.,sidebar.top()+25.),"WORKSPACE",10.,MUTED);}
-            for (i,(title,glyph)) in [("Model server",Icon::Server),("Model library",Icon::Model),("Logs",Icon::Logs),("Backends",Icon::Settings),("Memory guards",Icon::Settings),("Benchmarks",Icon::Chart)].into_iter().enumerate() {
+            for (i,(title,_,glyph)) in PAGES.iter().copied().enumerate() {
                 let r=box_at(12.,sidebar.top()+51.+i as f32*44.,if compact_nav {42.} else {170.},38.);
                 let response=ui.interact(r,ui.id().with(("nav",i)),Sense::click()).on_hover_text(title).on_hover_cursor(egui::CursorIcon::PointingHand);
                 response.widget_info(||egui::WidgetInfo::labeled(egui::WidgetType::SelectableLabel,true,title));
@@ -107,7 +120,7 @@ impl App {
                 icon(&p,box_at(r.left()+12.,r.top()+11.,16.,16.),glyph,if selected {BLUE} else {MUTED});
                 if !compact_nav {label(&p,pos2(r.left()+41.,r.top()+9.),title,13.,if selected {TEXT} else {MUTED});}
             }
-            let y=sidebar.top()+352.;
+            let y=sidebar.top()+396.;
             if !compact_nav {
             p.line_segment([pos2(23.,y-18.),pos2(171.,y-18.)],Stroke::new(1_f32,LINE));
             label(&p,pos2(23.,y),"CONNECTION",10.,MUTED);
@@ -115,8 +128,21 @@ impl App {
             mono(&p,pos2(23.,y+53.),"192.168.0.13:8082",11.,MUTED);
             label(&p,pos2(23.,y+86.),"Shared controller\nExisting model profiles\nNo engine overrides",12.,MUTED);
             if !online && button(ui,box_at(19.,y+161.,156.,36.),"Start controller",Icon::Play,false,!self.busy).clicked() {self.connect(ctx);}
-            label(&p,pos2(23.,sidebar.bottom()-49.),"Private, local inference",11.,MUTED);
-            label(&p,pos2(23.,sidebar.bottom()-28.),"Rust desktop interface",11.,MUTED);
+            let official_state=official::state(&self.snap.official);
+            let official_up=official_state=="live";
+            let official_verified=official_up || official_state=="stopped";
+            // A response on 8083 is not ownership proof: name the endpoint, never an owned engine.
+            let official_label=match official_state {"live"=>"Endpoint responding · owner unverified","stopped"=>"Official engine · stopped","occupied"=>"Endpoint responding · unverified",_=>"Official engine · unreachable"};
+            label(&p,pos2(23.,y+143.),official_label,9.,MUTED);
+            // No managed stop exists for the official engine yet, so the legacy
+            // broad process stop is never offered, on any page.
+            let toggle=button(ui,box_at(19.,y+203.,156.,36.),if official_up {"Stop · unavailable"} else {"Start official engine"},if official_up {Icon::Stop} else {Icon::Play},false,official_verified && !self.busy && !official_up);
+            let toggle=if official_up {toggle.on_disabled_hover_text("Safe process stop and restart are unresolved until a managed owner adapter exists.")} else if official_verified {toggle} else {toggle.on_hover_text(official::state_reason(&self.snap.official).unwrap_or("The official engine endpoint state is not verified."))};
+            if toggle.clicked() {self.official_toggle(ctx);}
+            if sidebar.height()>684. {
+                label(&p,pos2(23.,sidebar.bottom()-49.),"Private, local inference",11.,MUTED);
+                label(&p,pos2(23.,sidebar.bottom()-28.),"Rust desktop interface",11.,MUTED);
+            }
             }
 
             let viewport=Rect::from_min_max(pos2(sidebar.right(),top.bottom()),screen.max);
@@ -130,20 +156,29 @@ impl App {
             let left=screen.left()+28.+(available-width)*0.5; let right=left+width; let start=screen.top()+26.;
             let stacked=width<860.;
             let actions_y=start+if stacked {67.} else {5.};
-            label(&p,pos2(left,start),["Model server","Model library","Engine logs","Backends & startup","Memory guards","Benchmarking"][self.view],28.,TEXT);
-            clipped(&p,box_at(left,start+40.,width,21.),["Load a profile, monitor throughput and inspect engine output.","Inspect the profiles already registered with your engine.","Search engine and controller output in one workspace.","Manage isolated storage, backend updates and optional startup loading.","See and configure interactive RAM, commit, GPU and paging limits.","Performance, quality, and evidence — beautifully compared without hiding failures."][self.view],13.,MUTED);
+            label(&p,pos2(left,start),PAGES[self.view].0,28.,TEXT);
+            clipped(&p,box_at(left,start+40.,width,21.),PAGES[self.view].1,13.,MUTED);
             if self.view>=3 {
                 let mut settings=child(ui,"backend-settings",Rect::from_min_max(pos2(left,start+84.),pos2(right,screen.bottom()-20.)));
                 egui::ScrollArea::vertical().id_salt(("settings-scroll",self.view)).auto_shrink([false,false]).show(&mut settings,|ui| {
-                    if self.view==3 {self.backend_settings(ui,ctx,online,loaded,active,transitioning);}
-                    else if self.view==4 {self.guard_settings(ui,ctx,online,loaded,active,transitioning);}
-                    else {self.benchmark_page(ui,ctx,online,loaded,active,transitioning);}
+                    match self.view {
+                        3 => self.backend_settings(ui,ctx,online,loaded,active,transitioning),
+                        4 => self.guard_settings(ui,ctx,online,loaded,active,transitioning),
+                        5 => self.benchmark_page(ui,ctx,online,loaded,active,transitioning),
+                        _ => self.engines_page(ui,ctx,online,loaded,active,transitioning),
+                    }
                 });return;
             }
-            let selected_loaded=loaded && self.snap.status["loaded_model"].as_str()==Some(self.selected.as_str());
+            let official_selected=official::is_official(&self.selected);
+            let selected_loaded=self.is_loaded(&self.selected);
+            let official_blocker=self.snap.models.iter().find(|m|m.id==self.selected).and_then(|m|official::start_blocker(&self.snap.official,m));
             let enabled=!self.busy && !active && !transitioning && !self.selected.is_empty() && !selected_loaded;
-            if button(ui,box_at(right-146.,actions_y,146.,38.),if selected_loaded {"Loaded"} else if online {"Load model"} else {"Start & load"},Icon::Play,true,enabled).on_hover_text(if selected_loaded {"This exact model is already loaded."} else {"Load this exact saved profile through the shared controller."}).clicked() {self.confirm=Some(self.selected.clone());}
-            if button(ui,box_at(right-253.,actions_y,96.,38.),"Unload",Icon::Stop,false,online && loaded && !active && !self.busy && !transitioning).on_hover_text("Free the loaded model while keeping the controller running.").clicked() {self.action(None,ctx);}
+            let action_label=if selected_loaded {"Loaded"} else if official_selected {"Start engine"} else if online {"Load model"} else {"Start & load"};
+            let action_hint=if selected_loaded {"This exact model is already loaded.".to_string()} else if official_selected {official_blocker.clone().unwrap_or_else(||"Start the official Strata engine on 8083. It loads its own model; nothing is sent through the controller.".to_string())} else {"Load this exact saved profile through the shared controller.".to_string()};
+            if button(ui,box_at(right-146.,actions_y,146.,38.),action_label,Icon::Play,true,enabled).on_hover_text(action_hint).clicked() {self.confirm=Some(self.selected.clone());}
+            let can_unload=!official_selected && online && loaded;
+            let unload_hint=if official_selected {"The official engine cannot be stopped from this app yet. Stop it from its own owner."} else {"Free the loaded model while keeping the controller running."};
+            if button(ui,box_at(right-253.,actions_y,96.,38.),if official_selected {"Unavailable"} else {"Unload"},Icon::Stop,false,can_unload && !active && !self.busy && !transitioning).on_hover_text(unload_hint).clicked() {self.action(None,ctx);}
             if button(ui,box_at(right-367.,actions_y,103.,38.),"Refresh",Icon::Refresh,false,!self.busy).on_hover_text("Refresh controller status · F5").clicked() {let _=self.refresh_tx.send(());}
 
             let status=box_at(left,start+if stacked {124.} else {81.},width,48.);
@@ -194,7 +229,24 @@ impl App {
             });
         });
     }
-    fn library(&mut self, ui:&mut egui::Ui, rect:Rect, loaded:bool) {
+    pub(super) fn official_toggle(&mut self, ctx:&egui::Context) {
+        let up=official::state(&self.snap.official)=="live";
+        if up {
+            // No managed owner adapter exists, so the app cannot stop the
+            // official engine and never falls back to a broad process kill.
+            self.busy=false; self.action_error=true;
+            self.message="The official engine cannot be stopped from this app: no managed owner adapter exists yet. Stop it from its own owner, then refresh.".into();
+            return;
+        }
+        self.busy=true; self.action_error=false;
+        self.message="Starting the official engine. It loads its own model…".into();
+        let tx=self.tx.clone(); let refresh=self.refresh_tx.clone(); let ctx=ctx.clone();
+        thread::spawn(move || {
+            let r=official_start_action(None);
+            let _=tx.send(Event::Action(r)); let _=refresh.send(()); ctx.request_repaint();
+        });
+    }
+    fn library(&mut self, ui:&mut egui::Ui, rect:Rect, _loaded:bool) {
         let p=ui.painter().clone(); let title_y=rect.top()+8.;
         label(&p,pos2(rect.left(),title_y),"Available models",14.,TEXT);
         label(&p,pos2(rect.left()+125.,title_y+2.),&self.snap.models.len().to_string(),11.,MUTED);
@@ -229,10 +281,15 @@ impl App {
                 clipped(ui.painter(),Rect::from_min_max(pos2(r.left()+55.,r.top()+37.),pos2(text_right,r.bottom()-5.)),&format!("{} · {}",m.engine,m.id),11.,MUTED);
                 if show_quant {mono(ui.painter(),pos2(quant_x,r.top()+24.),&m.quant,11.,MUTED);}
                 if show_context {mono(ui.painter(),pos2(context_x,r.top()+24.),&short_context(&m.context),11.,MUTED);}
-                ui.painter().text(pos2(r.right()-11.,r.center().y),Align2::RIGHT_CENTER,if loaded && self.snap.status["loaded_model"].as_str()==Some(m.id.as_str()) {"Loaded"} else if selected {"Selected"} else {"Available"},FontId::proportional(11.),if selected {BLUE} else {MUTED});
+                let installed=m.cfg["installed"].as_bool()==Some(true);
+                let official_state=official::state(&self.snap.official);
+                let state=if self.is_loaded(m.id.as_str()) {"Loaded"} else if installed {if official_state=="stopped" || official_state=="live" {"Stopped"} else {"Unverified"}} else if selected {"Selected"} else {"Available"};
+                ui.painter().text(pos2(r.right()-11.,r.center().y),Align2::RIGHT_CENTER,state,FontId::proportional(11.),if selected {BLUE} else {MUTED});
                 response.widget_info(||egui::WidgetInfo::labeled(egui::WidgetType::SelectableLabel,true,&m.name));
                 if response.double_clicked() {self.inspect=true;}
-                if response.on_hover_text(format!("{}\nDouble-click to inspect settings",m.name)).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {self.selected=m.id.clone();}
+                let mut hint=format!("{}\nDouble-click to inspect settings",m.name);
+                if !self.is_loaded(m.id.as_str()) {if let Some(reason)=official::start_blocker(&self.snap.official,m) {hint=format!("{hint}\n{reason}");}}
+                if response.on_hover_text(hint).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {self.selected=m.id.clone();}
                 ui.add_space(1.);
             }
             if count==0 {ui.add_space(35.);ui.label(RichText::new("No matching profiles. Try a name or quantization.").color(MUTED));}
@@ -299,23 +356,37 @@ impl App {
     pub(super) fn dialogs(&mut self,ctx:&egui::Context,online:bool,active:bool,transitioning:bool) {
         if self.inspect {
             let cfg=self.selected_profile();
-            egui::Window::new("Profile settings · read-only").open(&mut self.inspect).default_width(640.).show(ctx,|ui| {
+            let mut inspect=true;
+            let mut edit_requested=false;
+            egui::Window::new("Profile settings · read-only").open(&mut inspect).default_width(640.).show(ctx,|ui| {
                 ui.label(&self.selected);ui.add_space(8.);ui.label(RichText::new(cfg["tradeoff"].as_str().unwrap_or("Existing configuration. No overrides are applied.")).color(MUTED));
                 egui::ScrollArea::both().max_height(350.).show(ui,|ui| {ui.monospace(cfg["args"].as_array().map(|a|a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).unwrap_or("This profile is managed by LM Studio; no native command-line overrides.".into()));});
+                ui.add_space(8.);
+                if official::is_official(&self.selected) {
+                    ui.label(RichText::new("The official engine owns this model's configuration; no editor is offered here.").color(MUTED));
+                } else if ui.add_enabled(online && !self.busy,egui::Button::new("Edit load settings…")).on_hover_text("Edit controller-declared sampling settings. It applies on the next load and never modifies a resident model.").clicked() {
+                    edit_requested=true;
+                }
             });
+            self.inspect = inspect && !edit_requested;
+            if edit_requested { self.profile_editor_open(ctx); }
         }
         if let Some(target)=self.confirm.clone() {
+            let official_target=official::is_official(&target);
+            let official_blocker=if official_target {self.snap.models.iter().find(|m|m.id==target).and_then(|m|official::start_blocker(&self.snap.official,m))} else {None};
             if ctx.input_mut(|i|i.consume_key(egui::Modifiers::NONE,egui::Key::Escape)) {self.confirm=None;return;}
             let screen=ctx.screen_rect();let painter=ctx.layer_painter(egui::LayerId::new(egui::Order::Middle,egui::Id::new("load-backdrop")));painter.rect_filled(screen,0.,Color32::from_black_alpha(155));
             egui::Area::new(egui::Id::new("modal-input-blocker")).order(egui::Order::Middle).fixed_pos(screen.min).show(ctx,|ui|{ui.allocate_exact_size(screen.size(),Sense::click());});
             egui::Window::new("Load model profile").order(egui::Order::Foreground).collapsible(false).resizable(false).fixed_size([480.,220.]).anchor(Align2::CENTER_CENTER,[0.,0.]).show(ctx,|ui| {
                 ui.add_space(9.);ui.label(RichText::new(self.snap.models.iter().find(|m|m.id==target).map(|m|m.title.as_str()).unwrap_or(&target)).size(21.));
                 ui.add_space(8.);ui.label(RichText::new(&target).monospace().size(11.).color(MUTED));ui.add_space(12.);
-                ui.label(if online {"Load this exact saved profile through the shared controller."} else {"Start the owned controller, then load this saved profile."});
-                ui.label(RichText::new("Existing context, caches and memory guards remain in force. A model switch waits for safe retirement.").size(12.).color(MUTED));
-                ui.add_space(18.);ui.horizontal(|ui| {if ui.button("Cancel").clicked() {self.confirm=None;}if ui.add_enabled(!active && !transitioning && !self.busy,egui::Button::new(if online {"Load model"} else {"Start & load"}).fill(ACCENT)).clicked() {self.confirm=None;self.action(Some(target.clone()),ctx);}});
+                ui.label(if official_target {official_blocker.as_deref().unwrap_or("Start the official Strata engine on 8083. It loads its own model; the shared controller is not used.")} else if online {"Load this exact saved profile through the shared controller."} else {"Start the owned controller, then load this saved profile."});
+                ui.label(RichText::new(if official_target {"The controller's model is never unloaded automatically. If one is loaded, unload it in the controller panel first."} else {"Existing context, caches and memory guards remain in force. A model switch waits for safe retirement."}).size(12.).color(MUTED));
+                ui.add_space(18.);ui.horizontal(|ui| {if ui.button("Cancel").clicked() {self.confirm=None;}if ui.add_enabled(!active && !transitioning && !self.busy && official_blocker.is_none(),egui::Button::new(if official_target {"Start engine"} else if online {"Load model"} else {"Start & load"}).fill(ACCENT)).clicked() {self.confirm=None;self.action(Some(target.clone()),ctx);}});
             });
         }
+        self.controller_stop_dialog(ctx,online);
+        self.profile_editor_window(ctx,online,active,transitioning);
     }
 }
 fn number(value:&str)->String {if value=="—" {return value.into();}value.chars().rev().enumerate().flat_map(|(i,c)|if i>0 && i%3==0 {vec![',',c]} else {vec![c]}).collect::<String>().chars().rev().collect()}
@@ -331,15 +402,19 @@ mod tests {
         let models=["requested-id","other-id"].into_iter().map(|id|Model {
             id:id.into(),name:format!("Profile {id}"),title:format!("Profile {id}"),context:"131072".into(),..Default::default()
         }).collect();
-        App {bench:benchmarks::State::default(),load_target:None,load_started:None,last_guard_failure:String::new(),guard_draft:Value::Null,guard_revision:String::new(),guard_dirty:false,preferences:json!({"start_llamacpp":false,"startup_model":""}),startup_pending:false,backend_updates:[Value::Null,Value::Null],backend_confirm:None,view:0,inspect:false,action_error:false,logo:brand::texture(ctx),
+        App {bench:benchmarks::State::default(),profile:profile_editor::State::default(),load_target:None,load_started:None,last_guard_failure:String::new(),guard_draft:Value::Null,guard_revision:String::new(),guard_dirty:false,preferences:json!({"start_llamacpp":false,"startup_model":""}),startup_pending:false,backend_updates:[Value::Null,Value::Null],backend_confirm:None,view:0,inspect:false,action_error:false,logo:brand::texture(ctx),controller_stop:controller_stop_ui::State::default(),
             snap:Snapshot {models,..Default::default()}, selected:"requested-id".into(),filter:String::new(),
             log_filter:String::new(),log_source:0,logs:String::new(),follow:true,paused:false,log_dirty:false,
             busy:false,message:String::new(),confirm:None,tx,rx,refresh_tx,refreshed:Instant::now(),
             last_log_read:Instant::now(),prefill:"—".into(),last_decode:"—".into() }
     }
     fn frame(ctx: &egui::Context, app: &mut App, size: egui::Vec2) -> egui::FullOutput {
+        frame_with_controller(ctx, app, size, false)
+    }
+    fn frame_with_controller(ctx: &egui::Context, app: &mut App, size: egui::Vec2, online: bool) -> egui::FullOutput {
+        let loaded = online && app.snap.status["loaded"].as_bool().unwrap_or(false);
         ctx.run(egui::RawInput {screen_rect:Some(Rect::from_min_size(pos2(0.,0.),size)),..Default::default()},|ctx| {
-            app.render(ctx,false,false,false,false);app.dialogs(ctx,false,false,false);app.loading_overlay(ctx,false);app.benchmark_dialog(ctx);
+            app.render(ctx,online,loaded,false,false);app.dialogs(ctx,online,false,false);app.loading_overlay(ctx,online);app.benchmark_dialog(ctx);
         })
     }
     fn text_rects(output: &egui::FullOutput, value: &str) -> Vec<Rect> {
@@ -413,15 +488,79 @@ mod tests {
     fn residency_feedback_is_visible_without_implying_a_model_reload_or_hot_resize() {
         let ctx=egui::Context::default();configure(&ctx);let mut app=fixture(&ctx);app.view=4;
         app.snap.guard_settings=json!({"values":{},"fields":[]});
-        app.snap.status=json!({"loaded":true,"load_memory_guard":{"residency":{
-            "state":"waiting_for_headroom","message":"Model stays loaded; new requests wait.",
-            "effective_gpu_request_headroom_bytes":800000000},
-            "allocation_policy":{"effective_mode":"mmap","explanation":"Read-only file-backed CPU weights."}}});
-        let _=frame(&ctx,&mut app,vec2(1320.,860.));let output=frame(&ctx,&mut app,vec2(1320.,860.));
-        assert!(!text_rects(&output,"Residency feedback: waiting_for_headroom").is_empty());
-        assert!(!text_rects(&output,"Model stays loaded; new requests wait.").is_empty());
-        assert!(!text_rects(&output,"Effective weight loading: mmap").is_empty());
-        assert!(!text_rects(&output,"Live request GPU target: 800.000 MB · load-admission reserve unchanged").is_empty());
+        app.snap.status=json!({"loaded":true,"load_memory_guard":{
+            "state":"ready",
+            "allocation_policy":{"original_mode":"none","effective_mode":"mmap"},
+            "residency":{
+                "state":"waiting_for_headroom","message":"Model stays loaded; new requests wait. Physical residency: 1100 MB.",
+                "effective_gpu_request_headroom_bytes":800000000,
+                "physical_residency":{
+                    "adapter":"windows-pageable-working-set-v1","state":"bounded",
+                    "target_free_ram_bytes":2000000000,"effective_maximum_working_set_bytes":1100000000,
+                    "verified_adjustments":2,"recent_adjustments":[
+                        {"operation":"bound","maximum_bytes":1200000000},
+                        {"operation":"bound","maximum_bytes":1100000000}
+                    ]
+                }
+            }
+        }});
+        let size = vec2(1320., 860.);
+        let _ = frame_with_controller(&ctx, &mut app, size, true);
+        let output = frame_with_controller(&ctx, &mut app, size, true);
+        for text in [
+            "Shared controller · current load", "Saved weight loading: none", "Effective weight loading: mmap",
+            "RAM adaptation support: Supported", "RAM adaptation enabled: Yes",
+            "RAM adaptation state: Active · working set capped", "Target free RAM: 2000.000 MB",
+            "Working-set cap: 1100.000 MB", "Last RAM adjustment: Set cap to 1100.000 MB",
+            "Request admission", "Request admission state: waiting_for_headroom",
+            "Request GPU target: 800.000 MB · load-admission reserve unchanged",
+        ] {
+            assert!(!text_rects(&output, text).is_empty(), "Expected status label: {text}");
+        }
+        assert!(text_rects(&output, "GPU request admission").is_empty());
+        assert!(text_rects(&output, "Model stays loaded; new requests wait. Physical residency: 1100 MB.").is_empty());
+
+        // The old ready snapshot remains after the connection or its freshness expires.
+        let output = frame_with_controller(&ctx, &mut app, size, false);
+        for text in [
+            "Shared controller · stale load record",
+            "RAM adaptation state: Unknown · controller status is stale",
+            "Last observed working-set cap: 1100.000 MB",
+            "Last reported request admission state: waiting_for_headroom",
+            "Last reported request GPU target: 800.000 MB · load-admission reserve unchanged",
+        ] {
+            assert!(!text_rects(&output, text).is_empty(), "Expected stale status label: {text}");
+        }
+        assert!(text_rects(&output, "RAM adaptation state: Active · working set capped").is_empty());
+        assert!(text_rects(&output, "Working-set cap: 1100.000 MB").is_empty());
+
+        app.snap.status["loaded"] = json!(false);
+        app.snap.status["load_memory_guard"]["state"] = json!("unloaded");
+        let output = frame_with_controller(&ctx, &mut app, size, true);
+        assert!(!text_rects(&output, "RAM adaptation state: Inactive · last load only").is_empty());
+        assert!(!text_rects(&output, "Last observed working-set cap: 1100.000 MB").is_empty());
+        assert!(text_rects(&output, "RAM adaptation state: Active · working set capped").is_empty());
+        app.snap.status["loaded"] = json!(true);
+        app.snap.status["load_memory_guard"]["state"] = json!("ready");
+
+        app.snap.guard_settings = json!({"api_error":"Settings are temporarily unavailable."});
+        app.snap.status["load_memory_guard"]["residency"]["physical_residency"] = json!({"supported":false,"enabled":false,"active":false,
+            "unavailable_reason":"This runtime has no reviewed working-set adapter."});
+        let combined = "Memory headroom is low; new requests wait. This runtime has no reviewed working-set adapter.";
+        app.snap.status["load_memory_guard"]["residency"]["message"] = json!(combined);
+        let output = frame_with_controller(&ctx, &mut app, size, true);
+        assert!(!text_rects(&output, "RAM adaptation support: Unsupported").is_empty());
+        assert_eq!(text_rects(&output, "RAM adaptation unavailable: This runtime has no reviewed working-set adapter.").len(), 1);
+        assert!(text_rects(&output, combined).is_empty());
+        assert!(text_rects(&output, "GPU request admission").is_empty());
+        assert!(text_rects(&output, "RAM adaptation state: Active · working set capped").is_empty());
+        assert!(!text_rects(&output, "Request admission state: waiting_for_headroom").is_empty());
+
+        app.snap.status["load_memory_guard"]["residency"]["physical_residency"] = Value::Null;
+        let output = frame_with_controller(&ctx, &mut app, size, true);
+        assert!(!text_rects(&output, "RAM adaptation support: Unknown").is_empty());
+        assert!(!text_rects(&output, "RAM adaptation state: Unknown").is_empty());
+        assert!(text_rects(&output, "RAM adaptation support: Unsupported").is_empty());
         assert!(!app.busy);assert!(app.rx.try_recv().is_err());
     }
     #[test]
@@ -493,5 +632,283 @@ mod tests {
         // their engine prefix, so they cannot satisfy this assertion.
         assert!(!text_rects(&output,"requested-id").is_empty());
         assert!(text_rects(&output,"other-id").is_empty());
+    }
+    #[test]
+    fn installed_official_rows_render_stopped_and_keep_their_selection() {
+        let ctx=egui::Context::default();configure(&ctx);let mut app=fixture(&ctx);
+        let entry=json!({"model":"installed-model","context":4096,"config":"strata-installed-model.json","startable":true,"launcher":"run-qwen4-installed-model.bat","unavailable":null});
+        let row=model::installed_official_model(&entry);
+        app.snap.official=json!({"up":false,"state":"stopped","models":[],"installed":[entry],"reason":null});
+        app.snap.models.push(row);
+        app.selected="official:installed-model".into();
+        let output=frame(&ctx,&mut app,vec2(1320.,860.));
+        assert!(!text_rects(&output,"Stopped").is_empty());
+        assert!(!text_rects(&output,"Start engine").is_empty());
+        assert_eq!(app.selected,"official:installed-model");
+        let models=app.snap.models.clone();
+        app.reconcile_selection(&models,&Value::Null);
+        assert_eq!(app.selected,"official:installed-model");
+        // An unverified endpoint is not rendered as a verified stopped state.
+        app.snap.official["state"]=json!("occupied");
+        app.snap.official["reason"]=json!("it answered HTTP 401");
+        let output=frame(&ctx,&mut app,vec2(1320.,860.));
+        assert!(text_rects(&output,"Stopped").is_empty());
+        assert!(!text_rects(&output,"Unverified").is_empty());
+    }
+    #[test]
+    fn refused_or_already_loaded_official_start_touches_no_peer_and_spawns_nothing() {
+        let ctx=egui::Context::default();configure(&ctx);let mut app=fixture(&ctx);
+        let entry=json!({"model":"installed-model","context":4096,"config":"strata-installed-model.json","startable":true,"launcher":"run-qwen4-installed-model.bat","unavailable":null});
+        let row=model::installed_official_model(&entry);
+        app.snap.models.push(row);
+        app.snap.official=json!({"up":false,"state":"occupied","models":[],"installed":[entry],"reason":"it answered HTTP 401"});
+        app.action(Some("official:installed-model".into()),&ctx);
+        assert!(app.action_error);
+        assert!(app.message.contains("not verified"));
+        assert!(!app.busy);
+        assert!(app.rx.try_recv().is_err());
+        app.snap.official=json!({"up":true,"state":"live","models":[{"id":"installed-model","status":{"value":"loaded"}}],"installed":[],"reason":null});
+        app.action_error=false;app.message.clear();
+        app.action(Some("official:installed-model".into()),&ctx);
+        assert!(!app.action_error);
+        assert!(app.message.contains("already Loaded"));
+        assert!(!app.busy);
+        assert!(app.rx.try_recv().is_err());
+    }
+    #[test]
+    fn workspace_pages_keep_their_existing_indexes() {
+        let titles: Vec<_> = PAGES.iter().map(|page| page.0).collect();
+        assert_eq!(titles, ["Model server", "Model library", "Logs", "Backends & startup", "Memory guards", "Benchmarking", "Engines"]);
+        // The --memory-guards and --benchmarks presets still address the same pages.
+        assert_eq!(PAGES[4].0, "Memory guards");
+        assert_eq!(PAGES[5].0, "Benchmarking");
+    }
+    #[test]
+    fn engines_page_is_safe_at_minimum_and_wide_sizes() {
+        for size in [vec2(1024., 700.), vec2(2560., 1440.)] {
+            let ctx = egui::Context::default();
+            configure(&ctx);
+            let mut app = fixture(&ctx);
+            app.view = 6;
+            app.snap.status = json!({"service":"strata","controller":1,"loaded":true,"loaded_model":"requested-id",
+                "transition":null,"retiring":false,"activity":{"in_flight":0}});
+            app.snap.official = json!({"up":true,"state":"live",
+                "models":[{"id":"official-live","status":{"value":"loaded"}}],
+                "installed":[{"model":"installed-model","context":131072,"config":"strata-installed-model.json",
+                    "startable":true,"launcher":"run-qwen4-installed-model.bat","unavailable":null}],
+                "reason":null});
+            let _ = frame_with_controller(&ctx, &mut app, size, true);
+            let output = frame_with_controller(&ctx, &mut app, size, true);
+            for text in [
+                "Engines", "Shared controller", "Official Strata engine",
+                "Model serving · 192.168.0.13:8082", "Private backend · 127.0.0.1:19082",
+                "Model serving · 127.0.0.1:8083",
+                "Loaded model: requested-id · Loaded", "Endpoint reports: official-live · Loaded",
+                "installed-model",
+            ] {
+                assert!(!text_rects(&output, text).is_empty(), "missing {text} at {size:?}");
+            }
+            for memory in [
+                "RAM: Unavailable · no engine-specific memory evidence is reported",
+                "VRAM: Unavailable · no engine-specific memory evidence is reported",
+            ] {
+                assert_eq!(text_rects(&output, memory).len(), 2, "both engines must state {memory} at {size:?}");
+            }
+            let texts: Vec<_> = output.shapes.iter().filter_map(|shape| match &shape.shape {
+                egui::epaint::Shape::Text(text) => Some(text.galley.job.text.clone()),
+                _ => None,
+            }).collect();
+            assert!(texts.iter().all(|text| !text.starts_with("Version:")), "an unreported version was rendered at {size:?}");
+            // The legacy broad official process stop is not offered here, and the
+            // unresolved safe stop/restart is stated instead of claimed as done.
+            assert!(text_rects(&output, "Stop official engine").is_empty(), "the broad official stop leaked at {size:?}");
+            assert!(!text_rects(&output, "Stop and restart are unresolved until a managed owner adapter exists. The broad official process stop is not offered here.").is_empty());
+            if size.x > 1100. {
+                // The persistent sidebar is visible at this width; it never
+                // offers the broad stop.
+                assert!(!text_rects(&output, "Stop · unavailable").is_empty(), "the sidebar control was not neutralized at {size:?}");
+                // A live endpoint is named as an endpoint with unverified
+                // ownership, and the old ownership claim is gone.
+                let live_label = text_rects(&output, "Endpoint responding · owner unverified");
+                let rect = live_label.first().expect("ownership-neutral live sidebar label");
+                assert!(rect.right() <= 194., "the live sidebar label overflows the sidebar: {rect:?}");
+                assert!(text_rects(&output, "Official engine · running").is_empty(), "the old ownership claim is still rendered at {size:?}");
+            }
+            // Every other page neutralizes the same control: no broad stop is
+            // offered from the sidebar, and the prior stop path now refuses.
+            app.view = 0;
+            app.selected = "official:installed-model".into();
+            let _ = frame_with_controller(&ctx, &mut app, size, true);
+            let output = frame_with_controller(&ctx, &mut app, size, true);
+            assert!(text_rects(&output, "Stop official engine").is_empty(), "the broad official stop leaked off the Engines page at {size:?}");
+            assert!(!text_rects(&output, "Unavailable").is_empty(), "the official Unload is not declared unavailable at {size:?}");
+            assert!(text_rects(&output, "Unload").is_empty(), "an official Unload control was offered at {size:?}");
+            if size.x > 1100. {
+                assert!(!text_rects(&output, "Stop · unavailable").is_empty(), "the sidebar stop was not neutralized at {size:?}");
+            }
+            app.busy = false;
+            app.action_error = false;
+            app.message.clear();
+            app.official_toggle(&ctx);
+            assert!(app.action_error, "the sidebar stop path must refuse");
+            assert!(app.message.contains("cannot be stopped"), "{}", app.message);
+            assert!(!app.busy);
+            assert!(app.rx.try_recv().is_err(), "the sidebar stop path must not start a worker at {size:?}");
+            app.view = 6;
+            // An offline controller still offers its existing guarded start.
+            let offline = frame_with_controller(&ctx, &mut app, size, false);
+            assert!(!text_rects(&offline, "Start controller").is_empty());
+            // A reported version is shown exactly; it is never invented.
+            app.snap.status["version"] = json!("0.1.75.2");
+            app.snap.official["version"] = json!("0.1.75.1");
+            let output = frame_with_controller(&ctx, &mut app, size, true);
+            assert!(!text_rects(&output, "Version: 0.1.75.2").is_empty());
+            assert!(!text_rects(&output, "Version: 0.1.75.1").is_empty());
+            assert!(!app.busy);
+            assert!(app.rx.try_recv().is_err());
+        }
+    }
+    #[test]
+    fn profile_editor_renders_only_declared_typed_controls() {
+        fn profile_document() -> Value {
+            json!({
+                "model": "requested-id", "editable": true,
+                "capability": {"version": 1, "settings": [{"name": "temperature", "flag": "--temp", "minimum": 0.0, "maximum": 2.0}]},
+                "profile_sha256": "a".repeat(64), "base_profile_sha256": "b".repeat(64), "catalog_sha256": "c".repeat(64),
+                "history": [], "values": {"temperature": 0.7}, "resident": false,
+                "applies": "Next load; a resident model is never hot-modified."
+            })
+        }
+        let ctx=egui::Context::default();configure(&ctx);let mut app=fixture(&ctx);
+        app.profile=profile_editor::State::synthetic("requested-id",profile_document());
+        let _=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);let output=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);
+        for text in ["Edit load settings","temperature","--temp","Allowed 0–2","Save","Next load; a resident model is never hot-modified."] {
+            assert!(!text_rects(&output,text).is_empty(),"missing {text}");
+        }
+        // A declared setting without an implemented typed control is shown
+        // disabled, never rendered as a free-form argument.
+        let mut unsupported=profile_document();
+        unsupported["capability"]["settings"].as_array_mut().unwrap().push(json!({"name":"top_p","flag":"--top-p","minimum":0.0,"maximum":1.0}));
+        unsupported["values"]=json!({"temperature":0.7,"top_p":0.9});
+        app.profile=profile_editor::State::synthetic("requested-id",unsupported);
+        let _=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);let output=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);
+        assert!(!text_rects(&output,"This app has no typed control for this setting yet; it is shown, never guessed.").is_empty());
+        // The backend's read-only reason replaces the controls.
+        let mut read_only=profile_document();
+        read_only["editable"]=json!(false);
+        read_only["reason"]=json!("This profile does not declare an editable sampling capability.");
+        read_only["values"]=json!({});
+        read_only.as_object_mut().unwrap().remove("capability");
+        app.profile=profile_editor::State::synthetic("requested-id",read_only);
+        let _=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);let output=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);
+        assert!(!text_rects(&output,"This profile does not declare an editable sampling capability.").is_empty());
+        assert!(text_rects(&output,"Save").is_empty());
+        assert!(!app.busy);assert!(app.rx.try_recv().is_err());
+    }
+    #[test]
+    fn engines_stop_is_bound_to_the_verified_controller_identity_only() {
+        fn stop_identity() -> controller_stop_ui::Identity {
+            controller_stop_ui::Identity {
+                pid: 4321,
+                start_utc: "2026-12-08T06:33:23.5030000Z".into(),
+                created_100ns: 134_411_852_035_030_000,
+                executable: PathBuf::from(r"D:\Codex\strata\candidate-0.1.75.2\control\python\python.exe"),
+                config_flag: controller_engine::ConfigFlag::Catalog,
+                config: PathBuf::from(r"D:\Codex\strata\models.json"),
+            }
+        }
+        let ctx = egui::Context::default();
+        configure(&ctx);
+        let mut app = fixture(&ctx);
+        app.view = 6;
+        // No declaration from the controller: the control is present but
+        // unavailable, and nothing is read, spawned or stopped.
+        app.snap.status = json!({"service":"strata","controller":1,"loaded":false,"loaded_model":null,
+            "transition":null,"retiring":false,"activity":{"in_flight":0}});
+        let output = frame_with_controller(&ctx, &mut app, vec2(1320., 900.), true);
+        assert!(!text_rects(&output, "Stop controller…").is_empty());
+        assert!(app.controller_stop.confirm.is_none());
+        assert!(!app.busy);
+        assert!(app.rx.try_recv().is_err());
+
+        let status = json!({"service":"strata","controller":1,"strict_retirement":1,"loaded":false,
+            "loaded_model":null,"transition":null,"retiring":false,"activity":{"in_flight":0}});
+        app.snap.status = status.clone();
+        // An unverifiable helper is shown as conditional, never as supported.
+        app.controller_stop = controller_stop_ui::State::injected(
+            Err("helper bytes differ".into()),
+            Ok(stop_identity()),
+        );
+        let output = frame_with_controller(&ctx, &mut app, vec2(1320., 900.), true);
+        assert!(!text_rects(&output, "Stop capability: conditional").is_empty());
+        assert!(app.controller_stop.confirm.is_none());
+        assert!(app.rx.try_recv().is_err());
+
+        // A verified identity makes the control ready, but it still starts
+        // nothing by itself.
+        app.controller_stop = controller_stop_ui::State::injected(Ok(()), Ok(stop_identity()));
+        let confirmation = match app.controller_stop.availability(&status, true) {
+            controller_stop_ui::Availability::Ready(confirmation) => confirmation,
+            other => panic!("{other:?}"),
+        };
+        let output = frame_with_controller(&ctx, &mut app, vec2(1320., 900.), true);
+        assert!(!text_rects(&output, "Stop controller…").is_empty());
+        assert!(app.rx.try_recv().is_err());
+
+        app.controller_stop.confirm = Some(confirmation);
+        // A new egui window paints on its second frame; the app repaints
+        // continuously, so this is the normal dialog appearance delay.
+        let _ = frame_with_controller(&ctx, &mut app, vec2(1320., 900.), true);
+        let output = frame_with_controller(&ctx, &mut app, vec2(1320., 900.), true);
+        let texts: Vec<String> = output
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                egui::epaint::Shape::Text(text) => Some(text.galley.job.text.clone()),
+                _ => None,
+            })
+            .collect();
+        for text in [
+            "Process ID: 4321",
+            "Process start: 2026-12-08T06:33:23.5030000Z",
+            "Memory release is not proven by stopping a process; it is reported separately only when measured.",
+        ] {
+            assert!(
+                !text_rects(&output, text).is_empty(),
+                "missing {text}; rendered texts: {texts:?}"
+            );
+        }
+        // Opening the dialog is not a stop: no worker runs and nothing is busy.
+        assert!(!app.busy);
+        assert!(app.rx.try_recv().is_err());
+        assert!(app.controller_stop.confirm.is_some());
+    }
+
+    #[test]
+    fn profile_editor_is_unavailable_offline_and_never_opens_for_the_official_engine() {
+        fn profile_document() -> Value {
+            json!({
+                "model": "requested-id", "editable": true,
+                "capability": {"version": 1, "settings": [{"name": "temperature", "flag": "--temp", "minimum": 0.0, "maximum": 2.0}]},
+                "profile_sha256": "a".repeat(64), "base_profile_sha256": "b".repeat(64), "catalog_sha256": "c".repeat(64),
+                "history": [], "values": {"temperature": 0.7}, "resident": false,
+                "applies": "Next load; a resident model is never hot-modified."
+            })
+        }
+        let ctx=egui::Context::default();configure(&ctx);let mut app=fixture(&ctx);
+        app.profile=profile_editor::State::synthetic("requested-id",profile_document());
+        let _=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),false);let output=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),false);
+        assert!(!text_rects(&output,"The shared controller is offline. Saved values may still be shown, but no edit can be read or confirmed until it is connected.").is_empty());
+        // An unknown state is stated, never guessed into a control.
+        app.profile=profile_editor::State::synthetic_error("requested-id","Controller HTTP 404: Profile editing is not available");
+        let _=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);let output=frame_with_controller(&ctx,&mut app,vec2(1024.,700.),true);
+        assert!(!text_rects(&output,"Controller HTTP 404: Profile editing is not available").is_empty());
+        assert!(!text_rects(&output,"No exact profile document is loaded. Choose Refresh profile; nothing is guessed.").is_empty());
+        // Official-engine configurations have no editor entrypoint.
+        app.profile=profile_editor::State::default();
+        app.selected="official:installed-model".into();
+        app.profile_editor_open(&ctx);
+        assert!(!app.profile.open);
+        assert!(!app.busy);assert!(app.rx.try_recv().is_err());
     }
 }

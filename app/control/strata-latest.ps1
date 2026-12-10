@@ -1,7 +1,7 @@
 param([ValidateSet('Start','Status','Unload','Stop','Serve')][string]$Action='Start',[string]$Model)
 $ErrorActionPreference='Stop'
 $strataRoot='D:\Codex\strata'
-$strataControl=Join-Path $strataRoot 'candidate-0.1.52\control'
+$strataControl=Join-Path $strataRoot 'candidate-0.1.75.2\control'
 $strataConfigPath=Join-Path $strataRoot 'strata-coder-uncensored-latest.json'
 $strataRuntime=Join-Path $strataRoot 'runtime'
 $strataOwnerPath=Join-Path $strataRuntime 'owner.json'
@@ -51,7 +51,7 @@ function Read-OwnedServer {
 $strataHealth=Read-StrataHealth
 if($Action -eq 'Status') {
     if($strataHealth) {Assert-StrataHealth $strataHealth;$strataHealth|ConvertTo-Json -Compress}
-    else {Write-Output '{"status":"stopped","version":"0.1.52"}'}
+    else {Write-Output '{"status":"stopped","version":"0.1.75.2"}'}
     exit 0
 }
 $strataHeaders=Read-StrataHeaders
@@ -135,7 +135,7 @@ function Start-StrataControllerIfOff {
         foreach($strataName in $strataPrior.Keys) {[Environment]::SetEnvironmentVariable($strataName,$strataPrior[$strataName],'Process')}
     }
     $strataActual=Get-CimInstance Win32_Process -Filter "ProcessId=$($strataStarted.Id)"
-    @{pid=$strataStarted.Id;startUtc=([DateTime]$strataActual.CreationDate).ToUniversalTime().ToString('o');catalog=$strataCatalogPath;config=$strataConfigPath;version='0.1.52';consumer='User Strata coding service';endCondition='Stop/unload through strata-latest.ps1; runtime package retained while used'}|ConvertTo-Json|Set-Content -LiteralPath $strataOwnerPath -Encoding UTF8
+    @{pid=$strataStarted.Id;startUtc=([DateTime]$strataActual.CreationDate).ToUniversalTime().ToString('o');catalog=$strataCatalogPath;config=$strataConfigPath;version='0.1.75.2';consumer='User Strata coding service';endCondition='Stop/unload through strata-latest.ps1; runtime package retained while used'}|ConvertTo-Json|Set-Content -LiteralPath $strataOwnerPath -Encoding UTF8
     $strataDeadline=[DateTime]::UtcNow.AddSeconds(60)
     do {Start-Sleep -Milliseconds 500;$strataHealth=Read-StrataHealth} while(-not $strataHealth -and [DateTime]::UtcNow -lt $strataDeadline -and -not $strataStarted.HasExited)
         return $strataHealth
@@ -150,11 +150,11 @@ if(-not (Read-OwnedServer)) { throw 'Endpoint exists without the recorded owned 
 if($Action -eq 'Serve') {$strataHealth|ConvertTo-Json -Compress;exit 0}
 if(-not $strataHealth.controller) {throw 'The previous single-model server is still running; migrate only when OpenCode and Strata are idle.'}
 if(-not $strataHealth.loaded -or ($Model -and $strataHealth.model -ne $Model)) {
-    Write-Host 'Loading Strata 0.1.52...'
+    Write-Host 'Loading Strata 0.1.75.2...'
     $strataLoadBody=if($Model){@{model=$Model}|ConvertTo-Json -Compress}else{'{}'}
     Invoke-RestMethod -Uri "$strataBase/v1/load" -Method Post -Headers $strataHeaders -ContentType 'application/json' -Body $strataLoadBody -TimeoutSec 600 | Out-Null
 }
 $strataHealth=Read-StrataHealth;Assert-StrataHealth $strataHealth
 if(-not $strataHealth.loaded) {throw "The model did not load; inspect $strataRuntime logs."}
-Write-Host "Strata 0.1.52 ready: $strataBase"
+Write-Host "Strata 0.1.75.2 ready: $strataBase"
 $strataHealth|ConvertTo-Json -Compress

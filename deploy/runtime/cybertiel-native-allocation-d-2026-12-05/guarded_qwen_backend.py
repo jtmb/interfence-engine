@@ -85,6 +85,9 @@ def runtime_plan(config, model, port):
     if config.get('qwen_guard') in ('agentic9b-q8-screen-v1','ornith9b-conservative-v1'):
         from agentic9b_runtime import runtime_plan as agentic9b_plan
         return agentic9b_plan(config,model,port)
+    if config.get('qwen_guard')=='qwen4-35b-a3b-v1':
+        from qwen4_runtime import runtime_plan as qwen4_runtime_plan
+        return qwen4_runtime_plan(config,model,port)
     if config.get('qwen_guard')=='cybertiel-conservative-v1':
         from cybertiel_model import runtime_plan as cybertiel_runtime_plan
         return cybertiel_runtime_plan(config,model,port)
@@ -168,6 +171,7 @@ class GuardedQwen:
         self.plan = runtime_plan(config, model, port)
         screen9b=self.plan.get('artifact_kind')=='agentic9b-q8-screen-v1'
         ornith9b=self.plan.get('artifact_kind')=='ornith9b-conservative-v1'
+        qwen4=self.plan.get('artifact_kind')=='qwen4-35b-a3b-v1'
         if screen9b:
             benchmark={'action_timeout':600,'extra_startup_reserve':True,
                 'require_dedicated_vram_reserve':True,'limit_shared_gpu_growth':True}
@@ -210,6 +214,9 @@ class GuardedQwen:
         if screen9b or ornith9b:
             from agentic9b_runtime import environment_for_plan
             self.environment=environment_for_plan(self.plan,self.environment)
+        if qwen4:
+            from qwen4_runtime import environment_for_plan as qwen4_environment
+            self.environment=qwen4_environment(self.plan,self.environment)
         if self.plan.get('artifact_kind') == 'cybertiel-mtp-q4xl-v1':
             overrides = self.plan.get('environment_overrides', {})
             if self.plan.get('native_workspace_adapter'):
@@ -244,7 +251,7 @@ class GuardedQwen:
         self.output = None
         # Keep stopped Qwen3.6 admissions protected. Separately authorized Qwopus
         # uses its own durable latch; the shared Job and port serialize all engines.
-        self.family=('agentic9b' if screen9b else 'ornith9b' if ornith9b else 'cybertiel' if self.plan.get('artifact_kind')=='cybertiel-mtp-q4xl-v1' else
+        self.family=('qwen4' if qwen4 else 'agentic9b' if screen9b else 'ornith9b' if ornith9b else 'cybertiel' if self.plan.get('artifact_kind')=='cybertiel-mtp-q4xl-v1' else
             'bonsai2' if self.plan.get('artifact_kind')=='bonsai2-nonmtp-v1' else
             'qwopus' if any(self.plan['model']['path']==v[0] for v in guard.QWOPUS_QUANTS.values()) else 'qwen')
         self.guard_options = benchmark or {
@@ -530,7 +537,7 @@ class GuardedQwen:
     def snapshot(self):
         clean_unload = (self.done.is_set() and (self.report or {}).get('status') == 'bounded_inference_completed'
                         and (self.report or {}).get('retired') is True and not self.report.get('retirement_error'))
-        value = {'kind':{'agentic9b':'agentic9b-q8-screen-v1','ornith9b':'ornith9b-conservative-v1','cybertiel':'cybertiel-conservative-v1','qwopus':'qwopus-conservative-v1','bonsai2':'bonsai2-conservative-v1','qwen':'qwen36-conservative-v1'}[self.family], 'state':'unloaded' if clean_unload else 'stopped' if self.done.is_set() or self.start_error else 'ready' if self.ready.is_set() else 'starting',
+        value = {'kind':{'qwen4':'qwen4-35b-a3b-v1','agentic9b':'agentic9b-q8-screen-v1','ornith9b':'ornith9b-conservative-v1','cybertiel':'cybertiel-conservative-v1','qwopus':'qwopus-conservative-v1','bonsai2':'bonsai2-conservative-v1','qwen':'qwen36-conservative-v1'}[self.family], 'state':'unloaded' if clean_unload else 'stopped' if self.done.is_set() or self.start_error else 'ready' if self.ready.is_set() else 'starting',
                 'hard_ram_floor_bytes':self.plan.get('hard_ram_floor_bytes',4*guard.GIB),
                 'hard_commit_floor_bytes':self.plan.get('hard_commit_floor_bytes',4*guard.GIB),
                 'early_stop_bytes':self.plan.get('early_stop_bytes',5*guard.GIB), 'startup_timeout_seconds':guard.STARTUP_TIMEOUT,

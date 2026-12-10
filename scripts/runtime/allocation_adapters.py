@@ -5,6 +5,7 @@ import hashlib
 import json
 
 ADAPTERS = {}
+COPIED_RESIDENCY_ADAPTER = 'windows-pageable-working-set-ready-only-v1'
 
 
 def register_allocation_adapter(adapter):
@@ -55,13 +56,66 @@ class FileBackedWeights:
         return result
 
 
+class CopiedWeights:
+    """Record the reviewed private-copy recipe without changing any arguments."""
+
+    id = "llamacpp-copied-weights-v1"
+    interactive_default = "copied"
+
+    def prepare(self, plan):
+        if "benchmark_guard" in plan or "allocation_policy" in plan:
+            raise ValueError(
+                "Copied working-set control requires an untransformed interactive recipe"
+            )
+        capabilities = plan["allocation_capabilities"]
+        if (
+            capabilities.get("adapter") != self.id
+            or capabilities.get("interactive_default") != self.interactive_default
+            or capabilities.get("physical_residency_adapter")
+            != COPIED_RESIDENCY_ADAPTER
+        ):
+            raise ValueError("Missing reviewed copied allocation capabilities")
+        args = plan["argv"]
+        load_flags = [
+            arg for arg in args if arg.split("=", 1)[0] in ("--load-mode", "-lm")
+        ]
+        if load_flags != ["--load-mode"] or args[args.index("--load-mode") + 1 :][
+            :1
+        ] != ["none"]:
+            raise ValueError(
+                "Copied working-set control requires exactly one explicit --load-mode none"
+            )
+
+        result = copy.deepcopy(plan)
+        result["allocation_policy"] = dict(
+            adapter=self.id,
+            version=1,
+            original_mode="none",
+            effective_mode="none",
+            original_argv_sha256=argv_hash(args),
+            explanation="Keep the saved private-copy allocation; working-set control is eligible only after native readiness.",
+        )
+        return result
+
+    def restore(self, plan):
+        original = copy.deepcopy(plan)
+        del original["allocation_policy"]
+        if self.prepare(original) != plan:
+            raise ValueError(
+                "Allocation record differs from the exact reviewed copied recipe"
+            )
+        return original
+
+
 def prepare_interactive_allocation(plan):
     capabilities = plan.get('allocation_capabilities')
     if capabilities is None: return copy.deepcopy(plan)  # Unreviewed backends retain their saved allocation.
-    if not isinstance(capabilities,dict) or capabilities.get('interactive_default')!='file-backed':
+    if not isinstance(capabilities,dict) or capabilities.get('interactive_default') not in ('file-backed','copied'):
         raise ValueError('Unsupported allocation capability declaration')
     adapter = ADAPTERS.get(capabilities.get('adapter'))
     if adapter is None: raise ValueError('No reviewed allocation adapter: '+str(capabilities.get('adapter')))
+    if capabilities['interactive_default'] != getattr(adapter,'interactive_default','file-backed'):
+        raise ValueError('Allocation capability does not match the reviewed adapter')
     return adapter.prepare(plan)
 
 
@@ -75,3 +129,4 @@ def restore_allocation_recipe(plan):
 
 
 register_allocation_adapter(FileBackedWeights())
+register_allocation_adapter(CopiedWeights())

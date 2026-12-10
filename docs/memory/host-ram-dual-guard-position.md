@@ -1,0 +1,7 @@
+---
+{"version":1,"scope":"repo","owner":"opencode-memory","id":"host-ram-dual-guard-position","title":"Host-RAM comparison positions keep strict and saved guards independent","tags":["host-ram","benchmark","guard"],"kind":"tested-lesson","updated":"2026-12-06","verified":"2026-12-06","sources":["docs/operations/2026-12-06-host-ram-dual-guard-wiring.md","scripts/runtime/qwen36_allocation_guard.py","scripts/checks/test_qwen36_allocation_guard.py"]}
+---
+
+A bounded comparison position adds the saved policy alongside the strict policy, never in place of it. Both the foreground and collector enforce the pair; either refusal prevents or retires the owned process. The internal routing component pins the saved settings revision; the controller rejects comparison registrations until the profile pin and authorization are enforced at load and generation cannot automatically reload a stopped engine. The B/A/A/B driver advances only on positive dual-guard evidence, successful inference and exact retirement. Source wiring is not deployment or live benchmark authority. Mocked process tests cover both policies refusing before spawn and during the run.
+
+The controller-side permit, profile-pin and exact-process checks are internal preconditions, not an HTTP activation path. Runtime plan verification does not supersede the comparison adapter gate. The common 6144-token reasoning budget and executed oracle are checked separately from the frozen request.

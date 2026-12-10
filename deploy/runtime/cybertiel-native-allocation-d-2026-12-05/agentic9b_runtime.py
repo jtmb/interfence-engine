@@ -105,7 +105,7 @@ def profile(selection,*,mtp=0,interactive=False,backend_sampling=False,pageable=
             type(full_draft_head) is not bool or (full_draft_head and engine!=BUDGET_ENGINE) or
             (mtp,backend_sampling) not in ORNITH_SCREEN_VARIANTS or engine not in ENGINE_VERSIONS or
             draft_sampling not in ('probabilistic','greedy') or
-            (draft_sampling=='greedy' and (selection!='ornith' or not mtp or engine not in (PARITY_ENGINE,MSVC_ENGINE,*DRAFT_VOCAB_ENGINES))) or
+            (draft_sampling=='greedy' and (selection not in ('ornith','ornith_uncensored') or not mtp or engine not in (PARITY_ENGINE,MSVC_ENGINE,*DRAFT_VOCAB_ENGINES))) or
             gpu_kernel not in GPU_ENVIRONMENTS or
             (gpu_kernel!='auto' and (selection!='ornith' or engine!=MSVC_ENGINE)) or
             (gpu_kernel=='profile' and (interactive or mtp!=3 or not backend_sampling or not pageable or
@@ -115,14 +115,14 @@ def profile(selection,*,mtp=0,interactive=False,backend_sampling=False,pageable=
                 (not backend_sampling and engine!=BUDGET_ENGINE) or not pageable or
                 ubatch!=128 or draft_sampling!=('probabilistic' if mtp==0 else 'greedy') or gpu_kernel!='auto'))):
         raise RuntimeError('Unreviewed Ornith profile variant')
-    if selection!='ornith' and (mtp or interactive or backend_sampling or pageable or ubatch!=256 or engine!='b11988'):raise RuntimeError('Variants are Ornith-only')
+    if selection not in ('ornith','ornith_uncensored') and (interactive or pageable or ubatch!=256 or engine!='b11988'):raise RuntimeError('Variants are Ornith-only')
     cfg=copy.deepcopy(baseline());item=pinned(selection);args=cfg['args']
     if args.count('-m')!=1:raise RuntimeError('Ambiguous baseline model path')
     args[args.index('-m')+1]=item['path']
     if '--device' in args:raise RuntimeError('Unexpected existing explicit device')
     args.extend(['--device','Vulkan0'])
     cfg.update(model_name=item['model_id'],qwen_guard=KIND,agentic9b_selection=selection)
-    if selection=='ornith':
+    if selection in ('ornith','ornith_uncensored'):
         # Explicit no-draft control. Nonzero variants use the same integrated
         # verified NextN weights, not a second model or reduced cache/context.
         args.extend(['--spec-type','draft-mtp' if mtp else 'none'])
@@ -136,7 +136,7 @@ def profile(selection,*,mtp=0,interactive=False,backend_sampling=False,pageable=
             args.append('--backend-sampling')
             cfg.update(agentic9b_backend_sampling=True,model_name=cfg['model_name']+'-gpu-sampling')
         if interactive:
-            cfg.update(model_name=ORNITH_NATIVE,qwen_guard=ORNITH_KIND,agentic9b_mode='interactive')
+            cfg.update(model_name=ORNITH_NATIVE if selection=='ornith' else item['model_id'],qwen_guard=ORNITH_KIND,agentic9b_mode='interactive')
         if pageable:
             args.extend(['--load-mode','none','--no-host','--cache-ram','0','--ctx-checkpoints','0','--log-verbosity','4'])
             cfg.update(agentic9b_pageable=True,model_name=cfg['model_name']+'-pageable')
@@ -222,7 +222,7 @@ def verify_engine(plan):
         if hashlib.sha256(data).hexdigest()!=VSUB_SHA256:raise RuntimeError('Frozen independent draft vocabulary changed')
         return digest
     exe,digest=(MSVC_EXE,MSVC_EXE_SHA256) if engine==MSVC_ENGINE else (PARITY_EXE,PARITY_EXE_SHA256)
-    if (engine not in (PARITY_ENGINE,MSVC_ENGINE) or plan.get('screen_selection')!='ornith' or
+    if (engine not in (PARITY_ENGINE,MSVC_ENGINE) or plan.get('screen_selection') not in ('ornith','ornith_uncensored') or
             plan.get('artifact_kind') not in (KIND,ORNITH_KIND) or
             plan.get('exe')!=exe or plan.get('exe_sha256')!=digest):
         raise RuntimeError('Unreviewed Ornith parity executable')
@@ -277,7 +277,7 @@ def verify_artifact(plan):
         if plan.get(key)!=expected.get(key):raise RuntimeError('Pinned native 9B allocation differs: '+key)
     verify_engine(plan)
     if plan.get('mtp_enabled'):
-        header=json.loads((assets.WORK/'headers/ornith.json').read_text())
+        header=json.loads((assets.WORK/('headers/'+selection+'.json')).read_text())
         meta=header['metadata'];names={tensor['name'] for tensor in header['tensors']}
         required={'blk.32.nextn.'+name+'.weight' for name in ('eh_proj','enorm','hnorm','shared_head_norm')}
         if (meta.get('qwen35.nextn_predict_layers')!=1 or meta.get('qwen35.block_count')!=33 or

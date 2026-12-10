@@ -166,5 +166,18 @@ class RestoreContractTests(unittest.TestCase):
             self.assertEqual(stamps(), original)
 
 
+    def test_snapshot_check_matches_the_live_install_when_present(self):
+        live = Path(r"D:\Codex\strata")
+        if not live.is_dir():
+            self.skipTest("live Strata install not present on this host")
+        result = subprocess.run(
+            [sys.executable, "-B", str(SNAPSHOT), "--json"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)["status"], "match")
+
 if __name__ == "__main__":
     unittest.main()

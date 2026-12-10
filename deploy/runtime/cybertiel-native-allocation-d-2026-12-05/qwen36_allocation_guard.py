@@ -176,6 +176,9 @@ def verify_artifact(plan):
         if 'rebar_memory_capability' in original:
             plan['rebar_memory_capability'] = original['rebar_memory_capability']
         return
+    if plan.get('artifact_kind')=='qwen4-35b-a3b-v1':
+        from qwen4_runtime import verify_artifact as verify_qwen4
+        return verify_qwen4(plan)
     if plan.get('artifact_kind') in ('agentic9b-q8-screen-v1','ornith9b-conservative-v1'):
         from agentic9b_runtime import verify_artifact as verify_agentic9b
         return verify_agentic9b(plan)
@@ -840,6 +843,9 @@ def preflight_host(controller_pid=None):
 def preflight(plan, controller_pid=None):
     preflight_host(controller_pid)
     expected_engine='da840be53711ad3e0b1a70cf335cae127379b22d96a0cc94e3143a789275f036'
+    if plan.get('artifact_kind')=='qwen4-35b-a3b-v1':
+        from qwen4_runtime import verify_engine as verify_qwen4_engine
+        expected_engine=verify_qwen4_engine(plan)
     if plan.get('artifact_kind') in ('agentic9b-q8-screen-v1','ornith9b-conservative-v1'):
         from agentic9b_runtime import verify_engine
         expected_engine=verify_engine(plan)

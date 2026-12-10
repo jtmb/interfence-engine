@@ -3,6 +3,7 @@ import copy
 import io
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 import sys
 import tempfile
@@ -33,7 +34,92 @@ from cybertiel_model import (NATIVE, DISABLE_HOST_VISIBLE, runtime_plan, ubatch_
     parse_rebar_memory_capability, environment_for_plan)
 
 
+# These plan-only tests require exact agreement with the November 8 declaration.
+# The original plan is evidence, not a recipe to rewrite after a model move.
+HISTORICAL_DOMAIN_V2_TESTS = frozenset(
+    {
+        "test_cpu27_mmap_plan_is_matched_rebar_only_and_rejects_thread_drift",
+        "test_decode_confidence_only_changes_draft_cutoff_not_target_sampler",
+        "test_decode_full17_reduces_handoffs_without_changing_mtp_quant_or_caches",
+        "test_decode_mtp2_is_candidate_first_with_one_argument_change_and_fixed_quality_contract",
+        "test_decode_mtp2_threads24_keeps_prefill_pool_and_protected_model_settings",
+        "test_decode_mtp6_uses_winning_rebar_control_and_only_changes_draft_depth_and_one_layer",
+        "test_expert_streaming_retains_original_compute_libraries_and_exact_large_prefill",
+        "test_explicit_owner_ram_floor_is_disclosed_and_does_not_change_runtime_or_commit_guards",
+        "test_mapped_expert_cache_is_private_and_matched_with_fixed_quant_context_mtp",
+        "test_matched_cpu25_rebar_none_plan_is_exact_abba_candidate",
+        "test_matched_cpu26_plan_uses_measured_gpu_relief_and_exact_abba_labels",
+        "test_matched_cpu26_t12_none_load_plan_isolates_rebar",
+        "test_matched_cpu26_t16_b12_none_load_plan_isolates_rebar",
+        "test_matched_cpu26_t16_b16_none_load_plan_isolates_rebar",
+        "test_matched_cpu26_t24_b12_none_load_plan_isolates_rebar",
+        "test_matched_cpu27_t16_b16_none_load_plan_isolates_rebar",
+        "test_matched_rebar_none_plan_changes_only_reviewed_load_mode_and_memory_policy",
+        "test_matched_rebar_plan_is_two_fresh_ab_ba_pairs_with_only_memory_policy_changed",
+        "test_min1024_candidate_keeps_base_guards_and_changes_only_image_floor",
+        "test_native_moe_cache_uses_original_runtime_and_all_projections_with_matched_rebar",
+        "test_pageable_cpu256_is_matched_allocated_not_disk_streamed_and_preserves_guards",
+        "test_prefill384_changes_only_target_microbatch_and_preserves_winner_guards",
+        "test_prefill512_is_a_distinct_single_microbatch_change_not_an_unchecked384_override",
+        "test_prefill_aligned384_changes_only_batch_alignment_and_retains384_workspace",
+        "test_u512_cpu16_cpuvision_has_exact_extra_gpu_layer_and_no_other_change",
+        "test_u512_cpu17_cpuvision_requires_same_bf16_image_case_and_real_vision_gate",
+        "test_u512_cpu20_mtp2_is_distinct_and_keeps_real_mtp_and_protected_capabilities",
+        "test_u512_gpu_placement_uses_latest_winner_and_only_changes_reviewed_expert_layers",
+    }
+)
+
+
+@lru_cache(maxsize=1)
+def historical_domain_v2_path_only():
+    fixed = screen.DOMAIN_DECLARATION / "runtime-plan-fixed.json"
+    if (
+        screen.digest(fixed)
+        != "5c68302005129dcb5268f65503e93fd2e037698247f414f8bf41921f786e2793"
+        or screen.digest(screen.DOMAIN_REQUEST)
+        != "454e9b311ad2277ea95828a58d96d0ef834d7346ed9aa523718587c76c3b34ab"
+        or screen.digest(screen.PROFILE) != screen.PROFILE_SHA256
+    ):
+        return False
+    original = json.loads(fixed.read_text(encoding="utf-8"))
+    if (
+        original.pop("device_preflight", None)
+        != "Vulkan0: AMD Radeon RX 7900 XT (enumeration only)"
+    ):
+        return False
+    current = gate_up24_noop_benchmark_plan(
+        json.loads(screen.PROFILE.read_text(encoding="utf-8-sig"))
+    )
+    if current == original:
+        return False
+
+    # Compare only the four locations proven to contain the moved weights.
+    # Any other plan drift leaves the tests enabled and the runner fail-closed.
+    def moved_path(value):
+        old_root = "F:\\models\\"
+        if value.startswith(old_root):
+            return "F:\\Strata-data\\models\\" + value[len(old_root) :]
+        return value
+
+    for key in ("model", "verified_head"):
+        original[key]["path"] = moved_path(original[key]["path"])
+    for flag in ("--mmproj", "-m"):
+        index = original["argv"].index(flag) + 1
+        original["argv"][index] = moved_path(original["argv"][index])
+    return current == original
+
+
 class UbatchScreenTests(unittest.TestCase):
+    def setUp(self):
+        if (
+            self._testMethodName in HISTORICAL_DOMAIN_V2_TESTS
+            and historical_domain_v2_path_only()
+        ):
+            self.skipTest(
+                "2026-12-06: immutable 2026-11-08 domain-v2 plan pins F:\\models; "
+                f"only model-library paths moved. Evidence: {screen.DOMAIN_DECLARATION / 'runtime-plan-fixed.json'}"
+            )
+
     def config(self):
         return json.loads(screen.PROFILE.read_text(encoding='utf-8-sig'))
 

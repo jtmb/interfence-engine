@@ -1,0 +1,17 @@
+{
+  "notes": {
+    "adaptive-mapped-profile-throughput": {
+      "fingerprint": "de9099512608ec5597a29e1df84bebb29196e6aa08bf0103d486a02d9ac20813",
+      "outcome": "updated",
+      "proposal_sha256": "2bb30d5358a3cc90f9bae622cfcf3860316e317dcec064db28276fc1800cfcee",
+      "recorded": "2026-12-06T11:57:51+00:00"
+    },
+    "native-allocation-root-d": {
+      "fingerprint": "03ba308d2736aa678f33df0677ceb32cc5eec392a692724711e19911d3eceb09",
+      "outcome": "updated",
+      "proposal_sha256": "5514038d5ca6f110d1863689e8c571fd604f9b8a19d0a86c9a3d228b03ca8da4",
+      "recorded": "2026-12-06T12:35:31+00:00"
+    }
+  },
+  "version": 1
+}

@@ -4,6 +4,8 @@ import ctypes
 import math
 import os
 
+from allocation_adapters import COPIED_RESIDENCY_ADAPTER, CopiedWeights, restore_allocation_recipe
+
 ADAPTERS = {}
 MIB = 2**20
 
@@ -216,11 +218,19 @@ class OwnedWorkingSetControl:
     def close(self):self.api.close()
 
 
+class ReadyCopiedWorkingSetControl(OwnedWorkingSetControl):
+    id = COPIED_RESIDENCY_ADAPTER
+
+    def prepare_start(self, sample, memory, now):
+        raise ValueError("Copied working-set control cannot set a startup cap")
+
+
 def create_physical_residency(plan, policy, process, verify_owned):
     if policy is None or not policy['adaptive_residency_enabled'] or not policy['physical_residency_headroom_bytes']:
         return None
     identity=(plan.get('allocation_capabilities') or {}).get('physical_residency_adapter')
-    if identity is None:return None  # No guessed support for an unreviewed runtime.
+    if identity is None or identity == COPIED_RESIDENCY_ADAPTER:
+        return None  # The copied adapter cannot attach through the pre-resume path.
     if 'benchmark_guard' in plan or (plan.get('allocation_policy') or {}).get('effective_mode')!='mmap':
         raise ValueError('Physical residency control requires a reviewed interactive mapped allocation')
     factory=ADAPTERS.get(identity)
@@ -232,13 +242,41 @@ def startup_residency_window(plan,policy):
     if policy is None or not policy['adaptive_residency_enabled'] or not policy['physical_residency_headroom_bytes']:
         return None
     identity=(plan.get('allocation_capabilities') or {}).get('physical_residency_adapter')
-    if identity is None:return None
+    if identity is None or identity == COPIED_RESIDENCY_ADAPTER:
+        return None
     if 'benchmark_guard' in plan or (plan.get('allocation_policy') or {}).get('effective_mode')!='mmap':
         raise ValueError('Startup residency requires a reviewed interactive mapped allocation')
     factory=ADAPTERS.get(identity)
     if factory is None:raise ValueError('Unsupported physical-residency adapter: '+str(identity))
     window=getattr(factory,'startup_window',None)
     return window(policy) if window else None
+
+
+def create_ready_physical_residency(
+    plan, policy, process, verify_owned, *, native_ready, resolved_load_mode
+):
+    """Attach the copied adapter after the guard verifies health and native allocation."""
+    if (
+        policy is None
+        or not policy["adaptive_residency_enabled"]
+        or not policy["physical_residency_headroom_bytes"]
+    ):
+        return None
+    identity = (plan.get("allocation_capabilities") or {}).get(
+        "physical_residency_adapter"
+    )
+    if identity != COPIED_RESIDENCY_ADAPTER or native_ready is not True:
+        return None
+    if resolved_load_mode != "none":
+        raise ValueError(
+            "Ready copied working-set control requires native confirmation of load mode none"
+        )
+    if (plan.get("allocation_policy") or {}).get("adapter") != CopiedWeights.id:
+        raise ValueError(
+            "Ready copied working-set control requires a reviewed copied allocation record"
+        )
+    restore_allocation_recipe(plan)
+    return ReadyCopiedWorkingSetControl(process, policy, verify_owned)
 
 
 register_physical_residency_adapter(OwnedWorkingSetControl.id,OwnedWorkingSetControl)

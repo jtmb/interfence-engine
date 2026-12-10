@@ -34,6 +34,14 @@ MODELS={
         'model_id':'qwopus3.5-9b-coder-q8_0-agentic-screen','license':'apache-2.0',
         'card':'https://huggingface.co/Jackrong/Qwopus3.5-9B-Coder',
     },
+    'ornith_uncensored':{
+        'repository':'OBLITERATUS/Ornith-1.5-9B-OBLITERATED',
+        'revision':'82df4702cc5e716cf7573a8942fee28ae8f65088',
+        'file':'Ornith-1.5-9B-OBLITERATED-Q8_0.gguf','bytes':9786060064,
+        'sha256':'e632573df9285acbceac28293ca19d95ffdbd108c05f39d54604d7f97ea4330c',
+        'model_id':'ornith-1.5-9b-uncensored-q8_0-llamacpp','license':'apache-2.0',
+        'card':'https://huggingface.co/OBLITERATUS/Ornith-1.5-9B-OBLITERATED',
+    },
 }
 
 

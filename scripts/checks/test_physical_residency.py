@@ -16,6 +16,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'runtime'))
 import physical_residency as physical
 import interactive_guard_settings as settings
 import qwen36_allocation_guard as guard
+from allocation_adapters import prepare_interactive_allocation
+from test_allocation_adapters import copied_recipe
 from test_qwen36_allocation_guard import sample
 
 
@@ -146,6 +148,122 @@ class BudgetTests(unittest.TestCase):
                 with self.assertRaises(ValueError):physical.create_physical_residency(invalid,policy,process,verify)
         with self.assertRaisesRegex(ValueError,'Unsupported'):
             physical.create_physical_residency(plan,policy,process,verify)
+
+    def test_copied_attachment_requires_opt_in_native_readiness_and_a_verified_recipe(
+        self,
+    ):
+        plan = prepare_interactive_allocation(copied_recipe())
+        policy = settings.defaults()
+        process = SimpleNamespace(pid=123)
+        verify = Mock()
+        with patch.object(physical, "ReadyCopiedWorkingSetControl") as factory:
+            self.assertIsNone(physical.startup_residency_window(plan, policy))
+            self.assertIsNone(
+                physical.create_physical_residency(plan, policy, process, verify)
+            )
+            self.assertIsNone(
+                physical.create_ready_physical_residency(
+                    plan,
+                    policy,
+                    process,
+                    verify,
+                    native_ready=False,
+                    resolved_load_mode="none",
+                )
+            )
+            self.assertIsNone(
+                physical.create_ready_physical_residency(
+                    {"argv": plan["argv"]},
+                    policy,
+                    process,
+                    verify,
+                    native_ready=True,
+                    resolved_load_mode="none",
+                )
+            )
+            self.assertIsNone(
+                physical.create_ready_physical_residency(
+                    plan,
+                    {**policy, "physical_residency_headroom_bytes": 0},
+                    process,
+                    verify,
+                    native_ready=True,
+                    resolved_load_mode="none",
+                )
+            )
+            for mode in (None, "mmap", "mmap_disabled_other_mode_unknown"):
+                with (
+                    self.subTest(mode=mode),
+                    self.assertRaisesRegex(ValueError, "native confirmation"),
+                ):
+                    physical.create_ready_physical_residency(
+                        plan,
+                        policy,
+                        process,
+                        verify,
+                        native_ready=True,
+                        resolved_load_mode=mode,
+                    )
+            for invalid in (
+                copied_recipe(),
+                {**plan, "benchmark_guard": {}},
+                {**plan, "argv": plan["argv"] + ["--threads", "4"]},
+            ):
+                with self.assertRaises(ValueError):
+                    physical.create_ready_physical_residency(
+                        invalid,
+                        policy,
+                        process,
+                        verify,
+                        native_ready=True,
+                        resolved_load_mode="none",
+                    )
+            factory.assert_not_called()
+            control = physical.create_ready_physical_residency(
+                plan,
+                policy,
+                process,
+                verify,
+                native_ready=True,
+                resolved_load_mode="none",
+            )
+            self.assertIs(control, factory.return_value)
+            factory.assert_called_once_with(process, policy, verify)
+
+    def test_ready_copied_control_uses_saved_headroom_and_checks_owner_at_mutation(
+        self,
+    ):
+        verify = Mock()
+        api = Mock()
+        policy = {**settings.defaults(), "physical_residency_headroom_bytes": 3 * 2**30}
+        control = physical.ReadyCopiedWorkingSetControl(
+            SimpleNamespace(pid=123),
+            policy,
+            verify,
+            api_factory=lambda pid: api if pid == 123 else self.fail("Wrong process"),
+        )
+        try:
+            memory = {"wset": 8 * 2**30}
+            healthy = sample(available_ram=4 * 2**30)
+            with self.assertRaisesRegex(ValueError, "startup cap"):
+                control.prepare_start(healthy, memory, 100.0)
+            state = control.observe(healthy, memory, 100.0)
+            self.assertEqual(state["state"], "os_default")
+            self.assertFalse(state["startup_bound_active"])
+            api.bound.assert_not_called()
+            low_ram = sample(available_ram=2 * 2**30)
+            verify.side_effect = [None, RuntimeError("Job identity changed")]
+            with self.assertRaisesRegex(RuntimeError, "Job identity"):
+                control.observe(low_ram, memory, 101.0)
+            api.bound.assert_not_called()
+            verify.side_effect = None
+            state = control.observe(low_ram, memory, 102.0)
+            api.bound.assert_called_once_with(7 * 2**30)
+            self.assertEqual(state["effective_maximum_working_set_bytes"], 7 * 2**30)
+            self.assertEqual(state["verified_adjustments"], 1)
+        finally:
+            control.close()
+        api.close.assert_called_once()
 
     def test_identity_is_rechecked_before_every_mutation_and_failed_readback_is_not_success(self):
         verify=Mock();api=Mock();control=physical.OwnedWorkingSetControl(

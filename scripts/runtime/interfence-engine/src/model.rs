@@ -30,6 +30,46 @@ impl Model {
         Self {id:id.into(),name:name.into(),title,engine,quant,context,cache,mtp,vision,cfg}
     }
 }
+fn official_shell(id: &str, context: u64) -> Model {
+    Model {
+        id: format!("official:{id}"),
+        name: id.to_string(),
+        title: id.to_string(),
+        engine: "Strata engine".into(),
+        quant: "—".into(),
+        context: if context > 0 { context.to_string() } else { "—".into() },
+        cache: "—".into(),
+        mtp: "auto".into(),
+        vision: "—".into(),
+        cfg: Value::Null,
+    }
+}
+/// A model served by the official Strata engine on 8083. It has no controller
+/// profile, so it carries only what the engine reports about itself.
+pub(super) fn official_model(id: &str, context: u64) -> Model {
+    let mut model = official_shell(id, context);
+    model.cfg = json!({"engine": "strata-official", "official": true, "model": id, "live": true});
+    model
+}
+/// An installed official-engine configuration discovered while 8083 is stopped
+/// (or not serving this model). `startable` records whether the existing
+/// launcher actually references this configuration.
+pub(super) fn installed_official_model(entry: &Value) -> Model {
+    let id = entry["model"].as_str().unwrap_or_default();
+    let context = entry["context"].as_u64().unwrap_or(0);
+    let mut model = official_shell(id, context);
+    model.cfg = json!({
+        "engine": "strata-official",
+        "official": true,
+        "model": id,
+        "installed": true,
+        "startable": entry["startable"].clone(),
+        "launcher": entry["launcher"].clone(),
+        "config": entry["config"].clone(),
+        "unavailable": entry["unavailable"].clone(),
+    });
+    model
+}
 pub(super) fn engine_log(status: &Value, models: &[Model]) -> Option<PathBuf> {
     let id=status["model"].as_str()?;
     let model=models.iter().find(|m|m.id==id)?;

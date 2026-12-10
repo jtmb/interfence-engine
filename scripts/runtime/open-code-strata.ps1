@@ -5,7 +5,7 @@ $strataProject=(Resolve-Path -LiteralPath $Project).Path
 if(-not (Get-Item -LiteralPath $strataProject).PSIsContainer) {throw 'Choose a project folder.'}
 & (Join-Path $PSScriptRoot 'strata-latest.ps1') -Action Start
 $strataRoot='D:\Codex\strata'
-$strataCfg=Get-Content -LiteralPath (Join-Path $strataRoot 'strata-coder-uncensored-latest.json') -Raw|ConvertFrom-Json
+$strataCfg=Get-Content -LiteralPath (Join-Path $strataRoot 'profiles\cybertiel35b-q4xl-mtp-cpuvision-u256-mtp3-t10-cache-adaptive-cold-mtp-v3.json') -Raw|ConvertFrom-Json
 Add-Type -AssemblyName System.Security
 $strataKeyFile=Join-Path $env:LOCALAPPDATA 'Strata\uncensored-api-key.dpapi'
 $strataPlain=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($strataKeyFile),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
@@ -14,14 +14,14 @@ $strataProvider=@{
     providers=@{'strata-native'=@{
         name='Strata 0.1.52';package='@opencode/ai/providers/openai-compatible';
         settings=@{baseURL=('http://{0}:{1}/v1' -f $strataCfg.host,$strataCfg.port);apiKey=$strataKey;transport='http'};
-        models=@{'qwen-iq1m'=@{
-            modelID=$strataCfg.model_name;name='Qwen3.8 Coder Huihui';
+        models=@{'cybertiel-35b'=@{
+            modelID='cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp';name='CyberTiel 35B A3B';
             capabilities=@{tools=$true;input=@('text');output=@('text')};
             limit=@{context=131072;output=4096};compatibility=@{reasoningField='reasoning_content'};
             variants=@(@{id='fast';body=@{chat_template_kwargs=@{enable_thinking=$false}}},@{id='thinking-low';body=@{reasoning_effort='low';chat_template_kwargs=@{enable_thinking=$true}}})
         }}
     }};
-    model=@{providerID='strata-native';model='qwen-iq1m';variant='fast'}
+    model=@{providerID='strata-native';model='cybertiel-35b';variant='fast'}
 }
 $strataProcessEnv=@{
     TEMP=(Join-Path $strataRoot 'state\tmp');TMP=(Join-Path $strataRoot 'state\tmp');TMPDIR=(Join-Path $strataRoot 'state\tmp');

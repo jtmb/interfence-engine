@@ -1,0 +1,20 @@
+{
+  "notes": {
+    "qwen4-resident-ple-and-engine": {
+      "archive": "docs/memory/archive/qwen4-resident-ple-and-engine.md",
+      "at": "2026-12-06T09:56:04+00:00",
+      "note_sha256": "a33a3f9e88934ca3ffa4066820e903483ef3a2b88943ff5e35e0ed8ddf97d2dd",
+      "origin": "unknown",
+      "reason": "the note now records the MTP-sidecar finding; id and index label must match the corrected title",
+      "redirect": "qwen4-resident-ple-engine-no-mtp",
+      "review": {
+        "basis": "unknown",
+        "recorded": "2026-12-06T09:56:04+00:00",
+        "reference": null
+      },
+      "scope": "repo",
+      "state": "renamed"
+    }
+  },
+  "version": 1
+}

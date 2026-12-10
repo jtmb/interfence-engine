@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interfence Engine · Facelift design mock</title>
+<meta name="description" content="Static, inert design mock for the Interfence Engine desktop UI facelift. No network or service calls.">
+<style>
+/* ============================================================
+   Review chrome (not part of the app design)
+   ============================================================ */
+:root{
+  --chrome-bg:#0b0b0d;
+  --chrome-line:#222226;
+  --chrome-text:#b8b7b1;
+  --chrome-dim:#7f7e78;
+  --chrome-hi:#ecebe6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#0a0a0b;color:var(--chrome-text);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit}
+::selection{background:#33415c;color:#fff}
+.reviewbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 16px;background:var(--chrome-bg);border-bottom:1px solid var(--chrome-line)}
+.reviewbar__brand{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--chrome-hi);white-space:nowrap}
+.reviewbar__brand .sub{font-weight:400;color:var(--chrome-dim)}
+.demo-tag{font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#c9b98e;border:1px solid #3d3a2c;border-radius:3px;padding:2px 5px;white-space:nowrap}
+.rtabs{display:flex;gap:1px;height:30px;border-bottom:1px solid var(--chrome-line);min-width:0;overflow-x:auto}
+.rtab{background:none;border:0;border-bottom:1px solid transparent;color:var(--chrome-dim);font-size:12px;padding:0 10px;height:100%;white-space:nowrap}
+.rtab:hover{color:var(--chrome-text)}
+.rtab.is-on{color:var(--chrome-hi);border-bottom-color:#a9c2f7}
+.rtab:focus-visible,.rbtn:focus-visible,.seg button:focus-visible{outline:2px solid #a9c2f7;outline-offset:2px}
+.rcontrols{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.rgroup{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--chrome-dim)}
+.seg{display:inline-flex;border:1px solid #2b2b30;border-radius:5px;overflow:hidden;background:#101012}
+.seg button{height:24px;padding:0 9px;border:0;background:transparent;color:var(--chrome-dim);font-size:11px;white-space:nowrap}
+.seg button:hover{color:var(--chrome-text)}
+.seg button.is-on{background:#232328;color:var(--chrome-hi)}
+.zoomlabel{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;color:var(--chrome-dim);min-width:38px}
+.rcheck{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--chrome-dim)}
+.rcheck input{accent-color:#a9c2f7}
+.intentbar{display:flex;gap:8px;align-items:baseline;padding:7px 16px;border-bottom:1px solid #1b1b1e;background:#0d0d0f;font-size:11px;color:var(--chrome-dim)}
+.intentbar strong{color:#b9b8b2;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:9.5px}
+.intentbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend{display:flex;align-items:center;gap:7px;margin-left:auto;flex:none;font-size:10px;color:#7f7e78;white-space:nowrap}
+.legend i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.legend .p{background:#d6bb8d}
+.legend .d{background:#a9c2f7}
+.legend .e{background:#a8c6a2}
+.stage{padding:16px;background:#0e0e10;overflow:auto}
+.app-scaler{position:relative}
+.notes{max-width:1340px;margin:6px auto 64px;padding:0 20px;color:#b3b2ac}
+.notes__head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #232326;padding-bottom:10px;margin-bottom:16px}
+.notes h2{margin:0;font-size:15px;font-weight:600;color:#ecebe6;letter-spacing:-.01em}
+.notes__hint{font-size:11px;color:#7f7e78}
+.notes__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.note{border:1px solid #232326;border-radius:8px;background:#101012;padding:14px 16px}
+.note h3{margin:0 0 2px;font-size:12.5px;font-weight:600;color:#e6e5df}
+.note .tagline{font-size:10.5px;color:#7f7e78;margin-bottom:8px}
+.note h4{margin:12px 0 4px;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8b8a83}
+.note ul{margin:0;padding-left:16px}
+.note li{font-size:11.5px;line-height:1.55;margin:3px 0}
+.note li strong{color:#e0dfd9;font-weight:600}
+.note code{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;color:#c8c7bf;background:#18181a;border:1px solid #26262a;border-radius:3px;padding:0 3px}
+
+/* ============================================================
+   App frame + design tokens
+   ============================================================ */
+.app{
+  --canvas:#141413; --surface:#1b1b19; --surface-2:#20201e; --surface-3:#262624;
+  --line:#2a2a27; --line-strong:#383834;
+  --text:#ecebe6; --muted:#9d9c94; --faint:#6e6d66;
+  --blue:#a9c2f7; --blue-ink:#141821; --green:#a8c6a2; --amber:#d6bb8d; --rose:#d8a6ab;
+  --focus:#a9c2f7;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  width:1024px;height:700px;flex:none;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--canvas);color:var(--text);font:13px/1.45 var(--sans);
+  border:1px solid var(--line-strong);border-radius:10px;
+  box-shadow:0 30px 90px rgba(0,0,0,.55);
+  container-name:app;container-type:inline-size;
+  transform-origin:top left;
+}
+.app *::-webkit-scrollbar{width:9px;height:9px}
+.app *::-webkit-scrollbar-thumb{background:#3a3a35;border-radius:5px;border:2px solid transparent;background-clip:content-box}
+.app *::-webkit-scrollbar-thumb:hover{background:#4a4a44;border:2px solid transparent;background-clip:content-box}
+.app *::-webkit-scrollbar-track{background:transparent}
+.app *{scrollbar-width:thin;scrollbar-color:#3a3a35 transparent}
+.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.icon--sm{width:14px;height:14px}
+.icon--lg{width:18px;height:18px}
+.spacer{flex:1}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* App bar: the single header */
+.appbar{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:#181817;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand__mark{width:24px;height:24px;border-radius:6px;border:1px solid #3c3c37;background:#1f1f1c;display:grid;place-items:center;color:var(--blue);flex:none}
+.brand__name{font-size:13px;font-weight:600;letter-spacing:-.005em;white-space:nowrap}
+.brand__meta{font-size:10px;color:var(--faint);white-space:nowrap;padding-left:2px}
+.appbar__right{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0}
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.conn b{font-weight:500;color:var(--text)}
+.url{font:11px var(--mono);color:var(--muted);white-space:nowrap}
+.appbar .url{margin:0 2px 0 4px}
+
+/* Body: rail + workspace */
+.body{flex:1;min-height:0;display:flex}
+.rail{width:208px;flex:none;display:flex;flex-direction:column;gap:2px;padding:12px 10px;background:#161615;border-right:1px solid var(--line);min-height:0;overflow:hidden}
+.rail__label{font-size:9.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:0 10px 6px}
+.navitem{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:12.5px;text-align:left;position:relative;white-space:nowrap}
+.navitem:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.navitem.is-on{background:#232320;color:var(--text)}
+.navitem.is-on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--blue)}
+.navitem.is-on .icon{color:var(--blue)}
+.navitem .icon{color:var(--faint)}
+.navitem:hover .icon{color:var(--muted)}
+.navitem:focus-visible,.engine__action:focus-visible,.iconbtn:focus-visible,.btn:focus-visible,.modelrow:focus-visible,.srctab:focus-visible,.switch:focus-visible,.logdock__chev:focus-visible,.inspector__handle:focus-visible,.tabbtn:focus-visible,.linkbtn:focus-visible,.togglebtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.rail__engines{margin-top:auto;padding:10px 2px 0;display:flex;flex-direction:column;gap:8px;min-height:0}
+.rail__engines .rail__label{padding-left:8px}
+.engine{border:1px solid var(--line);border-radius:7px;background:#1a1a18;padding:9px 10px}
+.engine__top{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text);min-width:0}
+.engine__name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.engine__state{margin-left:auto;font-size:10px;color:var(--muted);white-space:nowrap}
+.engine__meta{font-size:10px;color:var(--faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.engine__meta.mono{font-family:var(--mono)}
+.engine__action{margin-top:7px;height:26px;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line-strong);border-radius:5px;background:#222220;color:var(--text);font-size:11px}
+.engine__action:hover{background:#2a2a27}
+.rail__foot{margin-top:10px;padding:8px 8px 2px;border-top:1px solid var(--line);font-size:10px;line-height:1.6;color:var(--faint)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
+.dot--ok{background:var(--green)}
+.dot--info{background:var(--blue)}
+.dot--warn{background:var(--amber)}
+.dot--err{background:var(--rose)}
+
+.workspace{flex:1;min-width:0;min-height:0;display:flex;background:var(--canvas)}
+.page{flex:1;min-width:0;min-height:0;display:none;flex-direction:column;padding:18px 20px 0;overflow:hidden}
+.page.is-active{display:flex}
+
+/* Page header + status */
+.pagehead{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:0 0 11px;flex-wrap:wrap}
+.pagehead__titles{min-width:0}
+.pagehead h1{margin:0;font-size:24px;line-height:1.15;font-weight:600;letter-spacing:-.02em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagehead .sub{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--muted);max-width:70ch}
+.pagehead__actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.statusline{flex:none;height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:6px;background:#191918;min-width:0}
+.statusline .state{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.statusline .state em{font-style:normal;color:var(--muted)}
+.statusline .spacer{flex:1}
+.statusline .url{max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.is-offline .online-only{display:none !important}
+.offline-only{display:none !important}
+.is-offline .offline-only{display:inline-flex !important}
+.is-offline .metrics{opacity:.55}
+.is-offline .conn .dot{background:var(--faint)}
+.is-offline .statusline .dot{background:var(--faint)}
+
+/* Buttons, inputs, tags */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line-strong);border-radius:6px;background:transparent;color:var(--text);font-size:12.5px;font-weight:500;white-space:nowrap;min-width:0}
+.btn:hover{background:rgba(255,255,255,.045)}
+.btn:active{background:rgba(255,255,255,.07)}
+.btn--primary{background:var(--blue);border-color:#c3d2f8;color:var(--blue-ink)}
+.btn--primary:hover{background:#c0d2fa}
+.btn--ghost{border-color:transparent;color:var(--muted)}
+.btn--ghost:hover{color:var(--text);background:rgba(255,255,255,.045)}
+.btn--danger{color:var(--rose)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.btn--sm{height:28px;font-size:11.5px;padding:0 9px}
+.btn--block{width:100%}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted)}
+.iconbtn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 5px;border:1px solid var(--line-strong);border-radius:3px;font-size:9.5px;font-weight:600;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.tag--info{color:var(--blue);border-color:#46536b}
+.tag--ok{color:var(--green);border-color:#43503f}
+.tag--warn{color:var(--amber);border-color:#554b38}
+.tag--err{color:var(--rose);border-color:#593f43}
+.tag--prop{color:var(--amber);border-style:dashed;border-color:#5b4d36}
+.tag--demo{color:var(--muted);border-color:#3d3d38;font-weight:500}
+.section h3 .tag,.setting__name .tag,.panelhead h2 .tag,.benchpanel__head h2 .tag,.asidecard h3 .tag{vertical-align:1px;margin-left:5px}
+.state{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap}
+.state--info{color:var(--blue)}
+.state--ok{color:var(--green)}
+.state--warn{color:var(--amber)}
+.state--err{color:var(--rose)}
+.kbd{font:10px var(--mono);color:var(--faint);border:1px solid var(--line-strong);border-radius:3px;padding:1px 4px;background:#191918}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field > label,.field__label{font-size:11.5px;font-weight:500;color:var(--text)}
+.field .hint{font-size:10.5px;line-height:1.45;color:var(--faint)}
+.input{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;border:1px solid var(--line-strong);border-radius:6px;background:#171716;min-width:0}
+.input:focus-within{outline:1px solid var(--focus);outline-offset:-1px}
+.input input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:12px var(--sans);outline:none}
+.input input::placeholder{color:var(--faint)}
+.input .unit{font:10.5px var(--mono);color:var(--muted);white-space:nowrap}
+.select{height:30px;border:1px solid var(--line-strong);border-radius:6px;background:#171716;color:var(--text);font:12px var(--sans);padding:0 8px;min-width:0}
+.select:focus-visible{outline:1px solid var(--focus);outline-offset:-1px}
+.switch{position:relative;width:34px;height:20px;flex:none;padding:0;border:1px solid var(--line-strong);border-radius:10px;background:#333330}
+.switch::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#c7c6bf;transition:transform .15s ease,background .15s ease}
+.switch[aria-checked="true"]{background:#3b4761;border-color:#5a6a8c}
+.switch[aria-checked="true"]::after{transform:translateX(14px);background:var(--blue)}
+.switch[disabled]{opacity:.45}
+
+/* Metrics */
+.metrics{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:12px}
+.metric{padding:9px 14px 11px;min-width:0}
+.metric + .metric{border-left:1px solid var(--line)}
+.metric__label{font-size:10.5px;color:var(--muted);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric__value{display:flex;align-items:baseline;gap:5px;font:400 30px/1 var(--mono);letter-spacing:-.02em;color:var(--text);min-width:0}
+.metric__value .num{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric__unit{font:9.5px var(--sans);color:var(--muted);white-space:nowrap}
+.metric__hint{margin-top:6px;font-size:10px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Panels, library, inspector */
+.split{flex:1;min-height:0;display:flex;gap:12px;position:relative}
+.panel{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.library{flex:1}
+.panelhead{flex:none;height:42px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line);min-width:0}
+.panelhead h2{margin:0;font-size:12.5px;font-weight:600;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.count{font:11px var(--mono);color:var(--muted)}
+.search{margin-left:auto;display:flex;align-items:center;gap:6px;width:216px;max-width:52%;height:28px;padding:0 8px;border:1px solid var(--line-strong);border-radius:6px;background:#171716;min-width:0}
+.search .icon{color:var(--faint)}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:12px var(--sans);outline:none}
+.search input::placeholder{color:var(--faint)}
+.search:focus-within{outline:1px solid var(--focus);outline-offset:-1px}
+.tablehead{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 104px 84px 80px;gap:8px;align-items:center;height:28px;padding:0 12px;font-size:10px;color:var(--faint);border-bottom:1px solid var(--line);white-space:nowrap}
+.tablehead .r{text-align:right}
+.modellist{flex:1;min-height:0;overflow:auto;padding:4px 6px 8px}
+.enginegroup{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;gap:8px;height:30px;padding:7px 8px 0;background:var(--surface);border-bottom:1px solid var(--line);min-width:0}
+.enginegroup__name{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.enginegroup__meta{font:9.5px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enginegroup__count{margin-left:auto;font:9.5px var(--mono);color:var(--faint)}
+.modelrow{display:grid;grid-template-columns:minmax(0,1fr) 104px 84px 80px;gap:8px;align-items:center;width:100%;min-height:52px;padding:5px 8px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;position:relative}
+.modelrow:hover{background:rgba(255,255,255,.035)}
+.modelrow[aria-selected="true"]{background:#22242a}
+.modelrow[aria-selected="true"]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;border-radius:2px;background:var(--blue)}
+.modelcell{display:flex;align-items:center;gap:10px;min-width:0}
+.modelglyph{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:6px;background:#202024;color:var(--muted)}
+.modelrow[aria-selected="true"] .modelglyph{color:var(--blue);border-color:#46536b}
+.modeltext{min-width:0}
+.modelname{font-size:12.5px;font-weight:500;line-height:1.3;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modelsub{margin-top:2px;font:10px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modelmeta{font:10.5px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modelstate{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.modelstate.is-loaded{color:var(--blue)}
+.modelstate.is-selected{color:var(--blue)}
+.list-empty{padding:28px 16px;color:var(--muted);font-size:12px;line-height:1.6}
+.list-empty strong{display:block;color:var(--text);font-weight:500;margin-bottom:3px}
+.inspector{width:330px;flex:none}
+.inspector__handle{display:none;width:100%;height:34px;align-items:center;gap:8px;padding:0 12px;border:0;border-bottom:1px solid var(--line);border-radius:9px 9px 0 0;background:var(--surface-2);color:var(--text);font-size:11.5px;text-align:left}
+.inspector__handle .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inspector__handle .state{font-size:10px}
+.inspector__body{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px;overflow:hidden}
+.inspector__top{flex:none;display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.inspector__top .label{font-size:10px;color:var(--muted);flex:1}
+.profile{flex:none;display:flex;gap:10px;align-items:center;margin-bottom:9px}
+.profile__glyph{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:6px;background:#292a31;color:var(--blue)}
+.profile__text{min-width:0}
+.profile__name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile__engine{font:10px var(--mono);color:var(--muted);margin-top:2px}
+.chips{flex:none;display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.facts{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);margin:0}
+.facts div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);min-width:0}
+.facts dt{font-size:11px;color:var(--muted);white-space:nowrap}
+.facts dd{margin:0;font:10.5px var(--mono);color:var(--text);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inspector__foot{flex:none;padding-top:10px}
+
+/* Logs: dock + full page */
+.logdock{flex:none;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#171716;overflow:hidden}
+.logdock__bar{height:38px;display:flex;align-items:center;gap:8px;padding:0 8px 0 11px;min-width:0}
+.logdock__title{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.logdock__title .icon{color:var(--faint)}
+.logdock__summary{font:10px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.logdock__bar .spacer{flex:1}
+.logdock__chev{display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:5px;background:transparent;color:var(--muted)}
+.logdock__chev:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.logdock__chev .icon{transition:transform .15s ease}
+.logdock[data-state="open"] .logdock__chev .icon{transform:rotate(180deg)}
+@container app (min-width:1500px){.logdock[data-state="auto"] .logdock__chev .icon{transform:rotate(180deg)}}
+.logdock__body{display:none;border-top:1px solid var(--line)}
+.logdock[data-state="open"] .logdock__body{display:block}
+@container app (min-width:1500px){.logdock[data-state="auto"] .logdock__body{display:block}}
+.logdock__tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line);background:#191918}
+.logdock__log{height:150px;overflow:auto;padding:6px 0;font:11px/1.65 var(--mono)}
+.logpage{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:4px;border:1px solid var(--line);border-radius:8px;background:#141413;overflow:hidden}
+.logpage__head{flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;min-height:44px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.srctabs{display:flex;align-self:stretch;gap:1px}
+.srctab{position:relative;border:0;border-bottom:1px solid transparent;background:none;color:var(--muted);font-size:12px;padding:0 10px;white-space:nowrap}
+.srctab:hover{color:var(--text)}
+.srctab.is-on{color:var(--text);border-bottom-color:var(--blue)}
+.srctab .n{font:9.5px var(--mono);color:var(--faint);margin-left:4px}
+.logpage__head .spacer{flex:1}
+.logfilter{width:190px;max-width:40%}
+.logmeta{flex:none;height:26px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line);font-size:10px;color:var(--faint);white-space:nowrap;overflow:hidden}
+.logmeta .spacer{flex:1}
+.logmeta .linkbtn{font-size:10px}
+.logbody{flex:1;min-height:0;overflow:auto;padding:7px 0;font:11.5px/1.7 var(--mono)}
+.logline{display:flex;gap:8px;padding:0 12px 0 0;min-width:0}
+.logline__mark{width:2px;flex:none;border-radius:1px;background:transparent}
+.logline code{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#b8b7ae}
+.logline.is-warn .logline__mark{background:var(--amber)}
+.logline.is-warn code{color:var(--amber)}
+.logline.is-err .logline__mark{background:var(--rose)}
+.logline.is-err code{color:var(--rose)}
+.logline.is-tps .logline__mark{background:var(--blue)}
+.logline.is-tps code{color:var(--blue)}
+.logline.is-dim code{color:var(--faint)}
+.logempty{padding:18px 14px;font:11.5px/1.6 var(--mono);color:var(--muted);max-width:70ch}
+.logempty strong{color:var(--text);font-weight:500}
+.togglebtn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border:1px solid var(--line-strong);border-radius:5px;background:transparent;color:var(--muted);font-size:10.5px}
+.togglebtn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.togglebtn[aria-pressed="true"]{background:#2a3040;border-color:#46536b;color:var(--blue)}
+.linkbtn{border:0;background:none;color:var(--blue);font-size:10.5px;padding:0}
+.linkbtn:hover{text-decoration:underline}
+.pagefoot{flex:none;height:32px;display:flex;align-items:center;gap:12px;font-size:10px;color:var(--faint);min-width:0}
+.pagefoot .notice{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pagefoot .notice.err{color:var(--rose)}
+.pagefoot .spacer{flex:1}
+.pagefoot .protect{white-space:nowrap;padding-right:2px}
+
+/* Settings pages */
+.settings-wrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.settings{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;padding-right:3px}
+.section{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:15px 16px;min-width:0}
+.section__head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.section h3{margin:0;font-size:13px;font-weight:600;letter-spacing:-.005em}
+.section .section__sub{margin:3px 0 0;font-size:11px;line-height:1.5;color:var(--muted);max-width:66ch}
+.setting{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:11px 0;border-top:1px solid var(--line);min-width:0}
+.setting:first-of-type{border-top:0}
+.setting__text{min-width:0}
+.setting__name{font-size:12px;font-weight:500;color:var(--text)}
+.setting__hint{font-size:10.5px;line-height:1.5;color:var(--faint);margin-top:2px;max-width:60ch}
+.setting__control{flex:none;display:flex;align-items:center;gap:8px}
+.setting__control .input{width:170px}
+.setting__control .select{max-width:230px}
+.enginerow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:6px;background:#191918;margin-top:8px;min-width:0}
+.enginerow__glyph{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:6px;background:#22221f;color:var(--muted)}
+.enginerow__text{min-width:0;flex:1}
+.enginerow__name{font-size:12px;font-weight:500}
+.enginerow__meta{font:10px var(--mono);color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enginerow__side{display:flex;align-items:center;gap:8px;flex:none}
+.settings-actions{flex:none;display:flex;align-items:center;gap:8px;padding:8px 0 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.settings-actions .msg{font-size:10.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.settings-actions .msg.warn{color:var(--amber)}
+.settings-actions .spacer{flex:1}
+.asidecard{border:1px solid var(--line);border-radius:8px;background:#191918;padding:13px 14px;min-width:0}
+.asidecard h3{margin:0 0 8px;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.asidecard .kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:10.5px;min-width:0}
+.asidecard .kv:first-of-type{border-top:0}
+.asidecard .kv span{color:var(--muted);white-space:nowrap}
+.asidecard .kv b{font-weight:500;color:var(--text);font-family:var(--mono);font-size:10px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asidecard p{margin:6px 0 0;font-size:10.5px;line-height:1.55;color:var(--faint)}
+.asidecard .tag{margin-top:8px}
+
+/* Benchmark */
+.benchgrid{flex:1;min-height:0;display:grid;grid-template-columns:370px minmax(0,1fr);gap:12px}
+.benchpanel{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.benchpanel__head{flex:none;height:42px;display:flex;align-items:center;gap:8px;padding:0 13px;border-bottom:1px solid var(--line)}
+.benchpanel__head h2{margin:0;font-size:12.5px;font-weight:600}
+.benchpanel__head .spacer{flex:1}
+.benchpanel__body{padding:13px;display:flex;flex-direction:column;gap:13px;min-height:0;overflow:auto}
+.benchpanel__foot{flex:none;padding:10px 13px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.compat{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.compat__head{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;background:#191918;border-bottom:1px solid var(--line);font-size:10.5px;color:var(--muted)}
+.compat__head .count{margin-left:auto}
+.compat__list{max-height:154px;overflow:auto;padding:4px}
+.checkrow{display:flex;align-items:center;gap:8px;padding:6px;border-radius:5px;font-size:11.5px;min-width:0}
+.checkrow:hover{background:rgba(255,255,255,.03)}
+.checkrow input{accent-color:var(--blue);flex:none}
+.checkrow .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.checkrow .meta{margin-left:auto;font:9.5px var(--mono);color:var(--faint);white-space:nowrap}
+.results{flex:1;min-height:0;overflow:auto}
+.resultrow{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(120px,2fr) 74px 92px;gap:12px;align-items:center;padding:10px 13px;border-bottom:1px solid var(--line);min-width:0}
+.resultrow__model{min-width:0}
+.resultrow__name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resultrow__sub{font:9.5px var(--mono);color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barwrap{display:flex;align-items:center;gap:8px;min-width:0}
+.bar{flex:1;height:6px;border-radius:3px;background:#2b2b27;overflow:hidden;min-width:30px}
+.bar span{display:block;height:100%;border-radius:3px;background:var(--blue)}
+.bar--fail span{background:var(--rose)}
+.barval{font:10.5px var(--mono);color:var(--text);white-space:nowrap}
+.resultrow__ok{font-size:10px;color:var(--muted);white-space:nowrap}
+.resultrow__status{display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.resultrow.is-failed{background:rgba(216,166,171,.035)}
+.axis{display:flex;align-items:center;gap:8px;padding:7px 13px;font:9px var(--mono);color:var(--faint);border-bottom:1px solid var(--line)}
+.axis .ticks{display:flex;justify-content:space-between;flex:1}
+.summary{display:flex;gap:14px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid var(--line);font-size:10.5px;color:var(--muted)}
+.summary b{color:var(--text);font-weight:500;font-family:var(--mono);font-size:10.5px}
+
+/* Dialog + state gallery */
+.demogrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;padding-bottom:14px}
+.demostage{border:1px solid var(--line);border-radius:9px;background:
+  radial-gradient(120% 90% at 50% 0%,rgba(80,96,130,.16),transparent 60%),#101010;
+  min-height:300px;display:flex;align-items:center;justify-content:center;padding:22px;position:relative;overflow:hidden}
+.demostage > .stagecaption{position:absolute;left:10px;top:8px;font:9px var(--mono);color:var(--faint);letter-spacing:.04em;text-transform:uppercase}
+.dialog{width:min(480px,100%);border:1px solid var(--line-strong);border-radius:10px;background:#20201e;box-shadow:0 28px 80px rgba(0,0,0,.6);overflow:hidden}
+.dialog__head{display:flex;align-items:center;gap:8px;padding:12px 15px;border-bottom:1px solid var(--line)}
+.dialog__head h3{margin:0;font-size:13px;font-weight:600;flex:1}
+.dialog__body{padding:14px 15px}
+.dialog__body .target{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.dialog__body .targetid{font:10px var(--mono);color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.dialog__body p{margin:10px 0 0;font-size:11.5px;line-height:1.55;color:var(--text)}
+.dialog__body p.fine{font-size:10.5px;color:var(--muted)}
+.dialog__foot{display:flex;justify-content:flex-end;gap:6px;padding:10px 15px;border-top:1px solid var(--line);background:#1c1c1a}
+.dialog--wide{width:min(640px,100%)}
+.codeblock{border:1px solid var(--line);border-radius:6px;background:#151514;padding:9px 40px 9px 10px;font:10.5px/1.6 var(--mono);color:#c4c3ba;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;position:relative}
+.codeblock .copy{position:absolute;right:5px;top:5px}
+.loadstage{width:min(420px,100%);border:1px solid var(--line-strong);border-radius:9px;background:#1d1d1b;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.loadstage h3{margin:0;font-size:13px;font-weight:600}
+.loadstage .phase{margin-top:3px;font-size:11px;color:var(--muted)}
+.loadbar{height:3px;border-radius:2px;background:#2e2e2a;margin:13px 0 9px;overflow:hidden;position:relative}
+.loadbar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:34%;border-radius:2px;background:var(--blue);animation:slide 1.6s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+.loadstage .meta{font:10px var(--mono);color:var(--faint);display:flex;justify-content:space-between;gap:8px}
+.statecard{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px;min-height:120px;display:flex;flex-direction:column;gap:8px}
+.statecard h4{margin:0;font-size:10.5px;font-weight:600;color:var(--muted)}
+.statecard .demo-note{font-size:10px;color:var(--faint);line-height:1.5;margin-top:auto}
+.errorbanner{display:flex;gap:8px;align-items:flex-start;border:1px solid #593f43;background:rgba(216,166,171,.06);border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.5;color:#e2b7bc}
+.errorbanner .icon{color:var(--rose);margin-top:1px}
+
+/* Responsive app states (container queries on the app frame) */
+@container app (max-width:1239px){
+  .rail{width:54px;padding:10px 8px;align-items:center}
+  .rail__label,.navitem span,.rail__engines .rail__label,.rail__foot,.engine__meta,.engine__name,.engine__state,.engine__action span{display:none}
+  .navitem{width:38px;height:36px;justify-content:center;padding:0}
+  .navitem.is-on::before{left:-8px;top:10px;bottom:10px}
+  .rail__engines{padding-top:8px;gap:6px;width:100%}
+  .engine{width:100%;padding:7px 0;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-color:transparent}
+  .engine__top{justify-content:center}
+  .engine__action{width:26px;height:24px;margin-top:0;padding:0}
+  .engine__action .icon{width:13px;height:13px}
+  .engine .dot{width:7px;height:7px}
+}
+@container app (max-width:1199px){
+  .inspector{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:72%;z-index:6;border-radius:9px 9px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);transform:translateY(calc(100% - 34px));transition:transform .18s ease}
+  .inspector.is-open{transform:none}
+  .inspector__handle{display:flex}
+  .inspector__body{padding-top:10px}
+}
+@container app (max-width:1499px){
+  .benchgrid{grid-template-columns:1fr;overflow:auto;align-content:start}
+  .benchpanel{overflow:visible}
+  .benchpanel__body{overflow:visible}
+  .results{overflow:visible}
+}
+@container app (min-width:1500px){
+  .settings{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .demogrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .page{padding:22px 26px 0}
+  .pagehead h1{font-size:26px}
+  .metric__value{font-size:34px}
+  .resultrow{grid-template-columns:minmax(180px,1.2fr) minmax(200px,2.6fr) 88px 104px}
+}
+@container app (max-width:760px){
+  .brand__meta{display:none}
+  .appbar .url{display:none}
+  .pagehead__actions{width:100%}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric:nth-child(3){border-left:0;border-top:1px solid var(--line)}
+  .metric:nth-child(4){border-top:1px solid var(--line)}
+  .tablehead,.modelrow{grid-template-columns:minmax(0,1fr) 76px}
+  .tablehead > :nth-child(2),.tablehead > :nth-child(3),.modelrow > :nth-child(2),.modelrow > :nth-child(3){display:none}
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+
+<!-- Inline icon sprite: hand-drawn primitives, no icon library, no remote assets -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M7 4 3 12l4 8M17 4l4 8-4 8"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M13 17h6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/><circle cx="9" cy="7" r="2.6" fill="#1b1b19"/><circle cx="16" cy="17" r="2.6" fill="#1b1b19"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="10" rx="2"/><path d="M9 4v3M15 4v3M9 17v3M15 17v3M3 10h2M3 14h2M19 10h2M19 14h2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 3v18h17"/><path d="M8 15V9M12.5 15V6M17 15v-4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6"/><path d="M18.5 10a7 7 0 0 0-12-3L4 11M5.5 14a7 7 0 0 0 12 3L20 13"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5 20 12 7 19.5Z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5M12 17.2h.01"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+</defs></svg>
+
+<header class="reviewbar">
+  <div class="reviewbar__brand">
+    <svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>
+    Interfence Engine <span class="sub">facelift mock</span>
+    <span class="demo-tag">Static demo · inert</span>
+  </div>
+  <nav class="rtabs" aria-label="Mocked app pages" role="tablist">
+    <button class="rtab is-on" role="tab" aria-selected="true" data-goto="server" title="Model server" data-intent="Model server: one header, engine-grouped library, inspector that becomes a bottom sheet, logs docked instead of squeezing rows.">Server</button>
+    <button class="rtab" role="tab" aria-selected="false" data-goto="library" title="Model library" data-intent="Model library: full-height grouped inventory, sticky engine and column headers, searchable, with clear empty and selected states.">Library</button>
+    <button class="rtab" role="tab" aria-selected="false" data-goto="logs" title="Engine logs" data-intent="Engine logs: source tabs, filter, follow and pause in one toolbar; raw mono lines with severity markers and honest empty states.">Logs</button>
+    <button class="rtab" role="tab" aria-selected="false" data-goto="backends" title="Backends &amp; startup" data-intent="Backends &amp; startup: group by engine, separate update actions from startup opt-in, keep one primary save action.">Backends</button>
+    <button class="rtab" role="tab" aria-selected="false" data-goto="guards" title="Memory guards" data-intent="Memory guards: the last load record is read-only evidence and never labelled live; editable guards are grouped with units and inline validation; save stays primary.">Guards</button>
+    <button class="rtab" role="tab" aria-selected="false" data-goto="bench" title="Benchmarking" data-intent="Benchmarking: run composer beside results, failures preserved, bars scaled to the viewport, exact model set kept on confirm.">Benchmarks</button>
+    <button class="rtab" role="tab" aria-selected="false" data-goto="states" title="Dialogs and states" data-intent="Dialogs &amp; states: load confirmation, read-only profile settings, indeterminate loading, offline / empty / no-match / error.">Dialogs</button>
+  </nav>
+  <div class="rcontrols">
+    <div class="rgroup">
+      <span>Viewport</span>
+      <div class="seg" role="group" aria-label="Mock viewport">
+        <button class="is-on" data-vp="1024" aria-pressed="true">1024×700</button>
+        <button data-vp="2560" aria-pressed="false">2560×1440</button>
+      </div>
+    </div>
+    <label class="rcheck"><input type="checkbox" id="fitToggle" checked> Fit window</label>
+    <span class="zoomlabel" id="zoomLabel">100%</span>
+    <div class="rgroup">
+      <span>Connection</span>
+      <div class="seg" role="group" aria-label="Demo connection state">
+        <button class="is-on" data-conn="online" aria-pressed="true">Online</button>
+        <button data-conn="offline" aria-pressed="false">Offline</button>
+      </div>
+    </div>
+    <div class="rgroup">
+      <span>Logs dock</span>
+      <div class="seg" role="group" aria-label="Demo logs dock state">
+        <button class="is-on" data-logs-mode="auto" aria-pressed="true">Auto</button>
+        <button data-logs-mode="open" aria-pressed="false">Open</button>
+        <button data-logs-mode="closed" aria-pressed="false">Closed</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="intentbar"><strong>Intent</strong><span id="intentText">Model server: one header, engine-grouped library, inspector that becomes a bottom sheet, logs docked instead of squeezing rows.</span><div class="legend"><i class="p"></i>Proposed <i class="d"></i>Demo <i class="e"></i>Existing</div></div>
+
+<main class="stage" id="stage">
+  <div class="app-scaler" id="scaler">
+    <div class="app" id="app" data-logs="auto">
+
+      <!-- Single app header -->
+      <header class="appbar">
+        <div class="brand">
+          <span class="brand__mark"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-logo"/></svg></span>
+          <span class="brand__name">Interfence Engine</span>
+          <span class="brand__meta">Local inference</span>
+        </div>
+        <div class="appbar__right">
+          <span class="conn"><span class="dot dot--info"></span><b class="online-only">Controller online</b><b class="offline-only">Controller offline</b></span>
+          <code class="url">192.168.0.13:8082</code>
+          <button class="iconbtn" type="button" title="Refresh status (F5)" aria-label="Refresh status"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <button class="iconbtn" type="button" title="More actions" aria-label="More actions"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </header>
+
+      <div class="body">
+        <!-- Rail: workspace nav + engine grouping -->
+        <aside class="rail" aria-label="Workspace">
+          <div class="rail__label">Workspace</div>
+          <button class="navitem is-on" type="button" data-goto="server" title="Model server"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg><span>Model server</span></button>
+          <button class="navitem" type="button" data-goto="library" title="Model library"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg><span>Model library</span></button>
+          <button class="navitem" type="button" data-goto="logs" title="Engine logs"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>Engine logs</span></button>
+          <button class="navitem" type="button" data-goto="backends" title="Backends &amp; startup"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>Backends &amp; startup</span></button>
+          <button class="navitem" type="button" data-goto="guards" title="Memory guards"><svg class="icon" aria-hidden="true"><use href="#i-memory"/></svg><span>Memory guards</span></button>
+          <button class="navitem" type="button" data-goto="bench" title="Benchmarking"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Benchmarking</span></button>
+
+          <div class="rail__engines">
+            <div class="rail__label">Engines</div>
+            <div class="engine">
+              <div class="engine__top"><span class="dot dot--info"></span><span class="engine__name">Shared controller</span></div>
+              <div class="engine__meta mono">192.168.0.13:8082</div>
+              <div class="engine__meta">Existing profiles · no overrides</div>
+            </div>
+            <div class="engine">
+              <div class="engine__top"><span class="dot"></span><span class="engine__name">Official engine</span><span class="engine__state">Stopped</span></div>
+              <button class="engine__action" type="button" aria-label="Start official engine"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg><span>Start engine</span></button>
+            </div>
+          </div>
+          <div class="rail__foot">Private, local inference<br>Rust desktop interface</div>
+        </aside>
+
+        <div class="workspace">
+          <!-- ================= MODEL SERVER ================= -->
+          <section class="page is-active" data-page-panel="server" role="tabpanel" aria-label="Model server">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Model server</h1>
+                <p class="sub">Load a profile, monitor throughput and inspect engine output.</p>
+              </div>
+              <div class="pagehead__actions">
+                <button class="btn btn--ghost" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+                <button class="btn" type="button" aria-disabled="true"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-stop"/></svg>Unload</button>
+                <button class="btn btn--primary" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg><span class="online-only">Load model</span><span class="offline-only">Start &amp; load</span></button>
+              </div>
+            </div>
+
+            <div class="statusline">
+              <span class="dot dot--info"></span>
+              <span class="state online-only">Connected · no model loaded</span>
+              <span class="state offline-only">Controller not connected</span>
+              <span class="spacer"></span>
+              <code class="url online-only">192.168.0.13:8082</code>
+              <button class="iconbtn online-only" type="button" title="Copy controller URL" aria-label="Copy controller URL"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
+              <button class="btn btn--sm btn--primary offline-only" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg>Start controller</button>
+            </div>
+
+            <div class="metrics" aria-label="Illustrative measurements">
+              <div class="metric"><div class="metric__label">Decode rate</div><div class="metric__value"><span class="num">—</span><span class="metric__unit">tok/s</span></div><div class="metric__hint">No live rate · last session 41.96</div></div>
+              <div class="metric"><div class="metric__label">Last prefill</div><div class="metric__value"><span class="num">—</span><span class="metric__unit">tok/s</span></div><div class="metric__hint">No live rate · last session 1,180</div></div>
+              <div class="metric"><div class="metric__label">Context capacity</div><div class="metric__value"><span class="num">131,072</span><span class="metric__unit">tokens</span></div><div class="metric__hint">Selected profile · not occupied</div></div>
+              <div class="metric"><div class="metric__label">Active requests</div><div class="metric__value"><span class="num">0</span><span class="metric__unit">active + queued</span></div><div class="metric__hint">Nothing in flight while unloaded</div></div>
+            </div>
+
+            <div class="split">
+              <section class="panel library" aria-labelledby="server-library-title">
+                <div class="panelhead">
+                  <h2 id="server-library-title">Available models <span class="count">9</span><span class="tag tag--demo">Demo inventory</span></h2>
+                  <div class="search"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="Search models…" aria-label="Search models"><kbd class="kbd">Ctrl F</kbd></div>
+                </div>
+                <div class="tablehead"><span>Model</span><span>Quantization</span><span>Context</span><span class="r">State</span></div>
+                <div class="modellist" role="listbox" aria-label="Available models">
+
+                  <div class="enginegroup"><span class="enginegroup__name">llama.cpp</span><span class="enginegroup__meta">Windows Vulkan x64</span><span class="enginegroup__count">5 profiles</span></div>
+
+                  <button class="modelrow" role="option" aria-selected="true" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">CyberTiel 30B-A3B</span><span class="modelsub">cybertiel-30b-a3b · llama.cpp</span></span></span>
+                    <span class="modelmeta">UD-Q4_K_XL</span><span class="modelmeta">131,072</span><span class="modelstate is-selected"><span class="dot dot--info"></span>Selected</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Ornith 9B Instruct</span><span class="modelsub">ornith-9b-instruct · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q4_K_M</span><span class="modelmeta">32,768</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Qwen4 32B · tuned</span><span class="modelsub">qwen4-32b-tuned · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q4_K_M</span><span class="modelmeta">131,072</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Ornith 35B MoE</span><span class="modelsub">ornith-35b-moe · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q4_K_M</span><span class="modelmeta">65,536</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Qwen4 7B · draft</span><span class="modelsub">qwen4-7b-draft · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q8_0</span><span class="modelmeta">16,384</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+
+                  <div class="enginegroup"><span class="enginegroup__name">Strata</span><span class="enginegroup__meta">Windows HIP RDNA3 · official</span><span class="enginegroup__count">2 profiles</span></div>
+
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Strata Fast 8B</span><span class="modelsub">strata-fast-8b · strata-official</span></span></span>
+                    <span class="modelmeta">q4_lite</span><span class="modelmeta">8,192</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Strata Fast 8B · long</span><span class="modelsub">strata-fast-8b-long · strata-official</span></span></span>
+                    <span class="modelmeta">q4_lite</span><span class="modelmeta">32,768</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+
+                  <div class="enginegroup"><span class="enginegroup__name">Other</span><span class="enginegroup__meta">Registered by the controller</span><span class="enginegroup__count">2 profiles</span></div>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Embedding 0.6B</span><span class="modelsub">embedding-06b · llama.cpp</span></span></span>
+                    <span class="modelmeta">F16</span><span class="modelmeta">8,192</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Vision projector 0.9B</span><span class="modelsub">vision-09b · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q8_0</span><span class="modelmeta">4,096</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+
+                </div>
+              </section>
+
+              <aside class="inspector panel" aria-label="Selected profile">
+                <button class="inspector__handle" type="button" data-inspector-toggle aria-expanded="false"><span class="grow">Selected profile · CyberTiel 30B-A3B</span><span class="state">Details</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                <div class="inspector__body">
+                  <div class="inspector__top"><span class="label">Selected profile</span><span class="tag tag--demo">Demo</span><button class="iconbtn" type="button" title="Copy model identifier" aria-label="Copy model identifier"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+                  <div class="profile">
+                    <span class="profile__glyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span>
+                    <div class="profile__text"><div class="profile__name">CyberTiel 30B-A3B</div><div class="profile__engine">llama.cpp · local</div></div>
+                  </div>
+                  <div class="chips"><span class="tag">Profile</span><span class="tag">MTP</span><span class="tag">Vision</span></div>
+                  <dl class="facts">
+                    <div><dt>Quantization</dt><dd>UD-Q4_K_XL</dd></div>
+                    <div><dt>Context</dt><dd>131,072</dd></div>
+                    <div><dt>KV cache</dt><dd>Q8 target / Q8 draft</dd></div>
+                    <div><dt>MTP depth</dt><dd>3</dd></div>
+                    <div><dt>Vision encoder</dt><dd>mmproj · 0.9B</dd></div>
+                    <div><dt>CPU threads</dt><dd>16</dd></div>
+                    <div><dt>Engine</dt><dd>llama.cpp</dd></div>
+                    <div><dt>Profile id</dt><dd>cybertiel-30b-a3b</dd></div>
+                  </dl>
+                  <div class="inspector__foot"><button class="btn btn--block" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"/></svg>Inspect profile settings</button></div>
+                </div>
+              </aside>
+            </div>
+
+            <section class="logdock" data-state="auto" aria-label="Server logs">
+              <div class="logdock__bar">
+                <span class="logdock__title"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-terminal"/></svg>Server logs</span>
+                <span class="logdock__summary">Preview · 4 of 1,204 lines · 1 warning</span>
+                <span class="spacer"></span>
+                <button class="logdock__chev" type="button" data-logs-toggle aria-expanded="false" aria-label="Toggle server logs"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+              </div>
+              <div class="logdock__body">
+                <div class="logdock__tools">
+                  <select class="select" aria-label="Log source" style="height:26px;font-size:11px"><option>Engine</option><option>Controller errors</option><option>Controller output</option></select>
+                  <div class="input" style="height:26px;width:180px"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="Filter logs…" aria-label="Filter logs"></div>
+                  <button class="togglebtn" type="button" aria-pressed="true"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg>Follow</button>
+                  <button class="togglebtn" type="button" aria-pressed="false"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+                  <button class="togglebtn" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+                </div>
+                <div class="logdock__log">
+                  <div class="logline"><span class="logline__mark"></span><code>14:31:52 controller  shared controller listening on 192.168.0.13:8082</code></div>
+                  <div class="logline"><span class="logline__mark"></span><code>14:31:53 engine      llama.cpp backend ready · Vulkan device: AMD Radeon RX 7900 XTX</code></div>
+                  <div class="logline is-warn"><span class="logline__mark"></span><code>14:32:05 engine      warn KV cache reservation is above the saved guard; admission will wait</code></div>
+                  <div class="logline is-tps"><span class="logline__mark"></span><code>14:32:08 engine      decode 42.81 tokens per second · prefill 1180.4 tokens per second</code></div>
+                </div>
+              </div>
+            </section>
+
+            <footer class="pagefoot">
+              <span class="notice">Ready · choose a profile to load. Browsing never loads a model.</span>
+              <span class="spacer"></span>
+              <span class="protect">Local / protected</span>
+            </footer>
+          </section>
+
+          <!-- ================= MODEL LIBRARY ================= -->
+          <section class="page" data-page-panel="library" role="tabpanel" aria-label="Model library">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Model library</h1>
+                <p class="sub">Inspect the profiles already registered with your engine.</p>
+              </div>
+              <div class="pagehead__actions">
+                <button class="btn btn--ghost" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+                <button class="btn" type="button" aria-disabled="true"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-stop"/></svg>Unload</button>
+                <button class="btn btn--primary" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg><span class="online-only">Load model</span><span class="offline-only">Start &amp; load</span></button>
+              </div>
+            </div>
+
+            <div class="statusline">
+              <span class="dot dot--info"></span>
+              <span class="state online-only">Connected · no model loaded</span>
+              <span class="state offline-only">Controller not connected</span>
+              <span class="spacer"></span>
+              <code class="url online-only">192.168.0.13:8082</code>
+              <button class="iconbtn online-only" type="button" title="Copy controller URL" aria-label="Copy controller URL"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
+              <button class="btn btn--sm btn--primary offline-only" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg>Start controller</button>
+            </div>
+
+            <div class="split">
+              <section class="panel library" aria-labelledby="library-title">
+                <div class="panelhead">
+                  <h2 id="library-title">Registered profiles <span class="count">9</span><span class="tag tag--demo">Demo inventory</span></h2>
+                  <div class="search"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="Search models…" aria-label="Search models"><kbd class="kbd">Ctrl F</kbd></div>
+                </div>
+                <div class="tablehead"><span>Model</span><span>Quantization</span><span>Context</span><span class="r">State</span></div>
+                <div class="modellist" role="listbox" aria-label="Registered profiles">
+                  <div class="enginegroup"><span class="enginegroup__name">llama.cpp</span><span class="enginegroup__meta">Windows Vulkan x64 · installed</span><span class="enginegroup__count">5 profiles</span></div>
+                  <button class="modelrow" role="option" aria-selected="true" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">CyberTiel 30B-A3B</span><span class="modelsub">cybertiel-30b-a3b · llama.cpp</span></span></span>
+                    <span class="modelmeta">UD-Q4_K_XL</span><span class="modelmeta">131,072</span><span class="modelstate is-selected"><span class="dot dot--info"></span>Selected</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Ornith 9B Instruct</span><span class="modelsub">ornith-9b-instruct · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q4_K_M</span><span class="modelmeta">32,768</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Qwen4 32B · tuned</span><span class="modelsub">qwen4-32b-tuned · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q4_K_M</span><span class="modelmeta">131,072</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Ornith 35B MoE</span><span class="modelsub">ornith-35b-moe · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q4_K_M</span><span class="modelmeta">65,536</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Qwen4 7B · draft</span><span class="modelsub">qwen4-7b-draft · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q8_0</span><span class="modelmeta">16,384</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <div class="enginegroup"><span class="enginegroup__name">Strata</span><span class="enginegroup__meta">Windows HIP RDNA3 · official</span><span class="enginegroup__count">2 profiles</span></div>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Strata Fast 8B</span><span class="modelsub">strata-fast-8b · strata-official</span></span></span>
+                    <span class="modelmeta">q4_lite</span><span class="modelmeta">8,192</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Strata Fast 8B · long</span><span class="modelsub">strata-fast-8b-long · strata-official</span></span></span>
+                    <span class="modelmeta">q4_lite</span><span class="modelmeta">32,768</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <div class="enginegroup"><span class="enginegroup__name">Other</span><span class="enginegroup__meta">Registered by the controller</span><span class="enginegroup__count">2 profiles</span></div>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Embedding 0.6B</span><span class="modelsub">embedding-06b · llama.cpp</span></span></span>
+                    <span class="modelmeta">F16</span><span class="modelmeta">8,192</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                  <button class="modelrow" role="option" aria-selected="false" type="button">
+                    <span class="modelcell"><span class="modelglyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span><span class="modeltext"><span class="modelname">Vision projector 0.9B</span><span class="modelsub">vision-09b · llama.cpp</span></span></span>
+                    <span class="modelmeta">Q8_0</span><span class="modelmeta">4,096</span><span class="modelstate"><span class="dot"></span>Available</span>
+                  </button>
+                </div>
+              </section>
+
+              <aside class="inspector panel" aria-label="Selected profile">
+                <button class="inspector__handle" type="button" data-inspector-toggle aria-expanded="false"><span class="grow">Selected profile · CyberTiel 30B-A3B</span><span class="state">Details</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                <div class="inspector__body">
+                  <div class="inspector__top"><span class="label">Selected profile</span><span class="tag tag--demo">Demo</span><button class="iconbtn" type="button" title="Copy model identifier" aria-label="Copy model identifier"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+                  <div class="profile">
+                    <span class="profile__glyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span>
+                    <div class="profile__text"><div class="profile__name">CyberTiel 30B-A3B</div><div class="profile__engine">llama.cpp · local</div></div>
+                  </div>
+                  <div class="chips"><span class="tag">Profile</span><span class="tag">MTP</span><span class="tag">Vision</span></div>
+                  <dl class="facts">
+                    <div><dt>Quantization</dt><dd>UD-Q4_K_XL</dd></div>
+                    <div><dt>Context</dt><dd>131,072</dd></div>
+                    <div><dt>KV cache</dt><dd>Q8 target / Q8 draft</dd></div>
+                    <div><dt>MTP depth</dt><dd>3</dd></div>
+                    <div><dt>Vision encoder</dt><dd>mmproj · 0.9B</dd></div>
+                    <div><dt>CPU threads</dt><dd>16</dd></div>
+                    <div><dt>Engine</dt><dd>llama.cpp</dd></div>
+                    <div><dt>Profile id</dt><dd>cybertiel-30b-a3b</dd></div>
+                  </dl>
+                  <div class="inspector__foot"><button class="btn btn--block" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"/></svg>Inspect profile settings</button></div>
+                </div>
+              </aside>
+            </div>
+
+            <footer class="pagefoot">
+              <span class="notice">Profiles are registered by the shared controller. Selecting a profile never loads it.</span>
+              <span class="spacer"></span>
+              <span class="protect">Local / protected</span>
+            </footer>
+          </section>
+
+          <!-- ================= ENGINE LOGS ================= -->
+          <section class="page" data-page-panel="logs" role="tabpanel" aria-label="Engine logs">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Engine logs</h1>
+                <p class="sub">Search engine and controller output in one workspace.</p>
+              </div>
+              <div class="pagehead__actions">
+                <button class="btn btn--ghost" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+              </div>
+            </div>
+
+            <div class="statusline">
+              <span class="dot dot--info"></span>
+              <span class="state online-only">Connected · no model loaded</span>
+              <span class="state offline-only">Controller not connected</span>
+              <span class="spacer"></span>
+              <code class="url online-only">192.168.0.13:8082</code>
+              <button class="iconbtn online-only" type="button" title="Copy controller URL" aria-label="Copy controller URL"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg></button>
+              <button class="btn btn--sm btn--primary offline-only" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg>Start controller</button>
+            </div>
+
+            <section class="logpage" aria-label="Engine logs workspace">
+              <div class="logpage__head">
+                <div class="srctabs" role="tablist" aria-label="Log source">
+                  <button class="srctab is-on" role="tab" aria-selected="true" type="button">Engine<span class="n">812</span></button>
+                  <button class="srctab" role="tab" aria-selected="false" type="button">Controller errors<span class="n">3</span></button>
+                  <button class="srctab" role="tab" aria-selected="false" type="button">Controller output<span class="n">389</span></button>
+                </div>
+                <div class="input logfilter"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="Filter logs…" aria-label="Filter logs"><kbd class="kbd">Ctrl F</kbd></div>
+                <span class="spacer"></span>
+                <button class="togglebtn" type="button" aria-pressed="true"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg>Follow</button>
+                <button class="togglebtn" type="button" aria-pressed="false"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+                <button class="togglebtn" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+              </div>
+              <div class="logmeta">
+                <span class="state state--ok"><span class="dot dot--ok"></span>Live · following</span>
+                <span class="tag tag--demo">Demo output</span>
+                <span>1,204 lines retained</span>
+                <span>Bearer tokens redacted</span>
+                <span class="spacer"></span>
+                <button class="linkbtn" type="button">Jump to latest</button>
+              </div>
+              <div class="logbody" aria-label="Log lines">
+                <div class="logline"><span class="logline__mark"></span><code>14:31:45 controller  status refresh · controller reachable · 9 profiles</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:31:46 engine      backend idle · no model resident</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:31:52 controller  shared controller listening on 192.168.0.13:8082</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:31:52 controller  queue ready · max 1 active load</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:31:53 engine      llama.cpp backend ready · Vulkan device: AMD Radeon RX 7900 XTX</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:31:53 engine      context default 131072 · KV cache Q8_0</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:31:54 controller  profile selected · cybertiel-30b-a3b</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:01 engine      loading weights · 30.4B params · shards 1/1</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:04 engine      model loaded in 6.8 s · context 131072 · KV cache Q8_0</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:04 controller  model loaded · memory guard ready · 1,842 MB reserved</code></div>
+                <div class="logline is-warn"><span class="logline__mark"></span><code>14:32:05 engine      warn KV cache reservation is above the saved guard; admission will wait</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:05 controller  admission waiting_for_headroom · GPU target 800 MB</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:06 engine      warmup · 2 prompt tokens · 0.4 s</code></div>
+                <div class="logline is-tps"><span class="logline__mark"></span><code>14:32:08 engine      decode 42.81 tokens per second · prefill 1180.4 tokens per second</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:09 controller  request accepted · 1 in flight · 1 queued</code></div>
+                <div class="logline is-tps"><span class="logline__mark"></span><code>14:32:11 engine      decode 43.02 tokens per second · 128 tokens</code></div>
+                <div class="logline is-warn"><span class="logline__mark"></span><code>14:32:12 engine      warn request queue depth 2 · admission gated by commit headroom</code></div>
+                <div class="logline is-err"><span class="logline__mark"></span><code>14:32:13 controller  error probe failed: metrics endpoint timed out (retrying)</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:14 controller  retry ok · metrics fresh</code></div>
+                <div class="logline is-tps"><span class="logline__mark"></span><code>14:32:15 engine      decode 42.64 tokens per second · 256 tokens</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:16 controller  unload requested · waiting for safe retirement</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:17 engine      model unloaded · 0 MB resident · KV cache released</code></div>
+                <div class="logline"><span class="logline__mark"></span><code>14:32:17 controller  idle · no model loaded</code></div>
+                <div class="logline is-dim"><span class="logline__mark"></span><code>— end of retained output · older lines are dropped after 1,500 —</code></div>
+              </div>
+            </section>
+
+            <footer class="pagefoot">
+              <span class="notice">Logs are read-only. Copy respects the active filter.</span>
+              <span class="spacer"></span>
+              <span class="protect">Local / protected</span>
+            </footer>
+          </section>
+
+          <!-- ================= BACKENDS & STARTUP ================= -->
+          <section class="page" data-page-panel="backends" role="tabpanel" aria-label="Backends and startup">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Backends &amp; startup</h1>
+                <p class="sub">Manage isolated storage, backend updates and optional startup loading.</p>
+              </div>
+            </div>
+
+            <div class="settings-wrap">
+              <div class="settings">
+                <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+                  <section class="section">
+                    <div class="section__head">
+                      <div><h3>Engines <span class="tag tag--demo">Demo versions</span></h3><p class="section__sub">Installed backends and their update state. An update never starts a model.</p></div>
+                    </div>
+                    <div class="enginerow">
+                      <span class="enginerow__glyph"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg></span>
+                      <div class="enginerow__text"><div class="enginerow__name">llama.cpp</div><div class="enginerow__meta">Windows Vulkan x64 · b12177</div></div>
+                      <div class="enginerow__side"><span class="tag tag--ok">Up to date</span><span class="tag tag--prop">Proposed</span><button class="btn btn--sm" type="button">Check</button></div>
+                    </div>
+                    <div class="enginerow">
+                      <span class="enginerow__glyph"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></span>
+                      <div class="enginerow__text"><div class="enginerow__name">Strata</div><div class="enginerow__meta">Windows HIP RDNA3 · v122</div></div>
+                      <div class="enginerow__side"><span class="tag tag--warn">v123 available</span><span class="tag tag--prop">Proposed</span><button class="btn btn--sm" type="button">Update</button></div>
+                    </div>
+                  </section>
+
+                  <section class="section">
+                    <div class="section__head">
+                      <div><h3>Startup</h3><p class="section__sub">Opt in to starting a backend when Interfence Engine opens. Nothing is loaded automatically.</p></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Start llama.cpp on app startup <span class="tag">Existing</span></div><div class="setting__hint">Off by default. Starts the local backend only; no profile is loaded.</div></div>
+                      <div class="setting__control"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Start llama.cpp on app startup"></button></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Startup model <span class="tag tag--prop">Proposed</span></div><div class="setting__hint">Available after startup is enabled. Choosing a model here still requires a load.</div></div>
+                      <div class="setting__control"><select class="select" aria-label="Startup model" disabled><option>No startup model</option><option>Last used profile</option></select></div>
+                    </div>
+                  </section>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+                  <aside class="asidecard">
+                    <h3><svg class="icon icon--sm" aria-hidden="true"><use href="#i-server"/></svg>Storage</h3>
+                    <div class="kv"><span>Profile storage</span><b>Per-user application data</b></div>
+                    <div class="kv"><span>Backend installs</span><b>Per-user application data</b></div>
+                    <p>Isolated from the installed runtime and from model weights.</p>
+                    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn btn--sm" type="button">Open storage folder</button><span class="tag tag--prop">Proposed</span></div>
+                  </aside>
+                  <aside class="asidecard">
+                    <h3><svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>What starts today</h3>
+                    <div class="kv"><span>On app open</span><b>Nothing</b></div>
+                    <div class="kv"><span>Shared controller</span><b>Manual</b></div>
+                    <div class="kv"><span>Official engine</span><b>Manual</b></div>
+                    <span class="tag tag--info">Opt-in only</span>
+                  </aside>
+                </div>
+              </div>
+
+              <div class="settings-actions">
+                <span class="msg">Backends checked 14:20 · no changes</span>
+                <span class="spacer"></span>
+                <button class="btn" type="button">Revert</button>
+                <span class="tag tag--prop">Proposed</span>
+                <button class="btn btn--primary" type="button">Save startup settings</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================= MEMORY GUARDS ================= -->
+          <section class="page" data-page-panel="guards" role="tabpanel" aria-label="Memory guards">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Memory guards</h1>
+                <p class="sub">See and configure interactive RAM, commit, GPU and paging limits.</p>
+              </div>
+            </div>
+
+            <div class="settings-wrap">
+              <div class="settings">
+                <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+                  <section class="section">
+                    <div class="section__head">
+                      <div><h3>Interactive guards</h3><p class="section__sub">Saved guards for interactive loads. Benchmark guards stay separate and stricter.</p></div>
+                      <span class="tag">Saved</span><span class="tag tag--demo">Demo values</span>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Available RAM before stopping <span class="tag tag--prop">Proposed</span></div><div class="setting__hint">Default 200 MB. The load is refused before Windows starts paging.</div></div>
+                      <div class="setting__control"><div class="input" style="width:150px"><input type="text" value="200" aria-label="Available RAM before stopping"><span class="unit">MB</span></div></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Available Windows commit before stopping <span class="tag">Existing</span></div><div class="setting__hint state--warn">120 MB is below the 128 MB minimum and will be rejected. The saved value stays 200 MB until you fix it.</div></div>
+                      <div class="setting__control"><div class="input" style="width:150px;border-color:var(--rose)"><input type="text" value="120" aria-label="Available Windows commit before stopping" aria-invalid="true"><span class="unit">MB</span></div></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Admission headroom <span class="tag tag--prop">Proposed</span></div><div class="setting__hint">Extra free memory required before a new request is admitted.</div></div>
+                      <div class="setting__control"><div class="input" style="width:150px"><input type="text" value="512" aria-label="Admission headroom"><span class="unit">MB</span></div></div>
+                    </div>
+                  </section>
+
+                  <section class="section">
+                    <div class="section__head"><div><h3>GPU admission <span class="tag tag--prop">Proposed</span></h3><p class="section__sub">What the controller does when the GPU has no headroom.</p></div></div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">GPU target reserve</div><div class="setting__hint">Reported as the request GPU target; the load-admission reserve is unchanged.</div></div>
+                      <div class="setting__control"><div class="input" style="width:150px"><input type="text" value="800" aria-label="GPU target reserve"><span class="unit">MB</span></div></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">When headroom is missing</div><div class="setting__hint">Requests wait instead of failing; the model stays loaded.</div></div>
+                      <div class="setting__control"><select class="select" aria-label="When headroom is missing"><option>Wait for headroom</option><option>Reject new requests</option></select></div>
+                    </div>
+                  </section>
+
+                  <section class="section">
+                    <div class="section__head"><div><h3>Paging <span class="tag tag--prop">Proposed</span></h3><p class="section__sub">Windows working-set control for the loaded model.</p></div></div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Working-set control</div><div class="setting__hint">Supported only where a reviewed adapter exists.</div></div>
+                      <div class="setting__control"><select class="select" aria-label="Working-set control"><option>Windows pageable working set</option><option>Off</option></select></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Target free RAM</div><div class="setting__hint">Adapt the working-set cap toward this much free memory.</div></div>
+                      <div class="setting__control"><div class="input" style="width:150px"><input type="text" value="2000" aria-label="Target free RAM"><span class="unit">MB</span></div></div>
+                    </div>
+                    <div class="setting">
+                      <div class="setting__text"><div class="setting__name">Maximum working set</div><div class="setting__hint">A hard cap; adaptation never exceeds it.</div></div>
+                      <div class="setting__control"><div class="input" style="width:150px"><input type="text" value="1100" aria-label="Maximum working set"><span class="unit">MB</span></div></div>
+                    </div>
+                  </section>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+                  <aside class="asidecard">
+                    <h3><span class="dot"></span>Shared controller · last load record</h3>
+                    <div class="kv"><span>Saved weight loading</span><b>none</b></div>
+                    <div class="kv"><span>Effective weight loading</span><b>none</b></div>
+                    <div class="kv"><span>RAM adaptation state</span><b>Inactive · last load only</b></div>
+                    <div class="kv"><span>Last observed working-set cap</span><b>1,100 MB</b></div>
+                    <div class="kv"><span>Last reported request admission</span><b>waiting_for_headroom</b></div>
+                    <div class="kv"><span>Last reported GPU target</span><b>800 MB</b></div>
+                    <p>No model is loaded. Last-observed values are labelled and never shown as live.</p>
+                    <span class="tag tag--demo">Illustrative snapshot</span>
+                  </aside>
+                  <aside class="asidecard">
+                    <h3><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>Fixed checks</h3>
+                    <p>Telemetry and ownership stay required. They are not configurable here, and a guard refusal is final.</p>
+                  </aside>
+                </div>
+              </div>
+
+              <div class="settings-actions">
+                <span class="msg warn">Unsaved changes · 1 field edited</span>
+                <span class="spacer"></span>
+                <button class="btn" type="button">Revert</button>
+                <button class="btn btn--primary" type="button">Save memory guards</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================= BENCHMARKING ================= -->
+          <section class="page" data-page-panel="bench" role="tabpanel" aria-label="Benchmarking">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Benchmarking</h1>
+                <p class="sub">Performance, quality, and evidence — compared without hiding failures.</p>
+              </div>
+              <div class="pagehead__actions">
+                <button class="btn btn--ghost" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button>
+              </div>
+            </div>
+
+            <div class="benchgrid">
+              <section class="benchpanel" aria-labelledby="bench-run-title">
+                <div class="benchpanel__head"><h2 id="bench-run-title">New run</h2><span class="spacer"></span><span class="tag">Local only</span></div>
+                <div class="benchpanel__body">
+                  <div class="field">
+                    <label for="bench-suite">Suite <span class="tag tag--prop">Proposed</span></label>
+                    <select class="select" id="bench-suite"><option>Generation performance · speed-v1</option><option>Quality probe · quality-v1</option></select>
+                    <div class="hint">Suite names are illustrative. Up to 10 repeats per model; results stay on this machine.</div>
+                  </div>
+                  <div class="field">
+                    <label for="bench-repeats">Repeats per model</label>
+                    <div class="input" style="width:120px"><input id="bench-repeats" type="text" value="3"><span class="unit">runs</span></div>
+                  </div>
+                  <div class="compat">
+                    <div class="compat__head">
+                      <span>Compatible models <span class="tag tag--demo">Demo inventory</span></span>
+                      <button class="linkbtn" type="button">Select all compatible</button>
+                      <span class="count">12</span>
+                    </div>
+                    <div class="compat__list">
+                      <label class="checkrow"><input type="checkbox" checked><span class="name">CyberTiel 30B-A3B</span><span class="meta">speed-v1</span></label>
+                      <label class="checkrow"><input type="checkbox" checked><span class="name">Ornith 9B Instruct</span><span class="meta">speed-v1</span></label>
+                      <label class="checkrow"><input type="checkbox" checked><span class="name">Qwen4 32B · tuned</span><span class="meta">speed-v1</span></label>
+                      <label class="checkrow"><input type="checkbox"><span class="name">Strata Fast 8B</span><span class="meta">speed-v1</span></label>
+                      <label class="checkrow"><input type="checkbox"><span class="name">Qwen4 7B · draft</span><span class="meta">speed-v1</span></label>
+                      <div class="checkrow" style="color:var(--faint)">7 more · demo inventory</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="benchpanel__foot"><span class="state">3 models · 9 runs</span><span class="spacer" style="flex:1"></span><span class="tag">Existing</span><button class="btn btn--primary" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-chart"/></svg>Run a benchmark</button></div>
+              </section>
+
+              <section class="benchpanel" aria-labelledby="bench-results-title">
+                <div class="benchpanel__head">
+                  <h2 id="bench-results-title">Results</h2>
+                  <span class="tag tag--demo">Illustrative results</span>
+                  <span class="spacer"></span>
+                  <span class="tag">Failures kept</span>
+                </div>
+                <div class="summary"><span>5 results</span><span><b>4</b> passed</span><span><b>1</b> failed</span><span>median <b>42.81</b> tok/s</span></div>
+                <div class="axis"><span>tok/s</span><div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
+                <div class="results">
+                  <div class="resultrow">
+                    <div class="resultrow__model"><div class="resultrow__name">CyberTiel 30B-A3B</div><div class="resultrow__sub">speed-v1 · 3 repeats</div></div>
+                    <div class="barwrap"><div class="bar"><span style="width:42.8%"></span></div><span class="barval">42.81</span></div>
+                    <div class="resultrow__ok">Correct</div>
+                    <div class="resultrow__status"><span class="tag tag--ok">Passed</span></div>
+                  </div>
+                  <div class="resultrow">
+                    <div class="resultrow__model"><div class="resultrow__name">Ornith 9B Instruct</div><div class="resultrow__sub">speed-v1 · 3 repeats</div></div>
+                    <div class="barwrap"><div class="bar"><span style="width:61.2%"></span></div><span class="barval">61.24</span></div>
+                    <div class="resultrow__ok">Correct</div>
+                    <div class="resultrow__status"><span class="tag tag--ok">Passed</span></div>
+                  </div>
+                  <div class="resultrow">
+                    <div class="resultrow__model"><div class="resultrow__name">Qwen4 32B · tuned</div><div class="resultrow__sub">speed-v1 · 3 repeats</div></div>
+                    <div class="barwrap"><div class="bar"><span style="width:38.4%"></span></div><span class="barval">38.42</span></div>
+                    <div class="resultrow__ok">Correct</div>
+                    <div class="resultrow__status"><span class="tag tag--ok">Passed</span></div>
+                  </div>
+                  <div class="resultrow is-failed">
+                    <div class="resultrow__model"><div class="resultrow__name">Strata Fast 8B</div><div class="resultrow__sub">speed-v1 · 2 repeats</div></div>
+                    <div class="barwrap"><div class="bar bar--fail"><span style="width:0%"></span></div><span class="barval">0.00</span></div>
+                    <div class="resultrow__ok">Incorrect</div>
+                    <div class="resultrow__status"><span class="tag tag--err">Failed</span></div>
+                  </div>
+                  <div class="resultrow">
+                    <div class="resultrow__model"><div class="resultrow__name">Ornith 9B</div><div class="resultrow__sub">ornith-interval-pilot · saved</div></div>
+                    <div class="barwrap"><div class="bar"><span style="width:85.46%"></span></div><span class="barval">85.46</span></div>
+                    <div class="resultrow__ok">Correct</div>
+                    <div class="resultrow__status"><span class="tag">Historical</span><span class="tag tag--ok">Passed</span></div>
+                  </div>
+                </div>
+                <div class="summary" style="border-bottom:0">Failures are kept with their exact model and suite. A failed run is never replayed unchanged.</div>
+              </section>
+            </div>
+          </section>
+
+          <!-- ================= DIALOGS & STATES ================= -->
+          <section class="page" data-page-panel="states" role="tabpanel" aria-label="Dialogs and states">
+            <div class="pagehead">
+              <div class="pagehead__titles">
+                <h1>Dialogs &amp; states</h1>
+                <p class="sub">Confirmation, read-only details, loading and the honest empty states.</p>
+              </div>
+            </div>
+
+            <div class="demogrid">
+              <div class="demostage">
+                <span class="stagecaption">Load confirmation · 480 px</span>
+                <div class="dialog" role="dialog" aria-label="Load model profile">
+                  <div class="dialog__head"><h3>Load model profile</h3><button class="iconbtn" type="button" aria-label="Close"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+                  <div class="dialog__body">
+                    <div class="target">CyberTiel 30B-A3B</div>
+                    <div class="targetid">cybertiel-30b-a3b</div>
+                    <p>Load this exact saved profile through the shared controller.</p>
+                    <p class="fine">Existing context, caches and memory guards remain in force. A model switch waits for safe retirement.</p>
+                  </div>
+                  <div class="dialog__foot"><button class="btn" type="button">Cancel</button><button class="btn btn--primary" type="button"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"/></svg>Load model</button></div>
+                </div>
+              </div>
+
+              <div class="demostage">
+                <span class="stagecaption">Profile settings · read-only · 640 px</span>
+                <div class="dialog dialog--wide" role="dialog" aria-label="Profile settings, read only">
+                  <div class="dialog__head"><h3>Profile settings · read-only</h3><span class="tag">No overrides</span><button class="iconbtn" type="button" aria-label="Close"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+                  <div class="dialog__body">
+                    <div class="targetid">cybertiel-30b-a3b</div>
+                    <p class="fine" style="margin-top:6px">Existing configuration. No overrides are applied.</p>
+                    <div class="codeblock"><button class="iconbtn copy" type="button" aria-label="Copy arguments"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"/></svg></button>--model cybertiel-30b-a3b
+--ctx-size 131072
+--threads 16
+--cache-type-k q8_0
+--cache-type-v q8_0
+--n-gpu-layers 99
+--no-mmap false</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="demostage" style="min-height:230px">
+                <span class="stagecaption">Loading overlay · indeterminate</span>
+                <div class="loadstage" role="status" aria-live="polite">
+                  <h3>Loading model</h3>
+                  <div class="phase">Loading model weights</div>
+                  <div class="loadbar" aria-hidden="true"></div>
+                  <div class="meta"><span>2.0 s elapsed</span><span>No estimate yet</span></div>
+                  <p style="margin:10px 0 0;font-size:10.5px;line-height:1.5;color:var(--muted)">The overlay never invents a percentage. It is suppressed while a benchmark runs.</p>
+                </div>
+              </div>
+
+              <div class="demostage" style="min-height:230px;align-items:stretch">
+                <span class="stagecaption">States</span>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:100%;align-content:center">
+                  <div class="statecard">
+                    <h4>Controller offline</h4>
+                    <div class="statusline" style="margin:0;height:auto;min-height:34px;padding:6px 8px"><span class="dot"></span><span class="state">Controller not connected</span></div>
+                    <div class="demo-note">Start controller appears here. No model is loaded by browsing.</div>
+                  </div>
+                  <div class="statecard">
+                    <h4>No matching profiles</h4>
+                    <div class="list-empty" style="padding:0"><strong>No matching profiles.</strong>Try a name or quantization.</div>
+                    <button class="linkbtn" type="button" style="align-self:flex-start">Clear search</button>
+                    <div class="demo-note">Engine grouping stays visible behind the search.</div>
+                  </div>
+                  <div class="statecard">
+                    <h4>No log output</h4>
+                    <div class="logempty" style="padding:0"><strong>No output yet.</strong> New engine events will appear here.</div>
+                    <div class="demo-note">Distinct from “no lines match your filter”.</div>
+                  </div>
+                  <div class="statecard">
+                    <h4>Action error</h4>
+                    <div class="errorbanner"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg><span>Model stopped: available commit fell below the saved guard. The model was unloaded.</span></div>
+                    <div class="demo-note">Inline next to the result, never a silent click.</div>
+                  </div>
+                  <div class="statecard">
+                    <h4>Model row states</h4>
+                    <div style="display:flex;flex-direction:column;gap:6px">
+                      <span class="state state--info"><span class="dot dot--info"></span>Loaded</span>
+                      <span class="state state--info"><span class="dot dot--info"></span>Selected</span>
+                      <span class="state"><span class="dot"></span>Available</span>
+                    </div>
+                    <div class="demo-note">Loaded is shown here, not on a page that reports no model loaded.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="notes" id="notes">
+  <div class="notes__head">
+    <h2>Design notes</h2>
+    <span class="notes__hint">Every constraint is independent: satisfying one never relaxes another.</span>
+  </div>
+  <div class="notes__grid">
+
+    <article class="note">
+      <h3>Global shell</h3>
+      <div class="tagline">One header, one rail, engine grouping</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>One 44 px header bar: brand left; connection, URL and global overflow right. The old tagline row becomes a 10 px meta beside the wordmark.</li>
+        <li>Rail groups <strong>Workspace</strong> (six pages) and <strong>Engines</strong> (shared controller, official engine) with a dot and state. Compact 54 px icon rail below 1240; expanded 208 px above.</li>
+        <li>Sentence case, hairline dividers, 6–8 px radii, warm-neutral dark surfaces. Blue is reserved for selection, focus and live values.</li>
+        <li>Every control has hover, pressed, focus-visible and disabled states. Status is a dot plus text, never a pill.</li>
+        <li>Review markers: <strong>Proposed</strong> means a design proposal, never shipped; <strong>Demo data</strong> means illustrative values. Unmarked controls mirror the current native UI.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>egui immediate mode: rect, text, line and image primitives only; no browser CSS semantics.</li>
+        <li>Dark theme only; tokens must read without a light variant.</li>
+        <li>1024×700 must not clip, and header actions must never overlap the page title.</li>
+        <li>Ctrl+F and F5 keep working; no new network calls and no bundled fonts.</li>
+        <li>Rail is navigation; engine state is read-only except the one contextual start/stop action.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Model server</h3>
+      <div class="tagline">Metrics, library, inspector, logs dock</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>Metrics stay four-up as a flat strip with hairline separators instead of cards; unit sits beside the value, hint underneath. Values are illustrative: with no model loaded, decode and prefill show a dash, active requests show 0, and last-session numbers are labelled separately.</li>
+        <li>Status becomes one 38 px line: dot, state, then URL and copy. <strong>Start controller</strong> appears only when offline.</li>
+        <li>Actions reduce to Refresh (ghost), Unload (secondary, disabled when impossible), Load model (the only primary).</li>
+        <li>Library rows are engine-grouped with sticky group headers. Inspector is 330 px at wide and a 34 px bottom-sheet handle below 1200.</li>
+        <li>Logs become a 38 px dock that auto-expands only when there is room; tools live inside and never silently shrink rows.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>The four metric values must fit at 1024; hints ellipsize rather than push a column.</li>
+        <li>Inspector facts stay reachable at 1024 through the sheet, not removed.</li>
+        <li>Logs keep source choice, filter, follow, pause and copy; Bearer tokens stay redacted.</li>
+        <li>Load, Unload and Refresh keep their disabled logic; no fabricated progress.</li>
+        <li>Loaded, Selected and Available stay distinct, with engine and id on every row.</li>
+        <li>The mock never shows a live rate or an in-flight request while the page reports no model loaded.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Model library</h3>
+      <div class="tagline">Full-height inventory</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>Same shell and actions as Model server, but no log dock: the list gets the full remaining height.</li>
+        <li>Sticky engine groups and column header; search stays in the panel header with a Ctrl+F hint and a live count.</li>
+        <li>Rows: 30 px engine glyph, name, engine + id subtitle, quantization, context and right-aligned state. Selection is a 2 px bar and quiet fill, not a pill.</li>
+        <li>Empty state names the cause and offers Clear search. Inspector remains a drawer at 1024.</li>
+        <li>Profile names, counts and capability chips are demo data, labelled in the panel header.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>Truncate with ellipsis, never overflow. All four columns stay at 1024; the model column shrinks.</li>
+        <li>Rows are focusable, Enter or Space selects, and the focus ring stays visible.</li>
+        <li>Selecting or browsing never loads a model.</li>
+        <li>Grouping derives from the engine field; no hard-coded model names.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Engine logs</h3>
+      <div class="tagline">One workspace, honest states</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>The source combo becomes an underline tab strip with counts; filter, Follow, Pause and Copy share one toolbar.</li>
+        <li>A meta line states source, retained lines, redaction and live/following; <strong>Jump to latest</strong> appears when not following.</li>
+        <li>Raw mono lines get a 2 px severity marker. No fake parsed columns; long lines wrap with a hanging indent instead of horizontal scroll.</li>
+        <li>Empty, no-match and paused states are visibly distinct. Displayed lines are demo output, labelled in the meta line.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>At most 1,500 retained lines, newest at the bottom; Bearer redaction stays.</li>
+        <li>Ctrl+F focuses the log filter on this page.</li>
+        <li>Copy copies the filtered set, not the hidden buffer.</li>
+        <li>No line is hidden or rewritten except the redaction.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Backends &amp; startup</h3>
+      <div class="tagline">Updates are not startup</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>Two engine rows show platform, installed version and update state; per-engine update actions stay secondary.</li>
+        <li>Startup is its own section: opt-in switch, dependent model select disabled until on, and explicit “starts the backend only”.</li>
+        <li>Storage and “what starts today” facts sit in the side column. The only primary is <strong>Save startup settings</strong>.</li>
+        <li>Engine names, platforms and the startup toggle mirror controls that exist today; update actions, the startup-model select, the storage-folder action and the startup save are marked <strong>Proposed</strong>. Versions and update states are demo data.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>No model load or unload actions here; the app returns before the common action row.</li>
+        <li>The settings area scrolls and status messages stay reachable after scrolling.</li>
+        <li>No absolute machine paths in UI text.</li>
+        <li>Version strings come from the backend, not from the design.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Memory guards</h3>
+      <div class="tagline">Evidence apart from editable limits</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>The last load record is a labelled snapshot in the side card, separated from editable guards; it carries no live tag and shows last-observed values.</li>
+        <li>Guards group into Interactive, GPU admission and Paging. Every field has a unit suffix, default or hint, and inline validation. The commit-stop field and <strong>Save memory guards</strong> exist today; admission headroom, GPU admission and paging options are marked <strong>Proposed</strong>.</li>
+        <li>Dirty state sits in the footer with Revert and the single primary <strong>Save memory guards</strong>.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>Unsaved edits are never replaced by a refresh; Save is disabled when clean.</li>
+        <li>Telemetry and ownership are fixed, not fields.</li>
+        <li>Units are explicit for every numeric field; invalid values are shown inline and still retain exact bytes.</li>
+        <li>Guard refusal is final; the UI offers no bypass. Benchmark guards stay separate.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Benchmarking</h3>
+      <div class="tagline">Compare without hiding failures</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>Composer (suite, repeats, compatible models, select-all) sits beside results at wide and above them at 1024.</li>
+        <li>Results show bar, exact value, correctness and status. Failures stay visible with their exact model and suite; historical runs are labelled.</li>
+        <li>Axis is 0–100 with ticks; bar width is the value; every label stays inside the viewport.</li>
+        <li><strong>Run a benchmark</strong> is the single primary. <strong>Run a benchmark</strong> and <strong>Select all compatible</strong> exist today; suite names, compatible inventory and result values are marked <strong>Proposed</strong> or <strong>Demo</strong>, never an availability proof. Failures stay listed rather than filterable.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>Confirmation keeps the original model set even if the selection changes.</li>
+        <li>Never accept a truncated answer, failed oracle, reduced context or partial repeat.</li>
+        <li>A spent failure is preserved, not replayed unchanged.</li>
+        <li>A transient inventory failure must not clear the selection.</li>
+        <li>At 1024 results stay reachable by scrolling, with no value outside the frame.</li>
+      </ul>
+    </article>
+
+    <article class="note">
+      <h3>Dialogs &amp; states</h3>
+      <div class="tagline">Explicit consequences</div>
+      <h4>Intended changes</h4>
+      <ul>
+        <li>Load confirmation shows the exact model name and mono id, consequence copy, and one primary action; backdrop and Escape cancel.</li>
+        <li>Profile settings are read-only: mono arguments, copy inside the block, close only.</li>
+        <li>Loading uses an indeterminate bar, phase and elapsed time; no invented percentage.</li>
+        <li>State gallery covers offline, empty search, empty logs, action error and the Loaded / Selected / Available row states, each saying what happens next.</li>
+      </ul>
+      <h4>Constraints</h4>
+      <ul>
+        <li>Dialog widths 480 and 640; only dialogs may use the largest radius.</li>
+        <li>Focus is trapped and returned; Escape cancels; destructive actions always confirm.</li>
+        <li>The loading overlay is suppressed while a benchmark runs.</li>
+        <li>Section errors are inline; toasts only report an action result.</li>
+      </ul>
+    </article>
+
+  </div>
+</section>
+
+
+<script>
+(function(){
+  "use strict";
+  var app = document.getElementById('app');
+  var stage = document.getElementById('stage');
+  var scaler = document.getElementById('scaler');
+  var fitToggle = document.getElementById('fitToggle');
+  var zoomLabel = document.getElementById('zoomLabel');
+  var SIZES = {'1024':[1024,700],'2560':[2560,1440]};
+  var vp = '1024';
+
+  function fit(){
+    var size = SIZES[vp];
+    if(!fitToggle.checked){
+      app.style.transform = 'none';
+      scaler.style.width = size[0] + 'px';
+      scaler.style.height = size[1] + 'px';
+      zoomLabel.textContent = '100%';
+      return;
+    }
+    var availW = stage.clientWidth - 32;
+    var availH = Math.max(320, window.innerHeight - stage.getBoundingClientRect().top - 24);
+    var scale = Math.min(1, availW / size[0], availH / size[1]);
+    app.style.transform = 'scale(' + scale + ')';
+    scaler.style.width = (size[0] * scale) + 'px';
+    scaler.style.height = (size[1] * scale) + 'px';
+    zoomLabel.textContent = Math.round(scale * 100) + '%';
+  }
+
+  function setVp(next){
+    vp = next;
+    var size = SIZES[vp];
+    app.style.width = size[0] + 'px';
+    app.style.height = size[1] + 'px';
+    document.querySelectorAll('[data-vp]').forEach(function(b){
+      var on = b.dataset.vp === vp;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    fit();
+  }
+
+  function setGroup(selector, attr, value){
+    document.querySelectorAll(selector).forEach(function(b){
+      var on = b.dataset[attr] === value;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function go(page){
+    document.querySelectorAll('[data-page-panel]').forEach(function(p){
+      p.classList.toggle('is-active', p.dataset.pagePanel === page);
+    });
+    document.querySelectorAll('.navitem[data-goto]').forEach(function(n){
+      n.classList.toggle('is-on', n.dataset.goto === page);
+    });
+    document.querySelectorAll('.rtab[data-goto]').forEach(function(t){
+      var on = t.dataset.goto === page;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-selected', String(on));
+      if(on){ document.getElementById('intentText').textContent = t.dataset.intent || ''; }
+    });
+    fit();
+  }
+
+  document.querySelectorAll('[data-goto]').forEach(function(b){
+    b.addEventListener('click', function(){ go(b.dataset.goto); });
+  });
+  document.querySelectorAll('[data-vp]').forEach(function(b){
+    b.addEventListener('click', function(){ setVp(b.dataset.vp); });
+  });
+  document.querySelectorAll('[data-conn]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var offline = b.dataset.conn === 'offline';
+      app.classList.toggle('is-offline', offline);
+      setGroup('[data-conn]', 'conn', b.dataset.conn);
+    });
+  });
+  document.querySelectorAll('[data-logs-mode]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var mode = b.dataset.logsMode;
+      document.querySelectorAll('.logdock').forEach(function(d){ d.dataset.state = mode; });
+      setGroup('[data-logs-mode]', 'logsMode', mode);
+    });
+  });
+  document.querySelectorAll('[data-logs-toggle]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var dock = b.closest('.logdock');
+      var open = dock.dataset.state === 'open' || (dock.dataset.state === 'auto' && app.offsetWidth >= 1500);
+      dock.dataset.state = open ? 'closed' : 'open';
+      b.setAttribute('aria-expanded', String(!open));
+      setGroup('[data-logs-mode]', 'logsMode', dock.dataset.state);
+    });
+  });
+  document.querySelectorAll('[data-inspector-toggle]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var panel = b.closest('.inspector');
+      var open = panel.classList.toggle('is-open');
+      b.setAttribute('aria-expanded', String(open));
+    });
+  });
+  fitToggle.addEventListener('change', fit);
+  window.addEventListener('resize', fit);
+  setVp('1024');
+  go('server');
+})();
+</script>
+</body>
+</html>
+

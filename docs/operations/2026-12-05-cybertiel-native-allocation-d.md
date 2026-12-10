@@ -1,8 +1,8 @@
-# 2026-12-05 - CyberTiel native allocation bundle moved to D: and model retirement
+﻿# 2026-12-05 - CyberTiel native allocation bundle moved to D:, model retirement, app rename
 
 Owner instruction: start the app and load CyberTiel; delete Qwopus3.8 27B Coder
 Flash and both Strata Coder IQ1_M entries (library and weights); "we don't use H
-anymore". The app rename was also requested and is tracked separately.
+anymore"; the app is called Interfence Engine.
 
 ## What was wrong
 
@@ -92,10 +92,10 @@ OWNED_ROOT = Path(os.environ.get("STRATA_NATIVE_ALLOCATION_ROOT")
 The deployed controller source moved to
 `D:\Codex\strata\runtime\cybertiel-native-allocation-d-2026-12-05` (26 modules,
 same owner string) and `runtime\controller-source.json` now pins the new directory
-and hashes; `start_runtime.py` verified them on start. `snapshot_deployment.py` selects the
-new snapshot directory; the restore assertions read `runtime_directory` from
-the manifest. The snapshot check reports disagreement with the recorded hashes
-without changing them; `--write` is required to refresh the manifests.
+and hashes; `start_runtime.py` verified them on start. `snapshot_deployment.py`
+selects the dated directory. The restore tests read `runtime_directory` from the
+manifest. A normal snapshot check reports drift without rewriting metadata;
+only `--write` refreshes it.
 
 The CyberTiel profile
 (`profiles\cybertiel35b-q4xl-mtp-cpuvision-u256-mtp3-t10-cache-adaptive-cold-mtp-v3.json`,
@@ -120,8 +120,9 @@ Catalog backup: `D:\Codex\strata\models.json.before-retire-owopus-coder-20261205
   the user-local `expert-profile-coder.bin`.
 - Retained unregistered recipes: the three profile files, because
   `strata-coder-uncensored-latest.json` is also the launcher host/port config.
-  OpenCode requests must use the catalog id `cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp`;
-  the controller rejects the backend alias `cybertiel-35b` with 404.
+  `open-code-strata.ps1` now points at the CyberTiel profile and the catalog id
+  `cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp` (the controller rejects the backend
+  alias `cybertiel-35b` with 404).
 - `models.json` default model is now `cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp`
   (12 entries remain).
 
@@ -161,9 +162,47 @@ exist) instead of the real 11,384-byte guarded launcher. Any packaged app whose
 controller was offline would fail its "Start controller" path. `build.ps1` now
 copies `scripts\runtime\strata-latest.ps1`.
 
-The source-only follow-up records the rename and verified launcher payload.
-It does not replace or commit the distributed executable. The recorded
-executable hash is historical verification of the December 5 build.
+## OpenCode integration (2026-12-06)
+
+OpenCode v2.4.3 lists the local controller as provider `strata`, with exactly two
+models and nothing else:
+
+- `strata/cybertiel` -> catalog id `cybertiel-35b-a3b-ud-q4_k_xl-mtp-llamacpp`
+- `strata/ornith` -> catalog id `ornith-1.5-9b-q8_0-llamacpp-pageable-b12177-msvc-greedy-draft`
+
+The block lives in `~/.config/opencode/opencode.jsonc` (backup
+`opencode.jsonc.bak-pre-strata-20261206`):
+
+```json
+"strata": {
+  "name": "Strata (local)",
+  "env": ["STRATA_API_KEY"],
+  "package": "@opencode/ai/providers/openai-compatible",
+  "settings": {
+    "baseURL": "http://<controller-host>:8082/v1",
+    "apiKey": "{env:STRATA_API_KEY}",
+    "transport": "http"
+  },
+  "models": { "cybertiel": { ... }, "ornith": { ... } }
+}
+```
+
+`modelID` must be the catalog id. The backend alias `cybertiel-35b` is rejected by
+the controller with 404, because the controller resolves models against the
+catalog before proxying.
+
+Credentials come from the stored `strata` integration in the OpenCode auth store
+(`credential.integration_id = 'strata'`, label `Strata local (LAN 8082)`); the
+`STRATA_API_KEY` template is only a fallback. No key is written into the config
+file, which is tracked by the `~/.config/opencode` git repository.
+
+Verified through the CLI after `opencode reload`:
+
+- `opencode models` lists `strata/cybertiel` and `strata/ornith`.
+- `opencode run --model strata/cybertiel "..."` answered `local model online`.
+- `opencode run --model strata/ornith "..."` answered `ornith online` (34 s,
+  including the controller's model switch).
+- Switching back to CyberTiel answered again and left it loaded.
 
 ## Limits
 
@@ -172,6 +211,5 @@ executable hash is historical verification of the December 5 build.
 - The cold-boundary MTP prefill fix is not active (see above).
 - Interactive memory guards are unchanged (200 MB RAM/commit defaults); benchmark
   guards and the no-promotion rule are unchanged.
-- Nine historical benchmark profiles were preserved with their matching catalog
-  and manifest pins. They still reference H: bundles and stay unloadable under
-  the default D: root until migrated and separately verified.
+- Paused benchmark profiles still pin H: manifests and stay unloadable until they
+  are migrated to D:.

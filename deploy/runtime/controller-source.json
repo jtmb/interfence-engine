@@ -9,15 +9,15 @@
     "generation_meter.py": "1521e08e828499ee2735aef19719921a982e5b847359dc5bac5e68ae18806ec0",
     "lmstudio_backend.py": "61446727999d6147facba678a100341f29ac9c4192a172c11e35f42a257780c7",
     "lmstudio_meter.py": "8619b280a3da5e2d5966f4d476961476568670d10c1436c5769a65d2a39ac180",
-    "guarded_qwen_backend.py": "5ac68a3d8b71f4aaa3418a39dbf03b09394f2501366f4a7a8cd9761cd2d7ea16",
-    "qwen36_allocation_guard.py": "2c881f52bfc26b005679a9117cb7460bb990f65165041caa6fc36e47fa287968",
+    "guarded_qwen_backend.py": "48b8bd1d2706c14275c09f68a6e8ad3ca10172c331985022063d7b6296288520",
+    "qwen36_allocation_guard.py": "8bde80563f5c6b233e50f04337ed8687a278bb34a0dc855c4718bd91cd6bf2ed",
     "cybertiel_model.py": "46a28ffe6ee2ca8f6c990f48481d03eb19443f8b18ba4ee469021308d66633f2",
     "qwopus_model.py": "e686f5a9a21394f910ac9508b8b88fcdb44d70930a706227a44ddb146ca2bbb9",
     "bonsai_model.py": "8f16d56caaef12d62da5ed1c4e4190d83c0cd0fb6e00b688b9689bd567824974",
     "model_library.py": "205695df8a75706fa4b5b7a0edcb6fd7c4df68620c15dc9a3bed5508f3ccceff",
     "backend_updates.py": "087016871818327c973be2ed47d4b056f1ad0a54851ebbd469b0867d675590e7",
-    "agentic9b_runtime.py": "33693b9e0b74df3f0c0c7b9c032b3c2f21ebfedbfe203204b40f9fdebdb7f415",
-    "agentic9b_models.py": "a762ad6e12d91e5b71c6edb6b4f4919362c8edd168986732d5d8613d8acaf19b",
+    "agentic9b_runtime.py": "fb34ed5942eefca812a1e87c7dddd479814eb2cf9d4c51f97064343f288bbc07",
+    "agentic9b_models.py": "4bde228ce8ffe2291e52b48650cad66323f2569841e366241c163b6945f6ec76",
     "interactive_guard_settings.py": "99796f27274b04fa09c5e1e697822a23be300c0d11e401c932a04485319154c5",
     "benchmark_service.py": "1b1978d38c437ffb8aadd7b21727bab27b3adbca5a27ef2003b2b409bb7d296e",
     "benchmark_datasets.py": "a354311da26daf26f3d9b958eb5c76699062d97de7004949c63d20831b38c395",
@@ -27,6 +27,7 @@
     "native_log_observer.py": "c98319cbabcaf905f4891380d7e9360ff473cc146592d0969069e384c2d12de2",
     "allocation_adapters.py": "c87dde0d2222ade82b76d810a8dbf22d1fe0bfcae506e2c3596eccc7853cc701",
     "physical_residency.py": "db740e0332625a495ca26c49f674eabb71752f2e10af14245915daba6258b841",
-    "native_allocation_runtime.py": "5f852ff2c8e9de33d18dbe7e9d73ce10eb8da8f41f54d6b39ba85d6214230369"
+    "native_allocation_runtime.py": "5f852ff2c8e9de33d18dbe7e9d73ce10eb8da8f41f54d6b39ba85d6214230369",
+    "qwen4_runtime.py": "26dc45b3761309b94ef9a4b04ba62cbb23dab225c937ab29dd5eb7ef41b09df6"
   }
 }

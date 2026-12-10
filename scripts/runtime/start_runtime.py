@@ -3,7 +3,7 @@ import argparse,hashlib,json,pathlib,subprocess,sys
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--initial-model',help='Initial unloaded selection; catalog default is preserved')
 args=parser.parse_args()
-root=pathlib.Path(r'D:\Codex\strata');control=root/'candidate-0.1.52/control';runtime=root/'runtime'
+root=pathlib.Path(r'D:\Codex\strata');control=root/'candidate-0.1.75.2/control';runtime=root/'runtime'
 config=root/'models.json';cfg=json.loads(config.read_text('utf-8-sig'))
 source=pathlib.Path(__file__).with_name('model_controller.py')
 deployment=runtime/'controller-source.json'

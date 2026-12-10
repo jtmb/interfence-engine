@@ -218,27 +218,29 @@ the app still leaves the controller alone. The normal idle policy is unchanged.
 
 ## Build
 
-From the **`libs/interfence-engine` component root**, in Windows PowerShell:
+From the **repository root**, in Windows PowerShell:
 
 ```powershell
-./scripts/runtime/build-interfence-engine.ps1
+./build.ps1
 ```
 
-Use `-InstallRust` only for the first D:-scoped toolchain installation. The existing
-Windows MSVC linker/toolchain must be available. Dependencies are pinned in
-`Cargo.lock`; builds use `--locked` and two compile jobs.
+`build.ps1` resolves `cargo` from `PATH`, `CARGO_HOME` or
+`%USERPROFILE%\.cargo\bin`; use `-InstallRust` for a first, minimal toolchain
+under `%LOCALAPPDATA%\interfence-engine` (the installer is SHA256-verified and
+PATH is not changed globally). The Windows MSVC C++ build tools must be
+available. Dependencies are pinned in `Cargo.lock`; builds use `--locked`.
 
-Generated output stays under `D:\Codex\strata\interfence-engine`. The build checks
-for 15 GiB free on C: and 18 GiB on D: before its 3 GiB peak estimate. It packages:
+Cargo output goes to the user temp directory (`-TargetDir` overrides it), never
+into this repository, and the packaged result is written to `app/`:
 
 ```text
-interfence-engine.exe        Native app, with embedded Windows icon
-interfence-engine.ico        Multi-resolution desktop icon
-README.md                   This guide
-assets/logo.svg             Editable vector source
-control/strata-latest.ps1    Existing guarded lifecycle launcher
-control/start_runtime.py    Existing pinned-source bridge
-control/backend_updates.py Verified, side-by-side backend update helper
+app/interfence-engine.exe    Native app, with embedded Windows icon
+app/interfence-engine.ico    Multi-resolution desktop icon
+app/README.md                This guide
+app/assets/logo.svg          Editable vector source
+app/control/strata-latest.ps1    Existing guarded lifecycle launcher
+app/control/start_runtime.py     Existing pinned-source bridge
+app/control/backend_updates.py   Verified, side-by-side backend update helper
 ```
 
 The logo is an architectural **I/E monogram joined by one blue bridge**: the
@@ -249,7 +251,7 @@ source assets.
 
 ### Focused tests
 
-With the D:-scoped Cargo/Rust environment used by the build helper:
+With the same toolchain resolution as `build.ps1`:
 
 ```powershell
 cargo test --release --locked --manifest-path scripts/runtime/interfence-engine/Cargo.toml
@@ -271,7 +273,7 @@ the real Windows app separately; none of these checks qualifies a TPS upgrade.
 | Model details missing | Inspect the saved profile; the UI intentionally shows unknown values as — |
 
 Runtime operations and verification history are documented in
-`docs/operations/interfence-engine.md` in the `libs/interfence-engine` component.
+`docs/operations/interfence-engine.md` at the repository root.
 ## Memory guards and loading overlay delivered — 2026-11-10
 
 The native controls and overlay are built, installed and visually inspected.

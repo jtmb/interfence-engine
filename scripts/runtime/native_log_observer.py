@@ -11,8 +11,23 @@ class NativeLogObserver:
         self.partial = {path:'' for path in self.paths}
         self.tail = ''
         self.allocations = parse('')
+        self._copied_mode_conflict = False
         self.backlog = 0
         self.bytes_read = 0
+
+    def _merge_copied_confirmation(self, parsed):
+        compatible_modes = (None, 'none', 'mmap_disabled_other_mode_unknown')
+        # The summary gives the last mode. An earlier conflicting record still counts.
+        self._copied_mode_conflict = parsed.get(
+            'resolved_load_mode'
+        ) not in compatible_modes or any(
+            self.parse(line).get('resolved_load_mode') not in compatible_modes
+            for line in parsed.get('load_mode_evidence') or ()
+        )
+        if self._copied_mode_conflict:
+            self.allocations['copied_loader_confirmed'] = None
+        elif parsed.get('copied_loader_confirmed') is True:
+            self.allocations['copied_loader_confirmed'] = True
 
     def read(self):
         self.backlog = 0
@@ -29,13 +44,31 @@ class NativeLogObserver:
             self.offsets[path] += len(data); self.bytes_read += len(data)
             self.backlog += max(0, stat.st_size-self.offsets[path])
             text = self.partial[path] + data.decode('utf-8',errors='replace')
+            complete_end = text.rfind('\n') + 1
             parsed = self.parse(text)
             for key, value in parsed.items():
-                if isinstance(value,list):
+                if key == 'copied_loader_confirmed':
+                    # A missing record leaves confirmation alone; only complete
+                    # records can confirm or disqualify this load.
+                    if (
+                        complete_end
+                        and not self._copied_mode_conflict
+                        and (
+                            value is True
+                            or parsed.get('resolved_load_mode') is not None
+                        )
+                    ):
+                        complete = (
+                            parsed
+                            if complete_end == len(text)
+                            else self.parse(text[:complete_end])
+                        )
+                        self._merge_copied_confirmation(complete)
+                elif isinstance(value,list):
                     previous = self.allocations.get(key) or []
                     self.allocations[key] = (previous + [item for item in value if item not in previous])[-64:] or None
                 elif value is not None: self.allocations[key] = value
-            self.partial[path] = text.rsplit('\n',1)[-1][-64*1024:]
+            self.partial[path] = text[complete_end:][-64*1024:]
             self.tail = (self.tail + data.decode('utf-8',errors='replace'))[-self.tail_bytes:]
         return self.tail
 

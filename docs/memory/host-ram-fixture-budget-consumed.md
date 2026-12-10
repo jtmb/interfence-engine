@@ -1,0 +1,5 @@
+---
+{"version":1,"scope":"repo","owner":"opencode-memory","id":"host-ram-fixture-budget-consumed","title":"The Host-RAM synthetic fixture budget stays consumed without receipts","tags":["host-ram","verification","ownership"],"kind":"tested-lesson","updated":"2026-12-06","verified":"2026-12-06","sources":["scripts/checks/verify_host_ram_candidate.py","docs/operations/2026-12-06-host-ram-probe-loader.md"]}
+---
+
+The successful loader retry spent the only authorized synthetic fixture retry. Preserve both receipts as evidence, not as switches that grant execution. The verifier declares the budget consumed in source and refuses both execution modes even if their receipts are absent. An isolated copy of only the pinned original previously reopened the slot; after the change it refuses without loading a model or initializing the GPU. Offline compilation remains available.
