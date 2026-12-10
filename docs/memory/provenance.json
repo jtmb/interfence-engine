@@ -1,21 +1,490 @@
 {
   "notes": {
-    "artifact-root": {
-      "applied": "2026-11-24T23:53:09+00:00",
-      "note_sha256": "fb3da26e1c343ceeaf77900289a9652b090e6cb98892ffc51b68df1d5b559e55",
+    "adaptive-mapped-profile-throughput": {
+      "applied": "2026-12-06T15:03:34+00:00",
+      "note_sha256": "933eec0b2127a85c3af588c5253011e250da4b199940617c4c91ca642d7d8e02",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T15:03:34+00:00",
+        "reference": null
+      },
+      "sources": {
+        "docs/operations/2026-12-06-cybertiel-frozen-8k-live-control.md": "d3589ee59af394741817b7959ee55446e668ae56d4ea16cb920039a0523f09e5",
+        "docs/operations/2026-12-06-cybertiel-throughput-attribution.md": "17dc3a8adc86fb44f36161b4c4d701a45658931bb95778157eb6e8ff40026004"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "admission-marker-liveness": {
+      "applied": "2026-12-06T15:27:37+00:00",
+      "note_sha256": "090b64821fc86a13cb779d898f07543fe1f1de0ad7739b97c45ac403291e7a74",
       "origin": "user-instruction",
       "review": {
         "basis": "user-instruction",
-        "recorded": "2026-11-24T23:53:09+00:00",
-        "reference": "Owner message 2026-11-24: 'we are on windows. remove any H drive dependencies' and 'artifacts go in an artifacts folder'"
+        "recorded": "2026-12-06T15:27:37+00:00",
+        "reference": "Re-reviewed 2026-12-06 after the retry harness change; the liveness rule and its 17 focused tests are unchanged in substance"
       },
       "sources": {
-        "AGENTS.md": "e6d62cd2d49f2af8b802d359b4b41eb32345c566ba470cdf589c971b51dbe496",
-        "artifacts/README.md": "a13e4049ffb87e3cabaa3b96f95a9458e18514b1a607d0e8e483579a5ab6af1a",
-        "scripts/runtime/artifact_root.py": "7414d540b1af82ed03cacfb666a794578fcb2475e4a1aff097c2a574c413eb2b"
+        "docs/operations/2026-12-06-cybertiel-host-ram-comparison.md": "c62b37ba2cfdbf681ab4381baeff39382869c2147c06952edbbc3c5a642edf2c",
+        "scripts/checks/test_host_ram_admission.py": "62aead35826430389712d13f72d002ebe875cfe4aa7212c5fb0395019e26ac0c",
+        "scripts/checks/verify_host_ram_candidate.py": "c9b3dc86edfa0fd48bdf74fb90708b24bcf51049a302fa65ed8f37d6b6938c1c",
+        "scripts/runtime/guarded_qwen_backend.py": "9f737ca0cdecd2adaa1f09c20df6bea431f0ac16fcd23a72cb0968862b70c12f"
       },
-      "updated": "2026-11-24",
-      "verified": "2026-11-24"
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "artifact-root": {
+      "applied": "2026-12-06T05:01:46+00:00",
+      "note_sha256": "af770b2811e804263bcbfb046cf1ecaec886416f2b53df3a5056b4959544b3d4",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T05:01:46+00:00",
+        "reference": "owner chat 2026-12-05: we do not use H anymore"
+      },
+      "sources": {
+        "AGENTS.md": "ee12b5964661f337c4f5c0a977e5a195cce070b9801f24a452219c1104c9347f",
+        "artifacts/README.md": "a13e4049ffb87e3cabaa3b96f95a9458e18514b1a607d0e8e483579a5ab6af1a",
+        "scripts/runtime/artifact_root.py": "7414d540b1af82ed03cacfb666a794578fcb2475e4a1aff097c2a574c413eb2b",
+        "scripts/runtime/native_allocation_runtime.py": "d9a69fb3c66c56f910e40e0ddc28512a1aed95b69c9100df675a69de50cf8ea9"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "backend-working-set-sampled-status": {
+      "applied": "2026-12-08T14:06:30+00:00",
+      "note_sha256": "406245bf2ddfb7d9ea77ad0cd57a80691c8e28c78ea9b43d1bc96fcb91c5ce87",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-08T14:06:30+00:00",
+        "reference": null
+      },
+      "sources": {
+        "scripts/checks/test_guarded_qwen_backend.py": "4b7abb14b392af2ff7ef8a3dabdcab17fb6914997388cfd3bebd7b6c2fcfa5ce",
+        "scripts/runtime/guarded_qwen_backend.py": "d9ee8a6b8d0e869005c07ab12800a39c9a8c004e24d6d22282350baf7e0915d9",
+        "scripts/runtime/interfence-engine/src/engines_ui.rs": "f19ce579d72b1d1c418b0aaa062662fce0d99e33fb129daafd0d4660490bc924"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
+    },
+    "cold-boundary-candidate-stays-offline": {
+      "applied": "2026-12-06T15:03:34+00:00",
+      "note_sha256": "eba3d4b4d1baf96c90559c4b5e69d7fd643268946476668bb2b4362f4a5b3adf",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T15:03:34+00:00",
+        "reference": null
+      },
+      "sources": {
+        "AGENTS.md": "ee12b5964661f337c4f5c0a977e5a195cce070b9801f24a452219c1104c9347f",
+        "docs/operations/2026-12-06-cybertiel-frozen-8k-live-control.md": "d3589ee59af394741817b7959ee55446e668ae56d4ea16cb920039a0523f09e5",
+        "docs/operations/2026-12-06-cybertiel-shader-provenance.md": "7dd29045e0ccda2052a0bdf4bf0e02e5a3aa64a6a9335b226dc3dbf4d8afc0cc"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "cybertiel-domain-v2-predeclaration-immutable": {
+      "applied": "2026-12-06T12:00:55+00:00",
+      "note_sha256": "b419877bfb23fc2d6fe2c7c574cf302573c011c44590d8278bfcb3d18500e7a3",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:00:55+00:00",
+        "reference": "2026-12-06 assignment: fixed GPU placement versus request admission; historical-only H-drive snapshot; immutable November domain-v2 plan and exact path-only skips. Evidence reviewed at checkout based on 7011bfd328a4b29e51d436359f5d8e14c6947291."
+      },
+      "sources": {
+        "docs/operations/2026-12-06-cybertiel-frozen-ubatch-tests.md": "9e3818dc10d10ddda7de5b34c0c66b3ee6107bae29155281cc9199e6d85b1b1f",
+        "scripts/checks/test_cybertiel_ubatch_screen.py": "e602403879db095439322cea41a46401f0cb6368e20fa148c41f7efbac4a45c1"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "cybertiel-fixed-gpu-placement": {
+      "applied": "2026-12-06T12:00:55+00:00",
+      "note_sha256": "a07ad88e25c36710529c5a5e4135f71244237a4030ee6c0ac79cfaf54820b9c4",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:00:55+00:00",
+        "reference": "2026-12-06 assignment: fixed GPU placement versus request admission; historical-only H-drive snapshot; immutable November domain-v2 plan and exact path-only skips. Evidence reviewed at checkout based on 7011bfd328a4b29e51d436359f5d8e14c6947291."
+      },
+      "sources": {
+        "docs/operations/2026-12-06-cybertiel-vram-limit.md": "bd9389c8c688d454ebe0d3e6830fd59052a596b25edd69c122ade1bb9fa17779",
+        "scripts/runtime/residency_policy.py": "23f78c1197ca040f036a86f8fc4c99e92e427799846d91b75843b0c172894c2c"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "december-5-retrospective-source-only": {
+      "applied": "2026-12-06T12:28:19+00:00",
+      "note_sha256": "b5dfc1531fb6218bf4c4bc8102acb37d576a13931f362c6d6a809bc49cbd324f",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:28:19+00:00",
+        "reference": "Owner interactive question, 2026-12-06, historical binary scope for December 5 app rename and D-drive migration: Keep source-only (Recommended). Board card mxbfs4tm-1e-86la54, comment mxbtguvl-55-723ns4; delivery revisions 8e895dd and ef1badf."
+      },
+      "sources": {
+        "HANDOFF.md": "665775b4f730230746c845d1ae434093873ae7d28e7d4cf5e891d303ca153921",
+        "docs/operations/2026-12-05-cybertiel-native-allocation-d.md": "62df1c1c6244f6f9c8d8a3a40966006a5760e4b196f43917b727f15c496abd42"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "deployment-verification-read-only": {
+      "applied": "2026-12-06T12:19:25+00:00",
+      "note_sha256": "c333d7ee34baf2d959598cc94b4aca9416a8e7a80c39105b36a28ae1294835fc",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:19:25+00:00",
+        "reference": "2026-12-06 owner assignment: verification must be strictly read-only; only --write may update deployment metadata. Verified source diff and regression coverage at 8e895dd30b59bdcbaeec4e8f286ef4c26c5beaca and current working tree."
+      },
+      "sources": {
+        "deploy/README.md": "e3906c5bbe09678d1bf96ca28263d3ed257d1598735c18f1f4e77e653347e51a",
+        "scripts/checks/test_restore_strata.py": "d0532fb4d6ead77a338ecaaff733c9b2452ec0cabb2824d20e13ff01e0efadcb",
+        "scripts/runtime/snapshot_deployment.py": "8d52771b69e25165ca05a36972b10fa4a7430cc61bd62adf99eecc7e42089e2a"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "expert-placement-gate-up-pair-completeness": {
+      "applied": "2026-12-09T05:09:36+00:00",
+      "note_sha256": "d5cf8f9b7db58870a94828b4477158c3b2e2dbcb19dbd8fc993d3d6518e852eb",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-09T05:09:36+00:00",
+        "reference": "2026-12-08 offline source-level receipts: gate/up pair completeness (focused 20 OK exit 0; full CPU 842 run, 33 skips, exit 0) and reserve source-pin refresh after the same expert_placement.py change; reserve evidence and claims unchanged and not re-run; independent re-review pending."
+      },
+      "sources": {
+        "artifacts/checks/2026-12-08_expert-placement-pair-completeness-focused.log": "c17e7f389e83091116e908c1285b0ada259d83d32619bafb9158587f242c6990",
+        "artifacts/checks/2026-12-08_expert-placement-pair-completeness-full-cpu.log": "5cf183af4ce6176912ae9eb384f873a0451117f9da38aa4e18acb4dc0d991928",
+        "artifacts/checks/2026-12-08_expert-placement-pair-completeness.log": "055f55067fcdcf68379ab205659a0e856c5270e543c495f1d94ba42421b3465d",
+        "scripts/runtime/expert_placement.py": "fce724ad8063e9cc98774b171810e4ca54184050eb8ab34e6eda9f40fdac7933"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
+    },
+    "expert-placement-reserve-refusal": {
+      "applied": "2026-12-09T05:09:36+00:00",
+      "note_sha256": "95804c5f635bbded3faec89ebb44544c9796e128a2f7b34b2a181c2257214364",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-09T05:09:36+00:00",
+        "reference": "2026-12-08 offline source-level receipts: gate/up pair completeness (focused 20 OK exit 0; full CPU 842 run, 33 skips, exit 0) and reserve source-pin refresh after the same expert_placement.py change; reserve evidence and claims unchanged and not re-run; independent re-review pending."
+      },
+      "sources": {
+        "artifacts/checks/2026-12-08_expert-placement-reserve.log": "c34e2d95b30c0a66f89b64a9cb5ece25a43ca830637797f33c3255cd73801273",
+        "scripts/runtime/expert_placement.py": "fce724ad8063e9cc98774b171810e4ca54184050eb8ab34e6eda9f40fdac7933"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
+    },
+    "h-drive-snapshot-historical-only": {
+      "applied": "2026-12-06T12:00:55+00:00",
+      "note_sha256": "36aa30fd36cb5a67de5052344d1a5fe38b8dd7ff3736baf2a380ce305287fe94",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:00:55+00:00",
+        "reference": "2026-12-06 assignment: fixed GPU placement versus request admission; historical-only H-drive snapshot; immutable November domain-v2 plan and exact path-only skips. Evidence reviewed at checkout based on 7011bfd328a4b29e51d436359f5d8e14c6947291."
+      },
+      "sources": {
+        "deploy/manifest.json": "f148739b58a51ba53603313fff69b1931d4498d996719632cfa6a64090c3abf5",
+        "docs/operations/2026-12-06-h-drive-deployment-inventory.md": "2ec089ee07b26a46cae149992ef5122f5f50b0e49a20f781c6db6700881b8378"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "host-ram-dual-guard-position": {
+      "applied": "2026-12-06T20:40:52+00:00",
+      "note_sha256": "2c8f5b0f64c3f1fa7b5e475dc3d86c896a356ef057c95ab224540e949a832b02",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T20:40:52+00:00",
+        "reference": null
+      },
+      "sources": {
+        "docs/operations/2026-12-06-host-ram-dual-guard-wiring.md": "433c2a11411034dece70cab9f90e4aa550764607d1ca6ff43cbb1a7026b506c7",
+        "scripts/checks/test_qwen36_allocation_guard.py": "c3c6d613bd57cf8413da01e28bdd6f1daaf3e88c48c25615fad8cc1d8c7509a3",
+        "scripts/runtime/qwen36_allocation_guard.py": "1f2099bffea329a0f1291d3246d25d7bf26910a8abaa05df0850aaeb09637e6f"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "host-ram-fixture-budget-consumed": {
+      "applied": "2026-12-06T20:23:57+00:00",
+      "note_sha256": "da60d093072c9cd92d930c57657fd849fdddecbbc8df43689ef9f8ff349f36f6",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T20:23:57+00:00",
+        "reference": null
+      },
+      "sources": {
+        "docs/operations/2026-12-06-host-ram-probe-loader.md": "87fddf1262eea6da0561fcea53e491ef57b06bf0432a7a3fc44b6f0dfcdbb7c9",
+        "scripts/checks/verify_host_ram_candidate.py": "ea092177a491fcf56aa357bbc5a861e9ea2e4fb9a0e6bad9467a2452ff8924f0"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "immutable-model-profile-revisions": {
+      "applied": "2026-12-08T06:10:52+00:00",
+      "note_sha256": "d30652f90f883f8b956910d18754ee496ca3ac00172795eb278f4b2ccefbe063",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-08T06:10:52+00:00",
+        "reference": "card mxe9j9oa-4-x7xk6i"
+      },
+      "sources": {
+        "scripts/checks/test_model_profile_versions.py": "a460776b1a8370cdd01173c33fcbb59469cbecafc0672c91d59166ec280fd0e5",
+        "scripts/runtime/model_profile_versions.py": "5c240e96d15fd8050a82a82cdeec6f36e5255acd9f8de205887de5328b1ef4f2"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
+    },
+    "interactive-load-fallback-guard-invariant": {
+      "applied": "2026-12-06T13:09:42+00:00",
+      "note_sha256": "787fee5fe718f1e4807c4d1929bfa7b25bfae087afe9cf2df3eef91a618ac1a0",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T13:09:42+00:00",
+        "reference": "2026-12-06 independent offline reviewer ACCEPT as reported in assignment; six fallback and 77 allocation-guard tests, source and offline evidence reviewed in working tree based on ef1badf7a5e568c26ecc137fefb0cd6b2d9fba9a."
+      },
+      "sources": {
+        "docs/operations/2026-12-06-copied-ram-control.md": "5b5ebadde6a822b92a9c9f281a2e50ed79c6049ed5d3d1161733103624dc35a6",
+        "docs/operations/2026-12-06-ram-fallback-selection.md": "71c1ea83d5981d2cfc0dd688826196acacbedd02e1d4ab48a22c9cf84927bf65",
+        "scripts/runtime/interactive_load_fallback.py": "d240e5196cf84cb5d63defef89e7c024f8ba10f49c303d18e1dde474eedf17b2",
+        "scripts/runtime/qwen36_allocation_guard.py": "8edc2ad928dff93504d300f3fe18e8198180276b12e3d665063f161fcd465ae9"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "memory-guards-residency-status-contract": {
+      "applied": "2026-12-06T12:15:01+00:00",
+      "note_sha256": "0224c57e5043cfa7b5cdbe0762a19d11f91a4294eb10242a6692f6b49376b559",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:15:01+00:00",
+        "reference": "2026-12-06 memory assignment: preserve the completed-source Memory guards status contract without claiming activation. Sources reviewed in working tree based on 7011bfd328a4b29e51d436359f5d8e14c6947291."
+      },
+      "sources": {
+        "docs/operations/2026-12-06-residency-app-status.md": "44d9d862741da2cafc5407879608361a2f8d7ad4ce2be1f44b4ce34571ea1519",
+        "scripts/runtime/guarded_qwen_backend.py": "922b677d6324c6e04ce0accf3077f8406b8bfb27b170a2013468063fb93d926a",
+        "scripts/runtime/interfence-engine/src/guards.rs": "4ee990faab67f1127e7c7d96efd6d77ac7e30dc57629477ebcd1adb4c7aa8fb6"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "native-allocation-root-d": {
+      "applied": "2026-12-06T12:35:31+00:00",
+      "note_sha256": "ef65174d2731e6513cbd2bd59d49bfdb9b45c86769c0fc2fdd5ce8b8c709fad0",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T12:35:31+00:00",
+        "reference": "Preserve the December 5 owner D-root decision; December 6 instruction refreshes the shader observation from the completed offline comparison. Checkout base ef1badf7a5e568c26ecc137fefb0cd6b2d9fba9a."
+      },
+      "sources": {
+        "docs/operations/2026-12-06-cybertiel-shader-provenance.md": "4798703c89715fa1ef31caa73465d99d7c7806a3d308c17e6c4bb20d1de3875a",
+        "scripts/runtime/native_allocation_runtime.py": "d804019b3c8466d70a808f318c35f9c2bb2f0de1bfd8faf40ab31117c2a64240"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "native-workspace-anchor-containment": {
+      "applied": "2026-12-09T02:43:48+00:00",
+      "note_sha256": "2e44e180acad9ab5e1cae84e0e9e5ef16b485ff660f1d34cb85ce1203b64b816",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-09T02:43:48+00:00",
+        "reference": "Prior independent GPT-6 Sol review ACCEPT (reported in the assignment); receipt artifacts/checks/2026-12-08_native-workspace-anchor-containment.log"
+      },
+      "sources": {
+        "artifacts/checks/2026-12-08_native-workspace-anchor-containment.log": "61d291e57169eedd9a659be1b370444c16c912e431b6ebe6efbd9406842da3c6",
+        "scripts/checks/test_native_workspace_runtime.py": "7df19b8fda9c335c49afa47ba48afe2bc53e6b122932dd0e7d322db936c5d2cc",
+        "scripts/runtime/native_workspace_runtime.py": "a7f8a2260671f6fdcd5e0d41a18f1b62333ff6f3f9ea0fcb9de7b8e07241585a"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
+    },
+    "official-launcher-cwd-ancestry": {
+      "applied": "2026-12-09T09:30:07+00:00",
+      "note_sha256": "2234202a9f88f9b12ab99499909222f4cfa432f5a39ceebd23e64f8f716652e1",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-09T09:30:07+00:00",
+        "reference": "independent scoped GPT-6 Sol review: ACCEPT"
+      },
+      "sources": {
+        "artifacts/checks/2026-12-09_official-launcher-owned-cwd-ancestry.log": "bc3b241aeb381cb07c1259c4ea2439912a38997247efa2827d9da96554ab86b0",
+        "scripts/runtime/interfence-engine/src/official.rs": "f2d4c61851ff41712bb8ccc37932b0ddb929aaa6b8218bbd2873f3626529d5a0"
+      },
+      "updated": "2026-12-09",
+      "verified": "2026-12-09"
+    },
+    "opencode-strata-provider": {
+      "applied": "2026-12-06T05:46:19+00:00",
+      "note_sha256": "9e7f9b4d0b7d377e523c031c28d8f8944593b3bf2c8d36fb2cb7dd81bebe729b",
+      "origin": "user-instruction",
+      "review": {
+        "basis": "user-instruction",
+        "recorded": "2026-12-06T05:46:19+00:00",
+        "reference": "owner chat 2026-12-06: add it to opencode, just cybertiel, and ornith"
+      },
+      "sources": {
+        "HANDOFF.md": "2fb7ff4c19f51fae3290af71f7bf35c098ddcdec5324e8e3cae14eb68ae31bd6",
+        "docs/operations/2026-12-05-cybertiel-native-allocation-d.md": "b6ab4fc31dab3379ebc9f55a93f8b70940845f9dbe34b284f5dd7753782f7836"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "ornith-abliterated-mtp-variants": {
+      "applied": "2026-12-06T08:33:56+00:00",
+      "note_sha256": "c4eb51dbad3d6b59850686cad2ea7b27926ce2f6702339a739f465697d83a98b",
+      "origin": "observed-result",
+      "review": {
+        "basis": "observed-result",
+        "recorded": "2026-12-06T08:33:56+00:00",
+        "reference": "tensor-count check and 2026-12-06 measurements"
+      },
+      "sources": {
+        "docs/benchmarks/results/2026-11-09_ornith9b-q8-speed-screen.md": "bb7d44b27c1102fb76c800b4383e4d9a6d7ab07959b9fba6463d7c7d32c21a11",
+        "docs/operations/2026-12-06-ornith-uncensored.md": "529b758265a3b07332028192ceeaa9c443bef53169d26ba3e3f2d9668103a21e"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "physical-ram-pacing-gate-default-off": {
+      "applied": "2026-12-06T15:35:15+00:00",
+      "note_sha256": "d8bf358a2a005e340a0bf868f26afe04e5cfd70baa70f3f17d0314787cff438c",
+      "origin": "unknown",
+      "review": {
+        "basis": "unknown",
+        "recorded": "2026-12-06T15:35:15+00:00",
+        "reference": "docs/operations/2026-12-06-physical-ram-pacing-gate.md"
+      },
+      "sources": {
+        "docs/operations/2026-12-06-cybertiel-frozen-8k-live-control.md": "ef3e5aee4814714c0b07bc0956626c276f0d00fe1d7ac0e53bda2466d6060851",
+        "docs/operations/2026-12-06-physical-ram-pacing-gate.md": "682ea2ffb655177a3fbb5335b44614773926f5f115b9cc74e3baf35a33b89982",
+        "native/llama.cpp/ggml/src/ggml-vulkan/ggml-vulkan-buffers.cpp": "6149d52690cf3a9038845ef840f594f403069a6ab1d64ff4d243a3d2df8d186f",
+        "scripts/checks/verify_physical_ram_pacing.py": "061e0c5462ed1f524e768d2cbee7ce195d56a66ad2f9388a796d2b83fba7f567"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "qwen4-official-strata-engine-3x": {
+      "applied": "2026-12-06T10:45:30+00:00",
+      "note_sha256": "3210d515c2c885a46230e40485e703d17909e5251c8170581499d69b11f7e7eb",
+      "origin": "observed-result",
+      "review": {
+        "basis": "observed-result",
+        "recorded": "2026-12-06T10:45:30+00:00",
+        "reference": null
+      },
+      "sources": {
+        "docs/operations/2026-12-06-qwen4-official-engine.md": "54b127a088c2c3e2ed87fd7160e29103ca00820a48b569108296b173fc80d07b"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "qwen4-resident-ple-and-engine": {
+      "applied": "2026-12-06T09:55:00+00:00",
+      "archive": "docs/memory/archive/qwen4-resident-ple-and-engine.md",
+      "lifecycle": "renamed",
+      "note_sha256": "a33a3f9e88934ca3ffa4066820e903483ef3a2b88943ff5e35e0ed8ddf97d2dd",
+      "origin": "tested-lesson",
+      "redirect": "qwen4-resident-ple-engine-no-mtp",
+      "retiredAt": "2026-12-06T09:56:04+00:00",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T09:55:00+00:00",
+        "reference": "index label sync for the corrected Qwen4 note title"
+      },
+      "sources": {
+        "docs/operations/2026-12-06-qwen4-install.md": "1224f3fb7bda206500a25ffcebb33df88e2a1fba1cdce28ea7a5c0b52d12a771"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "qwen4-resident-ple-engine-no-mtp": {
+      "applied": "2026-12-06T10:04:29+00:00",
+      "note_sha256": "f9a43400ccc010335c637a82aecc5915672c022c9e3fee2c5aa892514ded98cf",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T10:04:29+00:00",
+        "reference": "graph split lines in the 2026-12-06 managed-qwen4 engine logs"
+      },
+      "sources": {
+        "docs/operations/2026-12-06-qwen4-install.md": "95d9d83476633d0bde8c83bb04d5eadeaee25bd4e898588cf21eafeff813c0d6"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "ready-only-working-set-copy-confirmation": {
+      "applied": "2026-12-08T22:43:00+00:00",
+      "note_sha256": "5fb77a8c3a21c6dfb9cda01174899a62bdd93f4e9317ca4e3b7f8e01eb6fc89d",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-08T22:43:00+00:00",
+        "reference": "2026-12-08 offline review ACCEPT (reported in assignment); receipt artifacts/checks/2026-12-08_copied-loader-observer.log"
+      },
+      "sources": {
+        "scripts/checks/test_qwen36_allocation_guard.py": "8998280c1b55c23499a45581eac306a96ec0459f88d2f5c14994e327125d2588",
+        "scripts/runtime/native_log_observer.py": "4600c8f52b69bcdcb75a15a891026cb05d5a0587eb636393b0733db0660d8c09",
+        "scripts/runtime/qwen36_allocation_guard.py": "1f2099bffea329a0f1291d3246d25d7bf26910a8abaa05df0850aaeb09637e6f"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
+    },
+    "ready-only-working-set-public-fast": {
+      "applied": "2026-12-06T16:07:20+00:00",
+      "note_sha256": "76e6b8b00b7598418adee7f18e62b0884795c6cf5cbcbb340445099a2ee027ee",
+      "origin": "unknown",
+      "review": {
+        "basis": "unknown",
+        "recorded": "2026-12-06T16:07:20+00:00",
+        "reference": null
+      },
+      "sources": {
+        "docs/operations/2026-12-06-fast-recipe-selected.md": "dc8824144997b331380a479cff8f641323d884431bb58a8b32a605738faa6ee8",
+        "scripts/checks/test_allocation_adapters.py": "8c776714e26e3dc896977310f625c28cce2e73fe6f68242a4680d13f05dace68",
+        "scripts/runtime/cybertiel_model.py": "3638c0188eaff8c8f63aa3470168edf64dfceb057ccbd41f0c1ec76719664fa1",
+        "scripts/runtime/physical_residency.py": "134f853b28575535c4e49abdb02ced964dcefb8842bd32918e7a0e88c1bec9a3",
+        "scripts/runtime/qwen36_allocation_guard.py": "8edc2ad928dff93504d300f3fe18e8198180276b12e3d665063f161fcd465ae9"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "residency-and-managed-history-fail-closed": {
+      "applied": "2026-12-08T22:57:35+00:00",
+      "note_sha256": "0883a857c82cbd4ab65fd29086aebf844f0b589107ade4d91ec490c4457e49ce",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-08T22:57:35+00:00",
+        "reference": null
+      },
+      "sources": {
+        "scripts/checks/test_model_controller.py": "2b1cfbd24e3e1faf6a1810c8caadfbcc3d9de3377c5d3158a12dd2ee14171219",
+        "scripts/runtime/editable_model_profiles.py": "a623c53b1e202640dc562d6def533e1670196860242f6b5997744092d43594fc",
+        "scripts/runtime/model_controller.py": "4e1ec47e152856e8344de951b3433c1b63838dac5b5b5980c2ef6b836f4724e6"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
     },
     "standalone-extraction": {
       "applied": "2026-11-24T23:53:16+00:00",
@@ -32,6 +501,38 @@
       },
       "updated": "2026-11-24",
       "verified": "2026-11-24"
+    },
+    "strata-engine-loads-only-strata-packs": {
+      "applied": "2026-12-06T11:03:44+00:00",
+      "note_sha256": "f9912d464010136ddecfafdb6eac9585125000f5e5186574d1f85eeade7b4d25",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-06T11:03:44+00:00",
+        "reference": "Measured 2026-12-06: q4_lite rejected the uncensored GGUF with Invalid .strata magic; llama.cpp accepted it with --ple"
+      },
+      "sources": {
+        "docs/operations/2026-12-06-qwen4-official-engine.md": "54b127a088c2c3e2ed87fd7160e29103ca00820a48b569108296b173fc80d07b",
+        "docs/operations/2026-12-06-qwen4-uncensored.md": "68fc0769f908e17a44a4b2b71f4dd858a054eaf681d6427961ec214de336b0a3"
+      },
+      "updated": "2026-12-06",
+      "verified": "2026-12-06"
+    },
+    "windows-cargo-icon-layout": {
+      "applied": "2026-12-08T07:55:10+00:00",
+      "note_sha256": "cb31eff899861b829bba6648c9531d3665a584b4ac92492ef9c25c4c6e840a23",
+      "origin": "tested-lesson",
+      "review": {
+        "basis": "tested-lesson",
+        "recorded": "2026-12-08T07:55:10+00:00",
+        "reference": "card mxe9j1el-0-rwddz7"
+      },
+      "sources": {
+        "build.ps1": "094ceb7d5a52d735860f99007a2beafdecd41dd107ee19a2b3eb66e21e486a49",
+        "docs/operations/2026-12-08-qwen4-stopped-inventory.md": "f2f5b32fa0de65926182f49931bf1238f2289fa3bcda1c45dc074f9a2752f34c"
+      },
+      "updated": "2026-12-08",
+      "verified": "2026-12-08"
     }
   },
   "version": 1
