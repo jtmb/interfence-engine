@@ -1,6 +1,25 @@
 # Current work
 
-Updated 2026-12-08. Operational state only; evidence lives in the records named.
+Updated 2026-12-10. Dated planning and operational state; evidence lives in the
+records named. Historical checks and idle boundaries are not fresh observations.
+
+## NVIDIA three-model planning — 2026-12-10
+
+The source review and implementation plan are prepared for a documentation PR,
+based on `99973fbc315334df80bb4b4acc368c28ff29ef25`. Target: GTX 1660 Ti
+6 GB, 5900X, 16 GB DDR4 and SATA; drive medium and OS remain unconfirmed.
+Selections: Qwen4 Compact with required Q4 PLE, Inkling 2 Mini SQ-10 and
+Ornith 1.0 9B Q4_K_M. Add CUDA alongside the existing Vulkan/AMD choices;
+preserve guard and lifecycle contracts.
+
+- [Plan, source findings and acceptance gates](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+- [Structured tracker: WP-01 through WP-08 are pending](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+
+No runtime source, catalog, binary or installed configuration changes are part
+of this work. No weights, model loads, service restarts or hardware performance
+tests were performed. First future implementation task: WP-01's offline
+installation/capability records and pure compatibility fixtures.
 
 ## Closed 2026-12-06
 
@@ -85,3 +104,4 @@ Updated 2026-12-08. Operational state only; evidence lives in the records named.
 
 - 20 `source-changed` warnings across 13 pre-existing memory notes.
 - `docs/operations/status.md` had stale claims; corrected 2026-12-06.
+

@@ -4,7 +4,18 @@ Full prior status log (verbatim, through 2026-11-15):
 `../history/history-2026-11-15-status-log.md`. Current goal, evidence and next
 action live in the root `HANDOFF.md`.
 
-## Current - 2026-12-06
+## Planning update — 2026-12-10
+
+The owner requested NVIDIA/CUDA support planning for a GTX 1660 Ti / 6 GB,
+5900X, 16 GB DDR4 and SATA machine, running Qwen4 Compact, Inkling 2 Mini
+SQ-10 and Ornith 1.0 9B Q4_K_M one at a time. The
+[plan](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md) and
+[fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+record the pinned-source findings and pending implementation. This is a
+documentation deliverable; target hardware, runtime activation and model
+performance are unqualified. No current listener or idle state was observed.
+
+## Previous operational record — 2026-12-06
 
 - **CyberTiel live control and same-engine second request (2026-12-06).** Owner
   authorised a live load. The machine was verified idle first. On the installed
