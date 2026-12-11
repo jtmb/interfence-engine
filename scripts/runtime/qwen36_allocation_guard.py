@@ -375,6 +375,10 @@ def verify_artifact(plan):
         from bonsai_model import verify_artifact as verify_bonsai
 
         return verify_bonsai(plan)
+    if plan.get("artifact_kind") == "nvidia-ornith10-v1":
+        from nvidia_models import verify_guarded_plan
+
+        return verify_guarded_plan(plan)
     model = Path(plan["model"]["path"])
     if model.stat().st_size != plan["model"]["bytes"]:
         raise GuardError("Target artifact size differs")
@@ -1390,7 +1394,7 @@ def run_guard(
             report["spawn_attempted"] = True
             process = popen(
                 [plan["exe"], *plan["argv"]],
-                cwd=ROOT,
+                cwd=plan.get("cwd") or ROOT,
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=err,
@@ -1718,6 +1722,8 @@ def preflight(plan, controller_pid=None):
         from agentic9b_runtime import verify_engine
 
         expected_engine = verify_engine(plan)
+    if plan.get("artifact_kind") == "nvidia-ornith10-v1":
+        expected_engine = plan["exe_sha256"]
     if hashlib.sha256(Path(plan["exe"]).read_bytes()).hexdigest() != expected_engine:
         raise GuardError("Installed executable identity differs")
     device = subprocess.run(
@@ -1727,11 +1733,24 @@ def preflight(plan, controller_pid=None):
         timeout=5,
         creationflags=0x08000000,
     )
-    if device.returncode or not re.search(
+    if plan.get("artifact_kind") == "nvidia-ornith10-v1":
+        name = plan["adapter_identity"]["name"]
+        if device.returncode or not re.search(
+            re.escape(plan["device"]) + r":\s+" + re.escape(name) + r"\s+\(",
+            device.stdout + device.stderr,
+        ):
+            raise GuardError(
+                plan["device"] + " cannot be matched to the declared NVIDIA adapter"
+            )
+        plan["device_preflight"] = (
+            plan["device"] + ": " + name + " (enumeration only)"
+        )
+    elif device.returncode or not re.search(
         r"Vulkan0:\s+AMD Radeon RX 7900 XT\s+\(", device.stdout + device.stderr
     ):
         raise GuardError("Vulkan0 cannot be matched to the monitored RX7900XT")
-    plan["device_preflight"] = "Vulkan0: AMD Radeon RX 7900 XT (enumeration only)"
+    else:
+        plan["device_preflight"] = "Vulkan0: AMD Radeon RX 7900 XT (enumeration only)"
     verify_artifact(plan)
     for key in ("TEMP", "TMP", "TMPDIR"):
         if not os.environ.get(key) or not Path(

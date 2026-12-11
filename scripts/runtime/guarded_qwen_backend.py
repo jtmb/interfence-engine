@@ -503,6 +503,10 @@ def runtime_plan(config, model, port):
         from bonsai_model import runtime_plan as bonsai_runtime_plan
 
         return bonsai_runtime_plan(config, model, port)
+    if config.get("qwen_guard") == "nvidia-cuda-v1":
+        from nvidia_models import guarded_plan
+
+        return guarded_plan(config, model, port)
     if config.get("qwen_guard") != "conservative-v1" or port != 19082:
         raise guard.GuardError("Unreviewed guarded runtime profile/binding")
     if (
@@ -836,6 +840,16 @@ class GuardedQwen:
                 "require_dedicated_vram_reserve": True,
                 "limit_shared_gpu_growth": True,
             }
+        identity_document = config.get("adapter_identity")
+        if benchmark is None and identity_document:
+            # Adapter-neutral guarded admission: the identity-checked NVIDIA
+            # reader produces the same sample shape the unchanged Policy takes.
+            from device_telemetry import AdapterIdentity, GuardedTelemetry
+
+            identity = AdapterIdentity.from_json(identity_document)
+            self.guard_options["telemetry_factory"] = (
+                lambda identity=identity: GuardedTelemetry(identity)
+            )
         if benchmark is None:
             # Explicit owner change for managed interactive use, not a benchmark
             # relaxation. Both sampler and foreground checks receive this value.
@@ -944,6 +958,13 @@ class GuardedQwen:
             from agentic9b_models import WORK
 
             self.output_root = WORK / "runtime"
+        if self.plan.get("artifact_kind") == "nvidia-ornith10-v1":
+            # Portable owned output for this guarded route; the historical
+            # screen directory is not part of a fresh target install.
+            from model_controller import ROOT as CONTROLLER_ROOT
+
+            self.output_root = CONTROLLER_ROOT / "runtime" / "sessions"
+            self.output_root.mkdir(parents=True, exist_ok=True)
         self.marker = self.output_root / (self.family + "-managed-admission.json")
         self.marker_bytes = None
         self.start_error = None

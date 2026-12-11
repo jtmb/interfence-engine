@@ -125,7 +125,7 @@ impl App {
             p.line_segment([pos2(23.,y-18.),pos2(171.,y-18.)],Stroke::new(1_f32,LINE));
             label(&p,pos2(23.,y),"CONNECTION",10.,MUTED);
             label(&p,pos2(23.,y+29.),"Windows host",13.,TEXT);
-            mono(&p,pos2(23.,y+53.),"192.168.0.13:8082",11.,MUTED);
+            mono(&p,pos2(23.,y+53.),&engines_ui::controller_endpoint(),11.,MUTED);
             label(&p,pos2(23.,y+86.),"Shared controller\nExisting model profiles\nNo engine overrides",12.,MUTED);
             if !online && button(ui,box_at(19.,y+161.,156.,36.),"Start controller",Icon::Play,false,!self.busy).clicked() {self.connect(ctx);}
             let official_state=official::state(&self.snap.official);
@@ -191,7 +191,7 @@ impl App {
             if !self.busy {
                 if !online {if button(ui,box_at(right-175.,status.top()+7.,163.,34.),"Start controller",Icon::Play,false,true).clicked() {self.connect(ctx);}}
                 else if width<950. {if button(ui,box_at(right-123.,status.top()+7.,111.,34.),"Profile",Icon::Settings,false,true).clicked() {self.inspect=true;}}
-                else {mono(&p,pos2(right-285.,status.top()+17.),"192.168.0.13:8082",11.,MUTED);if button(ui,box_at(right-123.,status.top()+7.,111.,34.),"Copy URL",Icon::Copy,false,true).clicked() {ui.output_mut(|o|o.copied_text="http://192.168.0.13:8082".into());}}
+                else {mono(&p,pos2(right-285.,status.top()+17.),&engines_ui::controller_endpoint(),11.,MUTED);if button(ui,box_at(right-123.,status.top()+7.,111.,34.),"Copy URL",Icon::Copy,false,true).clicked() {ui.output_mut(|o|o.copied_text=format!("http://{}",engines_ui::controller_endpoint()));}}
             }
             let mut y=status.bottom()+24.;
             if self.view==0 {

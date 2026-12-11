@@ -18,7 +18,9 @@
     "hardware_qualification_status": "run",
     "implementation_commit": "2d44905e89d8eb8182aa41480c8adcdd4b972af5",
     "handoff_commit": "0b94ab5",
-    "removal_commit": "202c7888ef71547875b7a6ca875146cec271d09c"
+    "removal_commit": "202c7888ef71547875b7a6ca875146cec271d09c",
+    "controller_route": "installed_and_tested",
+    "opencode_provider": "registered_and_tested"
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -392,6 +394,11 @@
     {
       "id": "DEC-07",
       "text": "Owner removed Inkling 2 Mini SQ-10 (MOD-02) and Qwen4 Compact (MOD-01) on 2026-12-10 after they measured below the threshold; only Ornith 1.0 9B Q4_K_M remains declared, profiled and offered.",
+      "status": "applied"
+    },
+    {
+      "id": "DEC-08",
+      "text": "The qualified model is registered through the shared controller (8082/19082) with identity-checked NVIDIA telemetry, exposed to OpenCode Desktop as provider strata, and listed by the rebuilt Interfence Engine app. The saved dedicated-VRAM reserve is 512 MiB on this 6 GB card; all other guards are unchanged.",
       "status": "applied"
     }
   ],

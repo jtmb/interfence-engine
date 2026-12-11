@@ -127,6 +127,43 @@ Artifacts: `ornith-128k-complete.json`, `ornith-128k-short.json`,
 qualified interactive setting; 131,072 is a supported-but-slower configuration
 that uses host RAM for KV.
 
+## Controller-managed and OpenCode route (2026-12-10)
+
+The qualified engine profile is now reachable through the normal managed route,
+not a hand-started server.
+
+- **Runtime root:** a minimal `D:\Codex\strata` was installed with `models.json`
+  and two exact profiles; model weights stay in the owned library
+  `F:\Strata-data\models`. The catalog lists the 4K and 131072 entries.
+- **Guarded controller:** port 8082 owns the private backend on 19082. The
+  unchanged guard `Policy` now reads identity-checked NVIDIA samples
+  (`vendor: nvidia`, `backend_device: CUDA0`); the AMD reader is not used.
+- **Profiles:** `ornith-1.0-9b-q4-k-m-cuda` (4,096) and
+  `ornith-1.0-9b-q4-k-m-cuda-128k` (131,072). Both pin the model bytes/SHA-256
+  and the llama.cpp b13146 launcher (`122d8cb0...`); a different package,
+  executable, argument or adapter refuses.
+- **Measured through the controller:** 4K load ready in 10.25 s, complete `391`
+  at 43.13 tok/s; 131072 load, complete `391` at 33.57 tok/s with 232 MB free
+  VRAM and KV in host RAM.
+- **OpenCode Desktop:** the `strata` provider points at
+  `http://127.0.0.1:8082/v1`; an OpenCode session using
+  `strata/ornith-1.0-9b-q4-k-m-cuda-128k` returned `ORNITH-OPENCODE-OK`.
+- **Guard setting:** the owner-configurable "Free dedicated GPU memory reserve"
+  was set to 512 MiB for this 6 GB card (default 1 GiB); the 200 MB RAM/commit
+  thresholds and all other guards are unchanged
+  (`interactive-guard-settings.json`, revision `8c5b55f3...`). At 4K the card
+  leaves about 600 MB free; at 131072 about 230 MB.
+- **4K versus OpenCode:** an OpenCode agent prompt of 8,856 tokens exceeds the
+  4,096 profile; llama.cpp returns a context error, which the guard records as
+  a native error and fences the route. That fence was archived and cleared only
+  after verifying process retirement, and OpenCode now uses the 131072 entry.
+  The 4K profile remains the qualified short-prompt setting.
+
+Artifacts: `controller-models.json`, `controller-load.json`,
+`controller-chat.json`, `controller-load-128k.json`,
+`controller-chat-128k.json`, `controller-status.json`,
+`stale-4k-overflow-admission.json`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped

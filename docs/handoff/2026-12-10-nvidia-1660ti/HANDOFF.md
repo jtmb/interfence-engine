@@ -50,6 +50,23 @@ profile untouched; this is a distinct model.
 | WP-07 | Live qualification of the selected model with complete answers, memory, commit and proven retirement | the qualification record |
 | WP-08 | Placement sweep retained all-GPU offload; deferred comparisons recorded | `artifacts/nvidia-1660ti/ornith-sweep-ngl.jsonl` |
 
+## Registered routes (2026-12-10)
+
+- **Runtime root:** `D:\Codex\strata` now holds a minimal `models.json` and two
+  exact Ornith profiles (4K and 131072). Weights stay in `F:\Strata-data\models`.
+- **Guarded controller:** port 8082 / private backend 19082 with identity-checked
+  NVIDIA telemetry. Measured through it: 4K complete `391` at 43.13 tok/s;
+  131072 complete `391` at 33.57 tok/s (KV in host RAM).
+- **OpenCode Desktop:** provider `strata` at `http://127.0.0.1:8082/v1`; a real
+  session on `strata/ornith-1.0-9b-q4-k-m-cuda-128k` returned
+  `ORNITH-OPENCODE-OK`.
+- **Interfence Engine:** the rebuilt app lists both Ornith entries from the
+  catalog. `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
+  LAN origin and DPAPI key without changing the defaults; only loopback or the
+  fixed host is accepted.
+- **Guard setting:** the owner-configurable dedicated VRAM reserve is 512 MiB on
+  this 6 GB card; RAM/commit thresholds and all other guards are unchanged.
+
 ## Invariants and ownership
 
 Keep the shared controller on **8082**, its single private backend on **19082**,

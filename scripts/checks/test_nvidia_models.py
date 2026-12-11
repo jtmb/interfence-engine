@@ -147,5 +147,92 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(m.dump_catalog(), m.dump_catalog())
 
 
+class GuardedPlanTests(unittest.TestCase):
+    IDENTITY = {'schema': 1, 'vendor': 'nvidia',
+                'name': 'NVIDIA GeForce GTX 1660 Ti', 'backend_device': 'CUDA0'}
+
+    def config(self, directory, pin_hash):
+        exe = Path(directory) / 'llama-server.exe'
+        exe.write_bytes(b'public-fixture-exe')
+        args = ['-m', str(Path(directory) / 'ornith-1.0-9b-Q4_K_M.gguf'),
+                *m.profile_document('MOD-03', cpu_threads=12)['args']]
+        return {
+            'engine': 'llamacpp', 'exe': str(exe), 'exe_sha256': pin_hash,
+            'runtime_package': 'fixture-package', 'model_name': 'ornith-fixture',
+            'qwen_guard': 'nvidia-cuda-v1', 'args': args,
+            'adapter_identity': dict(self.IDENTITY),
+        }
+
+    def test_unreviewed_package_and_executable_refuse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config(directory, 'a' * 64)
+            with self.assertRaisesRegex(m.ContractError, 'package'):
+                m.guarded_plan(config, 'ornith-fixture', 19082, variant_pins={})
+            with self.assertRaisesRegex(m.ContractError, 'executable differs'):
+                m.guarded_plan(config, 'ornith-fixture', 19082,
+                               variant_pins={'fixture-package': {'exe_sha256': 'b' * 64}})
+
+    def test_changed_launch_arguments_refuse_before_hardware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config(directory, 'a' * 64)
+            digest = hashlib.sha256(b'public-fixture-exe').hexdigest()
+            pin = {'fixture-package': {'exe_sha256': digest}}
+            config['exe_sha256'] = digest
+            with self.assertRaisesRegex(m.ContractError, 'launch arguments'):
+                m.guarded_plan({**config, 'args': [*config['args'][:-2], '--ctx-size', '8192']},
+                               'ornith-fixture', 19082, variant_pins=pin)
+
+    def test_amd_identity_refuses_for_the_cuda_route(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config(directory, 'a' * 64)
+            digest = hashlib.sha256(b'public-fixture-exe').hexdigest()
+            pin = {'fixture-package': {'exe_sha256': digest}}
+            config['exe_sha256'] = digest
+            config['adapter_identity'] = {'schema': 1, 'vendor': 'amd',
+                                          'name': 'AMD Radeon RX 7900 XT', 'backend_device': 'Vulkan0'}
+            with self.assertRaisesRegex(m.ContractError, 'NVIDIA CUDA0'):
+                m.guarded_plan(config, 'ornith-fixture', 19082, variant_pins=pin)
+
+    def test_reviewed_package_and_model_build_the_plan(self):
+        exe = Path(r'F:\Strata-data\install\llamacpp-b13146-cuda12.4\llama-server.exe')
+        weights = Path(r'F:\Strata-data\models\ornith-1.0-9b\ornith-1.0-9b-Q4_K_M.gguf')
+        if not exe.is_file() or not weights.is_file():
+            self.skipTest('target package/model not installed on this machine')
+        config = {
+            'engine': 'llamacpp', 'exe': str(exe),
+            'exe_sha256': m.LLAMACPP_VARIANTS['b13146-cuda12.4']['exe_sha256'],
+            'runtime_package': 'b13146-cuda12.4', 'model_name': 'ornith-1.0-9b-q4-k-m-cuda',
+            'qwen_guard': 'nvidia-cuda-v1',
+            'args': ['-m', str(weights), *m.profile_document('MOD-03', cpu_threads=12)['args']],
+            'adapter_identity': dict(self.IDENTITY),
+        }
+        plan = m.guarded_plan(config, 'ornith-1.0-9b-q4-k-m-cuda', 19082)
+        self.assertEqual(plan['artifact_kind'], m.GUARDED_KIND)
+        self.assertEqual(plan['device'], 'CUDA0')
+        self.assertEqual(plan['argv'][-6:], ['--host', '127.0.0.1', '--port', '19082',
+                                             '--alias', 'ornith-1.0-9b-q4-k-m-cuda'])
+        self.assertTrue(m.verify_guarded_plan(plan))
+
+    def test_extended_context_profile_and_guarded_plan(self):
+        exe = Path(r'F:\Strata-data\install\llamacpp-b13146-cuda12.4\llama-server.exe')
+        weights = Path(r'F:\Strata-data\models\ornith-1.0-9b\ornith-1.0-9b-Q4_K_M.gguf')
+        if not exe.is_file() or not weights.is_file():
+            self.skipTest('target package/model not installed on this machine')
+        args = m.profile_document('MOD-03', cpu_threads=12,
+                                  context_tokens=m.EXTENDED_CONTEXT_TOKENS)['args']
+        self.assertEqual(args[args.index('--ctx-size') + 1], '131072')
+        config = {
+            'engine': 'llamacpp', 'exe': str(exe),
+            'exe_sha256': m.LLAMACPP_VARIANTS['b13146-cuda12.4']['exe_sha256'],
+            'runtime_package': 'b13146-cuda12.4', 'model_name': 'ornith-1.0-9b-q4-k-m-cuda',
+            'qwen_guard': 'nvidia-cuda-v1',
+            'args': ['-m', str(weights), *args],
+            'adapter_identity': dict(self.IDENTITY),
+        }
+        plan = m.guarded_plan(config, 'ornith-1.0-9b-q4-k-m-cuda', 19082)
+        self.assertEqual(plan['context_tokens'], m.EXTENDED_CONTEXT_TOKENS)
+        self.assertIn('131072', plan['argv'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -16,11 +16,21 @@ from pathlib import Path
 
 SCHEMA = 1
 QUALIFICATION_CONTEXT_TOKENS = 4096
+EXTENDED_CONTEXT_TOKENS = 131072
 QUANTIZATIONS = {
     'MOD-03': ('Q4_K_M',),
 }
 ENGINES = {'official_strata', 'custom_guarded_llamacpp'}
 BACKEND_DEVICE = {'official_strata': 'CUDA0', 'custom_guarded_llamacpp': 'CUDA0'}
+GUARDED_KIND = 'nvidia-ornith10-v1'
+GUARD_NAME = 'nvidia-cuda-v1'
+# Only these reviewed CUDA llama.cpp packages may serve the guarded route.
+LLAMACPP_VARIANTS = {
+    'b13146-cuda12.4': {
+        'exe_sha256': '122d8cb015bf735ab2e6b620209a3f1f154a123b52ba615ecfe4b20fa950c15b',
+        'toolchain': 'CUDA 12.4',
+    },
+}
 
 
 class ContractError(ValueError):
@@ -182,16 +192,18 @@ def _default_threads():
     return min(12, os.cpu_count() or 12)
 
 
-def _canonical_profile(model, cpu_threads=None):
+def _canonical_profile(model, cpu_threads=None, context_tokens=QUALIFICATION_CONTEXT_TOKENS):
     threads = cpu_threads if cpu_threads is not None else _default_threads()
     if type(threads) is not int or threads <= 0:
         raise ContractError('cpu_threads must be a positive integer')
+    if context_tokens not in (QUALIFICATION_CONTEXT_TOKENS, EXTENDED_CONTEXT_TOKENS):
+        raise ContractError('context must be 4096 or 131072 tokens')
     if model.route == 'official_strata':
         return {
             'engine': 'strata',
             'backend': 'cuda',
             'device': BACKEND_DEVICE[model.route],
-            'context_tokens': QUALIFICATION_CONTEXT_TOKENS,
+            'context_tokens': context_tokens,
             'text_only': True,
             'vision': False,
             'parallel_requests': 1,
@@ -204,14 +216,14 @@ def _canonical_profile(model, cpu_threads=None):
         'engine': 'llamacpp',
         'backend': 'cuda',
         'device': BACKEND_DEVICE[model.route],
-        'context_tokens': QUALIFICATION_CONTEXT_TOKENS,
+        'context_tokens': context_tokens,
         'text_only': True,
         'vision': False,
         'parallel_requests': 1,
         'model': model.id,
         'quantization': model.quantization,
         'context_shift': False,
-        'args': ['--ctx-size', '4096', '--parallel', '1', '--device', 'CUDA0',
+        'args': ['--ctx-size', str(context_tokens), '--parallel', '1', '--device', 'CUDA0',
                  '-ngl', '99', '--load-mode', 'none',
                  '--threads', str(threads), '--threads-batch', str(threads),
                  '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '256',
@@ -219,10 +231,11 @@ def _canonical_profile(model, cpu_threads=None):
     }
 
 
-def profile_document(model_id, cpu_threads=None):
-    """The bounded text-only 4K qualification profile for one model."""
+def profile_document(model_id, cpu_threads=None, context_tokens=QUALIFICATION_CONTEXT_TOKENS):
+    """The bounded text-only profile for one model (4K by default)."""
     model = declaration(model_id)
-    return validate_profile(_canonical_profile(model, cpu_threads), model, cpu_threads)
+    return validate_profile(_canonical_profile(model, cpu_threads, context_tokens),
+                            model, cpu_threads)
 
 
 def validate_profile(profile, model, cpu_threads=None):
@@ -235,8 +248,9 @@ def validate_profile(profile, model, cpu_threads=None):
         raise ContractError('profile must be an object')
     if profile.get('model') != model.id:
         raise ContractError('profile names a different model')
-    if profile.get('context_tokens') != QUALIFICATION_CONTEXT_TOKENS:
-        raise ContractError('qualification context must be exactly 4096 tokens')
+    context_tokens = profile.get('context_tokens')
+    if context_tokens not in (QUALIFICATION_CONTEXT_TOKENS, EXTENDED_CONTEXT_TOKENS):
+        raise ContractError('qualification context must be 4096 or 131072 tokens')
     if profile.get('text_only') is not True or profile.get('vision') is not False:
         raise ContractError('qualification profile must be text only')
     if profile.get('parallel_requests') != 1:
@@ -245,7 +259,7 @@ def validate_profile(profile, model, cpu_threads=None):
         raise ContractError('profile is not bound to the CUDA device')
     if profile.get('engine') != ('strata' if model.route == 'official_strata' else 'llamacpp'):
         raise ContractError('profile engine differs from the model route')
-    canonical = _canonical_profile(model, cpu_threads)
+    canonical = _canonical_profile(model, cpu_threads, context_tokens)
     if model.route == 'custom_guarded_llamacpp':
         if profile.get('quantization') != model.quantization:
             raise ContractError('profile quantization differs from the pinned selection')
@@ -269,3 +283,95 @@ def dump_catalog():
     """Stable JSON text for review; planned entries stay out of active defaults."""
     return json.dumps({'schema': SCHEMA, 'context_tokens': QUALIFICATION_CONTEXT_TOKENS,
                        'models': [model.to_json() for model in MODELS]}, indent=2, sort_keys=True) + '\n'
+
+def _guarded_identity(config):
+    """The declared NVIDIA adapter, validated before any hardware probe."""
+    from device_telemetry import AdapterIdentity
+
+    document = config.get('adapter_identity')
+    try:
+        identity = AdapterIdentity.from_json(document)
+    except Exception as error:
+        raise ContractError('guarded CUDA profile needs a valid adapter identity') from error
+    if identity.vendor != 'nvidia' or identity.backend_device != 'CUDA0':
+        raise ContractError('guarded CUDA profile must bind an NVIDIA CUDA0 adapter')
+    return identity
+
+
+def guarded_plan(config, model, port, variant_pins=None):
+    """Build the guarded plan for the reviewed CUDA package and model.
+
+    The saved profile is re-derived and compared, so a changed executable,
+    package, model, thread count or launch flag refuses instead of running an
+    unreviewed configuration.
+    """
+    if not isinstance(config, dict):
+        raise ContractError('guarded profile must be an object')
+    if config.get('engine') != 'llamacpp':
+        raise ContractError('guarded profile engine must be llamacpp')
+    if type(port) is not int or port <= 0:
+        raise ContractError('guarded profile needs a positive port')
+    pins = LLAMACPP_VARIANTS if variant_pins is None else variant_pins
+    variant = config.get('runtime_package')
+    pin = pins.get(variant) if isinstance(variant, str) else None
+    if not pin:
+        raise ContractError('unreviewed llama.cpp CUDA package')
+    exe = Path(str(config.get('exe') or ''))
+    if exe.name != 'llama-server.exe' or not exe.is_file():
+        raise ContractError('guarded profile executable is not llama-server.exe')
+    if config.get('exe_sha256') != pin['exe_sha256'] or digest(exe) != pin['exe_sha256']:
+        raise ContractError('guarded profile executable differs from the reviewed package')
+    args = config.get('args')
+    if not isinstance(args, list) or not args or any(not isinstance(a, str) for a in args):
+        raise ContractError('guarded profile arguments must be a list of strings')
+    if len(args) < 2 or args[0] != '-m':
+        raise ContractError('guarded profile must name its model with -m')
+    artifact = declaration('MOD-03').artifacts[0]
+    model_path = Path(args[1])
+    if model_path.name != artifact.filename:
+        raise ContractError('guarded profile names a different model file')
+    rest = list(args[2:])
+    if '--threads' not in rest:
+        raise ContractError('guarded profile must declare its thread count')
+    try:
+        threads = int(rest[rest.index('--threads') + 1])
+    except (IndexError, ValueError) as error:
+        raise ContractError('guarded profile thread count is invalid') from error
+    canonical = profile_document('MOD-03', cpu_threads=threads)['args']
+    context_tokens = QUALIFICATION_CONTEXT_TOKENS
+    if '--ctx-size' in rest:
+        try:
+            context_tokens = int(rest[rest.index('--ctx-size') + 1])
+        except (IndexError, ValueError) as error:
+            raise ContractError('guarded profile context is invalid') from error
+        canonical = profile_document('MOD-03', cpu_threads=threads,
+                                     context_tokens=context_tokens)['args']
+    if rest != canonical:
+        raise ContractError('guarded profile launch arguments differ from the reviewed contract')
+    identity = _guarded_identity(config)
+    verify_artifact(None, artifact, model_path)
+    return {
+        'artifact_kind': GUARDED_KIND,
+        'exe': str(exe),
+        'exe_sha256': pin['exe_sha256'],
+        'cwd': str(exe.parent),
+        'argv': ['-m', str(model_path), *rest, '--host', '127.0.0.1',
+                 '--port', str(port), '--alias', model],
+        'port': port,
+        'context_tokens': context_tokens,
+        'model': {'path': str(model_path), 'bytes': artifact.bytes,
+                  'sha256': artifact.sha256, 'quantization': declaration('MOD-03').quantization},
+        'text_only': True,
+        'purpose': 'managed interactive lifecycle, not a performance benchmark',
+        'load_mode_requested': 'none',
+        'profile_args_sha256': hashlib.sha256(json.dumps(rest).encode()).hexdigest(),
+        'adapter_identity': identity.to_json(),
+        'device': identity.backend_device,
+    }
+
+
+def verify_guarded_plan(plan):
+    """Re-verify the model file of a guarded plan before launch."""
+    artifact = declaration('MOD-03').artifacts[0]
+    path = Path((plan.get('model') or {}).get('path') or '')
+    return verify_artifact(None, artifact, path)
