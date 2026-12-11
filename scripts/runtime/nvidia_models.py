@@ -223,6 +223,7 @@ def _store_hash_cache(cache):
         return
     target = _hash_cache_file()
     try:
+        cache = {key: entry for key, entry in cache.items() if Path(key).exists()}
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_suffix('.json.tmp')
         tmp.write_text(json.dumps(cache, indent=1, sort_keys=True), encoding='utf-8')
@@ -231,21 +232,28 @@ def _store_hash_cache(cache):
         pass
 
 
+HASH_CACHE_MIN_BYTES = 16 * 1024 * 1024
+
+
 def verified_digest(path, expected_sha256):
     """SHA-256 of a file, reusing a prior verified hash when size+mtime match.
 
     Hashing a multi-GB weights file from cold disk dominates load latency
     (~96 s for 5.6 GB here), and loads verified the same file twice. A cache
     entry is reused only when the path's size and mtime_ns are unchanged and
-    the cached digest equals the expected pin; any change re-hashes. The
-    cache file is a local optimization only - pins in code remain the truth.
+    the cached digest equals the expected pin; any change re-hashes. Files
+    below HASH_CACHE_MIN_BYTES are always hashed directly (cheap, and avoids
+    any same-tick rewrite ambiguity for small artifacts). The cache file is
+    a local optimization only - pins in code remain the truth.
     """
     path = Path(path)
     stat = path.stat()
+    if stat.st_size < HASH_CACHE_MIN_BYTES:
+        return digest(path)
     key = str(path.resolve())
     cache = _load_hash_cache()
     entry = cache.get(key)
-    if entry and entry.get('size') == stat.st_size \
+    if isinstance(entry, dict) and entry.get('size') == stat.st_size \
             and entry.get('mtime_ns') == stat.st_mtime_ns \
             and entry.get('sha256') == expected_sha256:
         return expected_sha256

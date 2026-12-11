@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
 import nvidia_models as m
@@ -23,6 +24,20 @@ def _env_path(name):
     """A target-machine file from the local environment, never a baked-in path."""
     value = os.environ.get(name)
     return Path(value) if value else None
+
+
+_TEST_CACHE_DIR = None
+
+
+def setUpModule():
+    global _TEST_CACHE_DIR
+    _TEST_CACHE_DIR = tempfile.TemporaryDirectory()
+    os.environ['INTERFENCE_MODEL_HASH_CACHE'] = str(Path(_TEST_CACHE_DIR.name) / 'model-hashes.json')
+
+
+def tearDownModule():
+    if _TEST_CACHE_DIR is not None:
+        _TEST_CACHE_DIR.cleanup()
 
 
 class DeclarationTests(unittest.TestCase):
@@ -126,6 +141,58 @@ class ArtifactTests(unittest.TestCase):
             m.stage_plan(model, model.total_bytes - 1)
         with self.assertRaises(m.ContractError):
             m.stage_plan(model, -1)
+
+
+class HashCacheTests(unittest.TestCase):
+    def test_small_files_are_never_cached(self):
+        data = b'public-fixture-bytes'
+        expected = hashlib.sha256(data).hexdigest()
+        mutated = hashlib.sha256(b'public-fixture-bytez').hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'fixture.bin'
+            path.write_bytes(data)
+            self.assertEqual(m.verified_digest(path, expected), expected)
+            path.write_bytes(b'public-fixture-bytez')
+            self.assertEqual(m.verified_digest(path, expected), mutated)
+
+    def test_large_file_reuse_and_mtime_change_rehash(self):
+        block = bytes(range(256)) * 1024
+        data = block * 68  # ~17 MiB, above the cache threshold
+        expected = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'large.bin'
+            path.write_bytes(data)
+            self.assertEqual(m.verified_digest(path, expected), expected)
+            stat = path.stat()
+            path.write_bytes(b'\x00' * len(data))
+            os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            self.assertEqual(m.verified_digest(path, expected), expected)
+            os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+            self.assertNotEqual(m.verified_digest(path, expected), expected)
+
+    def test_corrupt_cache_entry_is_tolerated(self):
+        data = bytes(range(256)) * 1024 * 68
+        expected = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'large.bin'
+            path.write_bytes(data)
+            cache_file = m._hash_cache_file()
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text('{"' + str(path.resolve()) + '": "x"}', encoding='utf-8')
+            self.assertEqual(m.verified_digest(path, expected), expected)
+
+    def test_disabled_cache_rehashes_despite_restored_mtime(self):
+        data = bytes(range(256)) * 1024 * 68
+        expected = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'large.bin'
+            path.write_bytes(data)
+            self.assertEqual(m.verified_digest(path, expected), expected)
+            stat = path.stat()
+            path.write_bytes(b'\x00' * len(data))
+            os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+            with unittest.mock.patch.dict(os.environ, {'INTERFENCE_DISABLE_HASH_CACHE': '1'}):
+                self.assertNotEqual(m.verified_digest(path, expected), expected)
 
 
 class ProfileTests(unittest.TestCase):
