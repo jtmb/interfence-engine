@@ -104,7 +104,9 @@ selection still sees Pascal features even though the binary is native to
 Turing. This provides a way to test the first-use stall without switching
 the GTX 1660 Ti to the stock Turing tensor-core kernel selection.
 
-The candidate build adds that flag to the existing 61-virtual/80-virtual MMQ
-recipe in a separate build directory on the same vendored source. Compiler
-success alone will not determine whether it prevents the stall or changes
-throughput. Live comparisons have not yet been run on those bytes.
+The candidate build added that flag to the existing 61-virtual/80-virtual
+MMQ recipe. Ninja had completed 127 of 373 steps and started step 128 after
+about 35 minutes. The build was stopped: it tested an explanation for
+first-use latency and had no evidence of a material sustained-decode gain.
+No candidate server was produced, loaded or promoted. The 60 tok/s target
+remains unmet.
