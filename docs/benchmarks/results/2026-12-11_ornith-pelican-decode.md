@@ -55,3 +55,56 @@ and shell benchmark use `scripts/benchmarks/pelican_decode.py`; raw output,
 events and telemetry stay in the ignored artifact directory. This is a
 short-prompt, sustained-decode diagnosis, not a filled-128K qualification,
 fresh-load measurement, or production profile change.
+
+## GPU-side sampling screen
+
+The installed backend also accepts `backend_sampling: true` per request.
+The candidate used the same prompt, seed, model, context, limits and cache
+policy with the positions in reverse order. Both full candidates independently
+stopped and produced byte-identical visible and reasoning text to the control.
+The in-app browser decoded the candidate SVG at 400 × 300 as well.
+
+| Candidate position, in run order | Prompt tokens / ms | Generated tokens / decode ms | Decode tok/s | Wall s | First reasoning / content s | Finish |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Full non-stream, first sampler use | 20 / 8,638.57 | 2,354 / 89,008.09 | 26.44 | 97.667 | — | stop |
+| Full stream | 20 / 164.30 | 2,354 / 89,086.67 | 26.41 | 89.259 | 0.172 / 4.742 | stop |
+| Short stream | 20 / 165.30 | 128 / 3,973.07 | 31.97 | 4.156 | 0.183 / — | length |
+
+Full-position pooled decode improved **20.276 → 26.435 tok/s (+30.4%)**.
+First native prefill with this sampler took 8.639 s, compared with 0.212–0.218 s
+in the already-loaded full controls; subsequent candidate positions took about
+0.165 s. GPU utilization read 0% from about 2.96 to 8.58 s of the first
+position, including P8 at 4.49–8.58 s. First-use CUDA code generation is a
+candidate explanation for that stall; the telemetry does not prove it. The full candidate stream
+sampled at P0, 1,965 MHz median core / 6,000 MHz memory, 60 °C peak, 117.6 W
+median and 5,928 MiB dedicated (171 MiB higher than the full control).
+Run identity: `2026-12-11_134633_pelican-backend-sampling`. This screening result
+did not reach 60 tok/s and does not support enabling the option by default.
+
+After the sampling screen, Windows' process GPU-memory counters attributed
+5,715,324,928 dedicated and 3,156,213,760 shared bytes to the exact resident
+backend. This confirms substantial shared allocation in the model process.
+It does not determine which buffers were fetched over PCIe during decode.
+
+Retokenizing the control's reasoning and visible reply gave 2,351 tokens
+versus 2,354 emitted. A causal most-recent n-gram lookback on that trace
+with a 32-token maximum yielded 1.308 tokens per target step at a 12-token
+match and 2.416 at a two-token match. At 26.435 tok/s this gives idealized
+34.6 and 63.9 tok/s respectively, only if multi-token verification added zero
+work and rollback cost nothing. This is a trace analysis rather than a live
+speculation result; the two-token case leaves little overhead margin at the
+current native rate and does not establish generalization beyond this reply.
+
+## CUDA native code generation candidate
+
+A CUDA 12.4 compiler-only probe used
+`--generate-code=arch=compute_61,code=sm_75`. The disassembly reported native
+`sm_75` and an instruction writing `0x262` (610), demonstrating that code
+selection still sees Pascal features even though the binary is native to
+Turing. This provides a way to test the first-use stall without switching
+the GTX 1660 Ti to the stock Turing tensor-core kernel selection.
+
+The candidate build adds that flag to the existing 61-virtual/80-virtual MMQ
+recipe in a separate build directory on the same vendored source. Compiler
+success alone will not determine whether it prevents the stall or changes
+throughput. Live comparisons have not yet been run on those bytes.
