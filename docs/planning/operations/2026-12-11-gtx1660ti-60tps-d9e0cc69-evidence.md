@@ -2,10 +2,13 @@
 
 Main card `mxjbuvyu-61-amg4og`; engine screen `mxjbzotj-68-fzxoew`.
 
-The acceptance plan in
-`docs/planning/operations/2026-12-11-gtx1660ti-60tps-d9e0cc69.md` is the
-byte-identical copy of the independently accepted plan. SHA-256:
+The initial copy of
+`docs/planning/operations/2026-12-11-gtx1660ti-60tps-d9e0cc69.md`, in
+commit `120992a`, was byte-identical to the independently accepted plan.
+That original file's SHA-256 was
 `fde8fe8f9cad03a5cefe6d7dacff7feff3a167e028d6ba2c317491b70a15da59`.
+The active revision adds the owner's recurring research/build/test direction
+without changing the acceptance requirements.
 Earlier live decode and SVG evidence is in
 `docs/benchmarks/results/2026-12-11_ornith-pelican-decode.md`.
 
