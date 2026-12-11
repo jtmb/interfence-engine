@@ -54,3 +54,20 @@ SHA-256 receipts:
 - 182057 CUDA `2ddc52d3acc205538df97857a978778b33b3827a6aa0e2688b749578226577d9`
 - 182233 results `e31174971b4aa712cbcade8c6dc3dd073252c637d768d337523bafca593086ab`
 - 182233 CUDA `92b4576128052ac1882158f3f6a85e4ea256f8a3782cb49f010ca99ac1fd385f`
+
+## Follow-up: two J32 tiles at width 64
+
+`mxjm84l7-ue-2nou0x`, `182730_q6-j32`. Use `split64=True` with the
+same protocol, original J64 against direct tiled J32. All 36 calls
+passed; saved outputs matched the archived 64-column hash above.
+Reject: forward 34.94110 / 43.19235 ms (0/8 wins), reverse 34.87700 /
+42.93175 ms (1/8), pooled 34.87700 / 43.16345 ms (+23.76%). This
+compares the combined layout and tile choice against the original,
+not tile width alone. Excluded first M T T M: 279.7636, 85.4232,
+78.9839, 44.7157 ms. First conversion / inverse 308.0690 / 22.1792 ms.
+All three full-bank checks passed. Free MiB before / allocated /
+minimum / released: 5024 / 3270 / 3262 / 5016. Source regenerated,
+controller unloaded, context 131072 and watchdog digest unchanged.
+
+- Results `d6ded7749c2ad302f1a4c015460062a0a2252561bed33cccadfec54628d56898`
+- CUDA `f52319ee13c4abf76a67b1f19743212f6a5eb208984495d14c1cb6ee314f3c15`

@@ -49,7 +49,7 @@ def tiled_mmq(cuda, row_metadata):
     return "\nnamespace tiled {\n" + kernel + "\n" + body + "\n}\n"
 
 
-def generate(source, cuda, *, row_metadata=False):
+def generate(source, cuda, *, row_metadata=False, split64=False):
     src = pinned(source, "f73be089a0a26575498553a74e9eeab50f96869a3bf05a97ba62e6f5d5455662")
     start = src.index("namespace q6_probe")
     end = src.index("template<ggml_type type, int width, int k>", start)
@@ -61,4 +61,10 @@ def generate(source, cuda, *, row_metadata=False):
     else launch_mul_mat_q<type,""")
     src = src.replace("2*12288", "64*12288").replace("out=device<float>(total)", "out=device<float>(32*total)")
     start = src.index("    std::vector<float> ref;")
-    return src[:start] + Path(__file__).with_suffix(".inc").read_text()
+    src = src[:start] + Path(__file__).with_suffix(".inc").read_text()
+    if split64:
+        if row_metadata:
+            raise ValueError("J32 comparison requires direct reads")
+        src = src.replace("width==20 ? 24 : 64", "planar ? 32 : 64")
+        src = src.replace("    screen(std::integral_constant<int,20>{});", "")
+    return src
