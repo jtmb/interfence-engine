@@ -1158,8 +1158,11 @@ class GuardedQwen:
             marker_raw = self.marker.read_bytes()
             marker = json.loads(marker_raw)
             failure = marker.get("reason") or failure
+            from nvidia_models import GUARDED_KINDS
+
             if (
                 self.family != "cybertiel"
+                and self.plan.get("artifact_kind") not in GUARDED_KINDS.values()
                 or "benchmark_guard" in self.plan
                 or marker.get("state") != "stopped_requires_review"
                 or marker.get("model") != self.plan["argv"][-1]

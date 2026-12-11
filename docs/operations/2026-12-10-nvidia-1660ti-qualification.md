@@ -391,7 +391,12 @@ identical repeat cache-hit 8.31 s for a 64-token capped reply (20,374 cached
 tokens, decode-bound at 20k depth - a full ~205-token reply at that depth
 extrapolates to ~26 s of decode alone); small "hi" after load 8.41 s for 205 tokens, and 2.71 s for a
 64-token reply. Catalog idle timeout raised 300 -> 3600 s so the model and
-slot cache survive between sessions. Honest floor: a first-ever session in a
+slot cache survive between sessions. A follow-up cold-load failure showed the
+guard's 90 s startup timeout is shorter than a cold 5.6 GB weight read
+(~46-59 MB/s measured, ~120 s): `STARTUP_TIMEOUT` is now 240 s, and proven
+benign retirements (resource stops) auto-recover on the next load for NVIDIA
+kinds as they already did for CyberTiel, instead of fencing the route until a
+manual marker archive. Honest floor: a first-ever session in a
 workspace still pays full prefill of the ~16-20k harness prompt
 (142 s measured MMQ / 243 s stock at 20k tokens); sub-15 s first response
 requires a cache hit or a smaller harness prompt. Artifacts:

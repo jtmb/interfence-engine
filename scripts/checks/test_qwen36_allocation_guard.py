@@ -345,8 +345,8 @@ class PolicyTests(unittest.TestCase):
         )
 
     def test_startup_timeout(self):
-        self.assertFalse(g.startup_expired(100, 189.99))
-        self.assertTrue(g.startup_expired(100, 190))
+        self.assertFalse(g.startup_expired(0, g.STARTUP_TIMEOUT - 0.01))
+        self.assertTrue(g.startup_expired(0, g.STARTUP_TIMEOUT))
 
 
 class PlanTests(unittest.TestCase):

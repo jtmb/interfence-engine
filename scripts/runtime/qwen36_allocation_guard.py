@@ -91,7 +91,9 @@ COPIED_LOADER_RECORD = re.compile(
     re.MULTILINE,
 )
 INITIAL_TELEMETRY_TIMEOUT = 30.0  # No model process exists during sensor setup.
-STARTUP_TIMEOUT = 90.0
+# Cold weight reads can take ~120 s (5.6 GB at ~46 MB/s measured on F:);
+# 90 s falsely timed out healthy cold loads and fenced the route.
+STARTUP_TIMEOUT = 240.0
 NS = {"e": "http://schemas.microsoft.com/win/2004/08/events/event"}
 
 
