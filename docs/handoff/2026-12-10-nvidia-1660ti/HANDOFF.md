@@ -66,7 +66,9 @@ profile untouched; Granite and Ornith are distinct models.
 - **OpenCode Desktop:** provider `interfence-engine` at `http://127.0.0.1:8082/v1`; the
   offered model is `interfence-engine/ornith-1.0-9b-q4-k-m-cuda-128k`. The controller
   auto-loads on first request and unloads after 300 s idle by default (user-settable
-  via `POST /v1/idle`).
+  via `POST /v1/idle`). Qwen4 is available separately as provider
+  `interfence-engine-qwen` on :8083 — start the official engine first (app official
+  start or the candidate-0.1.77 launcher); it measured 2.1 tok/s here.
 - **Interfence Engine:** the rebuilt app lists the Ornith entry from the catalog. `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
   LAN origin and DPAPI key without changing the defaults; only loopback or the
   fixed host is accepted.

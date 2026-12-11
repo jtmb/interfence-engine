@@ -298,7 +298,7 @@ Captured while loaded and again after each process was stopped
 | Model | Loaded VRAM | Process working set | Free host RAM | Host commit | After retirement |
 | --- | --- | --- | --- | --- | --- |
 | Ornith 1.0 9B (historical) | 5,704 / 6,144 MiB | 1.12 GB | 3.0 GB | 25.8 GB | process 0, port 0, VRAM 623 MiB |
-| Granite 4.0 H Tiny (offered, 128K) | 5,754-5,829 / 6,144 MiB | see `granite-full128k-long-result.json` | see artifact | see artifact | VRAM 730-951 MiB, no process/listener |
+| Granite 4.0 H Tiny (removed, 128K) | 5,754-5,829 / 6,144 MiB | see `granite-full128k-long-result.json` | see artifact | see artifact | VRAM 730-951 MiB, no process/listener |
 | Inkling 2 Mini SQ-10 (removed) | 5,209 / 6,144 MiB | 8.56 GB | 1.0 GB | 26.9 GB | process 0, port 0, VRAM 808 MiB |
 | Qwen4 Compact + Q4 PLE (removed) | 4,296 / 6,144 MiB | 4.05 GB | 3.75 GB | 25.6 GB | process 0, port 0, VRAM 703 MiB |
 
