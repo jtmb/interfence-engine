@@ -97,7 +97,7 @@ code over a rebuild of every CUDA translation unit. The raw timing
 is retained as `sampler-stage-empty-cache.json` in the owned CUDA
 probe directory.
 
-Two bounded attempts to compile `argsort.cu` ended at their 45 s per-file
+Two bounded attempts to compile the full `argsort.cu` ended at their 45 s per-file
 limit: the mixed PTX/native object and an `sm_75`-only object using the
 same `compute_61` selection. The owned compiler trees were retired after
 each timeout. Neither produced a verified sort object, so these trials
@@ -106,6 +106,31 @@ backend. The build receipts and compiler output are retained.
 
 The trial did not link a backend or measure a model speedup.
 Existing installed packages and the base model were unchanged.
+
+### Isolated 40-column bitonic sort
+
+The next trial extracted the vendored bitonic implementation verbatim,
+outside the model engine, so the fixture did not instantiate unrelated
+CUB sorts. It built the same code as `compute_61` PTX and as `sm_75`
+machine code generated from `compute_61`. Each arm used an empty,
+separate CUDA cache and a fresh process. `cuobjdump` verified the
+requested images.
+
+| Image | Build time (s) | First call (ms) | Warm median (ms) |
+| --- | ---: | ---: | ---: |
+| PTX | 10.750 | 51.395 | 0.0212 |
+| Native | 9.906 | 0.853 | 0.0267 |
+
+The returned index arrays were identical across arms for seven
+40-column cases covering unique values, duplicates, equal values,
+signed zeros, infinities, denormals, and NaNs. Each arm also passed
+permutation checks and descending-order checks on the ordinary cases.
+The first-call comparison is an isolated measurement. The 51 ms
+first call of the extracted PTX fixture does not reproduce the
+installed graph's 5.23 s stage, so the data do not attribute that
+entire delay to compiling the bitonic instructions. The small warm
+timing difference is reported; no warm non-regression is claimed.
+No engine DLL was rebuilt or deployed.
 
 ## Smaller auxiliary CPU projections
 
@@ -130,3 +155,44 @@ that size. The larger CPU projection spent 4.285 ms for one column
 without those other costs. No draft was trained or loaded. The raw
 results are retained as `draft-projection-cpu.json` in the owned CUDA
 probe directory.
+
+### Reduced-vocabulary coverage
+
+The native tokenizer from the installed MMQ package ran against a
+temporary zero-tensor GGUF containing the exact base's validated
+metadata. The package reported `vocab_only = 1` and skipped tensors.
+The fixture was deleted after each run. No model context was created
+and no weights were loaded.
+
+A code-only screen chose vocabulary IDs by frequency on 1,862,034
+Python standard-library tokens and evaluated on a disjoint file-hash
+split of 86 files (485,691 tokens). The 16,384-ID set covered
+98.14% of held-out tokens and 87.36% of sliding eight-token prefixes.
+An oracle that always guesses the right in-support tokens would
+commit 8.311 tokens per step.
+
+The second screen chose one shared set using that code calibration
+plus 2,000,000 tokens from the train shard of pinned
+[WikiText-2 raw](https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1).
+The 62 test articles were disjoint from calibration (297,053 tokens).
+Both public shards matched their published hashes. There were no
+literal Pelican prompt hits. No held-out text went into the selected
+sets. The 65,536-ID set used 10,920 ID-order entries after the
+calibration counts were exhausted.
+
+| Set | Held-out domain | Token coverage | All 8 in support | Oracle tokens/step (5th–95th document-bootstrap percentiles) |
+| ---: | --- | ---: | ---: | ---: |
+| 16,384 | Code | 95.91% | 75.30% | 7.549 (7.332–7.779) |
+| 16,384 | Prose | 91.45% | 52.33% | 6.383 (6.177–6.589) |
+| 65,536 | Code | 99.62% | 97.17% | 8.857 (8.819–8.893) |
+| 65,536 | Prose | 99.32% | 95.00% | 8.744 (8.673–8.804) |
+
+For the 16K set, the prose point estimate barely covers the illustrative
+6.379 tokens/step needed for 60 tok/s if the Q4_K synthetic verification
+ratio applies to the whole target and eight CPU projections are
+serial. That budget already assumes perfect proposals and omits the
+draft body, synchronization and rollback. The more expensive 65K
+projection provides more coverage; its overall economics still need
+actual verification and draft measurements. These small corpora do
+not establish thinking, chat, tool-call, or near-128K behavior.
+No draft was trained or loaded.
