@@ -321,8 +321,9 @@ MTP drafting never engaged (`draft_n: 0` in all runs). Artifacts:
 `qwen4-vram768case-result.json`, `qwen4-vram256case-result.json`,
 `qwen4-vram768-result.json` (0-reserve run).
 
-**Ornith tuning toward 70 decode / 300 prefill (owner, 2026-12-11).** Best
-effort exhausted; targets unreachable with this artifact on this card:
+**Ornith tuning toward 70 decode / 300 prefill (owner, 2026-12-11).** Targets
+unreachable on the stock build with this artifact on this card (MMQ build and
+combined-lever runs remain untested; see below):
 
 | Lever | Prefill tok/s | Decode tok/s |
 | --- | --- | --- |
@@ -341,7 +342,12 @@ worse) or a lower-bit artifact (quality tradeoff, not adopted silently).
 Prefill is compute-bound at ~165-173 tok/s on this stock CUDA build; the
 remaining lever is a GTX16 MMQ build, which needs a CUDA toolkit + MSVC
 toolchain that is not installed on this machine. The offered profile is
-unchanged (base flags won every comparison). Artifacts:
+unchanged: backend-sampling (+6% in one sequential server run) and ngram
+(+4%) were not adopted because the benchmark protocol requires matched AB/BA
+qualification before adopting a speed change, the same backend-sampling flag
+measured -47% on Granite in the same harness (model-dependent, not safely
+generalizable from one run), adoption would change the pinned exact-match
+profile contract, and neither gain moves either target. Artifacts:
 `ornith-tune-*.txt`, `ornith-server-tune-results.json`, `ornith-draft-result.json`.
 
 ## Measured memory and retirement
