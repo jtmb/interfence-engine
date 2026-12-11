@@ -174,9 +174,11 @@ asked which current MoE can run at that context at at least 44 tok/s, then to
 pick the best most current one.
 
 **Ornith ceiling.** llama-bench at the qualified flags reproduced 44.74 tok/s
-decode (tg128) and 172.76 tok/s prefill. Under load the card ran SM 1,958 MHz
-average / 2,025 MHz max, memory 5,750 MHz, 81 W average / 120.76 W max, 35.5 C
-average / 40 C max, 88 % utilization: no thermal or power throttle. The dense
+decode (tg128) and 172.76 tok/s prefill. Across all 29 clock samples the card ran
+SM 1,885 MHz average / 2,025 MHz max, memory 5,750 MHz, 77.3 W average /
+120.76 W max, 35.2 C average / 40 C max, 82 % utilization: no thermal throttle
+(40 C max); during decode it sits near the 120 W cap (SM ~1,875-1,890 MHz), so
+power is at its limit but does not change the bandwidth conclusion. The dense
 Q4 file is 5.63 GB read per token, so 44.7 tok/s already streams about
 252 GB/s of the card's 288 GB/s. That leaves little headroom above 44 at any
 context, and at 131,072 the KV must live in host RAM (10.2 GB private,

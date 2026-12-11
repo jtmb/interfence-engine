@@ -2,8 +2,10 @@
 
 Date: 2026-12-10 (America/Toronto)
 
-Status: **delivered and qualified. One model, Ornith 1.0 9B Q4_K_M, meets the
-owner's 30 tok/s threshold; Inkling 2 Mini SQ-10 and Qwen4 Compact were removed
+Status: **delivered and qualified at 131,072 tokens. The offered model is Granite
+4.0 H Tiny Q4_K_M (72.34 tok/s at 124,061 filled tokens). Ornith 1.0 9B Q4_K_M
+qualified at 4K (42.8-44.7 tok/s) and is historical after the owner made 128K
+the only testing context; Inkling 2 Mini SQ-10 and Qwen4 Compact were removed
 from the deliverable at the owner's request after measurement.**
 
 Reviewed base: `99973fbc315334df80bb4b4acc368c28ff29ef25` on `main`. Delivery:
@@ -25,7 +27,8 @@ The target is the owner's father's **GTX 1660 Ti with 6 GB VRAM, Ryzen 5900X,
 
 | ID | Exact model artifact and upstream repository | Route | Result |
 | --- | --- | --- | --- |
-| MOD-03 | `ornith-ai/Ornith-1.0-9B-GGUF`: `ornith-1.0-9b-Q4_K_M.gguf` (5,629,108,704 bytes, revision `3296bc7a...`) | Guarded llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none` | **42.8 / 44.5 / 44.2 tok/s, 4K needle 43.0 - viable** |
+| MOD-04 | `ibm-granite/granite-4.0-h-tiny-GGUF`: `granite-4.0-h-tiny-Q4_K_M.gguf` (4,230,976,352 bytes, revision `240a43d5...`) | Guarded llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`, 131,072 context | **72.34 tok/s at 124,061 filled tokens; 92.72 at 62,061 - offered** |
+| MOD-03 | `ornith-ai/Ornith-1.0-9B-GGUF`: `ornith-1.0-9b-Q4_K_M.gguf` (5,629,108,704 bytes, revision `3296bc7a...`) | Historical guarded profile (removed from the offered catalog) | 42.8 / 44.5 / 44.2 tok/s at 4K, 4K needle 43.0 |
 
 MOD-01 (Qwen4 Compact + Q4 PLE) and MOD-02 (Inkling 2 Mini SQ-10) are **not
 offered**: they measured 2.3-6.3 and 12.9-14.9 tok/s on this machine and were
@@ -33,9 +36,9 @@ removed by the owner on 2026-12-10. Their measured ceilings and limiting factors
 stay in the qualification record as history. The downloaded files were not
 deleted; removing library files needs its own instruction.
 
-Qualification is **text only, 4,096 total context tokens and one model/request
+Qualification is **text only, 131,072 total context tokens and one model/request
 at a time**. The Ornith profile keeps the existing catalog's Ornith 1.5 Q8
-profile untouched; this is a distinct model.
+profile untouched; Granite and Ornith are distinct models.
 
 ## What was implemented
 
@@ -44,7 +47,7 @@ profile untouched; this is a distinct model.
 | WP-01 | Typed installation/GPU records and a pure compatibility resolver, with AMD, GTX 1660 Ti, Tensor-Core NVIDIA and unknown-device fixtures | `scripts/runtime/hardware_capabilities.py`, `scripts/checks/test_hardware_capabilities.py` |
 | WP-02 | Identity-checked NVIDIA telemetry (exact bus/device/function + LUID) feeding the existing guard Policy; missing/stale/wrong-device data refuses | `scripts/runtime/device_telemetry.py`, `scripts/runtime/nvidia_windows.py`, `scripts/checks/test_device_telemetry.py` |
 | WP-03 | Explicit CUDA variant manifests with pinned hashes/sizes/toolchain and side-by-side rollback; Vulkan/HIP defaults unchanged | `scripts/runtime/backend_updates.py`, `scripts/checks/test_backend_variants.py` |
-| WP-04 | Exact Ornith declaration (immutable revision, bytes, SHA-256) and the bounded text-only 4K CUDA profile; tampering refuses | `scripts/runtime/nvidia_models.py`, `scripts/checks/test_nvidia_models.py` |
+| WP-04 | Exact Ornith/Granite declarations (immutable revision, bytes, SHA-256) and bounded text-only CUDA profiles; tampering refuses | `scripts/runtime/nvidia_models.py`, `scripts/checks/test_nvidia_models.py` |
 | WP-05 | Declared official engine component and exact launcher binding, preserved alongside the owned 8082/19082 controller | `scripts/runtime/interfence-engine/src/official.rs` |
 | WP-06 | Offline checks, package reconciliation and a rebuilt release app | `artifacts/nvidia-1660ti/check_repository.log`, `app/interfence-engine.exe` |
 | WP-07 | Live qualification of the selected model with complete answers, memory, commit and proven retirement | the qualification record |
