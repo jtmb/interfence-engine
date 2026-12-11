@@ -92,6 +92,35 @@ The trial logs and artifacts remain under `artifacts/nvidia-1660ti/`
 (`inkling-*`, `qwen-*`). The downloaded weights were not deleted by this
 change; removing files from the model library needs its own instruction.
 
+## Context, prompt cache and prefill (2026-12-10)
+
+The qualified interactive profile is 4,096 tokens. A separate bounded trial
+asked whether the same binary and model can use the model's 131,072-token
+maximum on this card.
+
+- **It loads and answers at 131,072.** `n_ctx` was 131,072; `17 * 23` produced
+  the complete answer `391` (279 generated tokens, `finish_reason: stop`) at
+  32.7 decode tok/s after warm-up. The first short request decoded at 17.3
+  tok/s. These are below the 42.8-44.7 tok/s of the 4K profile.
+- **The KV cache does not fit in VRAM.** Weights occupy 5,651-5,744 of 6,144
+  MiB, so llama.cpp placed the 131,072-token q8_0 KV in host memory: private
+  bytes 10.2 GB, host commit 23.8 GB, free physical RAM 4.0 GB while loaded.
+  Retirement returned VRAM to 481-542 MiB with process 0 and port 0.
+- **Prompt cache works.** A repeated 2,070-token prompt reused 2,066 tokens
+  (`cache_n`) and the request dropped from 20.8 s to 0.7 s (4 prompt tokens
+  re-evaluated). `prompt_tokens_details.cached_tokens` reported the same 2,066.
+- **Prefill:** 93.6 tok/s for a 9,923-token prompt (106.9 s) at the 131,072
+  setting; the 4K-profile cases measured 103.5-164.7 tok/s. A full
+  131,072-token prefill was not run (about 23 minutes at that rate) and is not
+  recommended on a 16 GB host, because the KV lives in system RAM.
+- A cold start of this configuration took 54 s; the 4K profile loads in 3.3 s.
+
+Artifacts: `ornith-128k-complete.json`, `ornith-128k-answer.json`,
+`ornith-128k-cache-1.json` / `-2.json`, `ornith-128k-prefill4k.json`,
+`ornith-128k-loaded-memory.json`, `ornith-128k-retired.json`,
+`ornith-128k.log`. The 4,096 profile remains the qualified interactive setting;
+131,072 is a supported-but-slower configuration that uses host RAM for KV.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
