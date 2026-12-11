@@ -73,8 +73,10 @@ before and after, matching stop hashes. SHA-256:
 for each of 24 independent GDN instances into GPU buffers. A second
 graph reads prefix views of those buffers, runs GDN from separately
 preserved initial states and copies 48 MiB of final states to destination
-tensors. Each graph is timed separately with one synchronization per
-iteration, excluding allocation and host transfers. This tests storage
+tensors. Each graph is timed separately. Each iteration includes
+`ggml_backend_graph_compute`, which synchronizes internally, followed
+by the probe's explicit `ggml_backend_synchronize` call. Allocation
+and host transfers are outside the timed interval. This tests storage
 and replay, not the transformer stack, convolution or KV rollback.
 The fixture allocates separate source, capture, initial, output and
 destination storage; 6.047 MiB describes only the retained inputs.
