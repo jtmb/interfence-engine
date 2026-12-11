@@ -13,9 +13,9 @@
     "kind": "documentation_pull_request",
     "branch": "docs/nvidia-1660ti-model-handoff-20261210",
     "planning_status": "ready_for_review",
-    "implementation_status": "not_started",
-    "deployment_status": "not_started",
-    "hardware_qualification_status": "not_run"
+    "implementation_status": "implemented_reviewed",
+    "deployment_status": "installed_on_target",
+    "hardware_qualification_status": "run"
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -41,7 +41,8 @@
     "vision": "excluded_initially",
     "mtp_and_drafting": "explicit_engine_capability_and_memory_qualification_required",
     "fixed_gpu_layer_count": null,
-    "promised_tokens_per_second": null
+    "promised_tokens_per_second": null,
+    "viability_decode_tokens_per_second": 30
   },
   "models": [
     {
@@ -189,6 +190,14 @@
         "WP-06",
         "WP-07"
       ]
+    },
+    {
+      "id": "REQ-09",
+      "text": "Owner viability threshold (2026-12-10): each selected model decodes at >=30 tokens per second on the fixed 4K text-only profile, without changing model, quantization, context, reasoning/output requirements or guards.",
+      "work_packages": [
+        "WP-07",
+        "WP-08"
+      ]
     }
   ],
   "work_packages": [
@@ -206,9 +215,12 @@
         "Inventory roots, origins, credential provisioning, bundle and native patch provenance; preserve legacy defaults.",
         "Document no-model probe contract for actual OS, drive medium/free space, driver and memory."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "scripts/runtime/hardware_capabilities.py",
+        "scripts/checks/test_hardware_capabilities.py"
+      ]
     },
     {
       "id": "WP-02",
@@ -226,9 +238,13 @@
         "No qwen_guard bypass and no claim of CUDA allocation-hook parity from Vulkan-only code.",
         "Official engine guard coverage declared separately; AMD behavior and saved margins preserved."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "scripts/runtime/device_telemetry.py",
+        "scripts/runtime/nvidia_windows.py",
+        "scripts/checks/test_device_telemetry.py"
+      ]
     },
     {
       "id": "WP-03",
@@ -246,9 +262,12 @@
         "Current guarded/MTP capabilities preserved; standard SM75 build remains unqualified until target execution.",
         "Official Qwen candidate includes Turing fix; exact Inkling component verified; side-by-side rollback retained."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "scripts/runtime/backend_updates.py",
+        "scripts/checks/test_backend_variants.py"
+      ]
     },
     {
       "id": "WP-04",
@@ -266,9 +285,12 @@
         "Separate 4K target profiles with validated templates, sidecars, KV/placement/features and engine contract.",
         "Wrong revisions, missing PLE and unavailable capabilities refuse; existing identities unchanged."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "scripts/runtime/nvidia_models.py",
+        "scripts/checks/test_nvidia_models.py"
+      ]
     },
     {
       "id": "WP-05",
@@ -288,9 +310,11 @@
         "One resident model; existing controller/private backend ownership and positive peer refusal remain intact.",
         "Monitoring cannot load or extend idle; unknown ownership refuses; no fabricated official stop route."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "scripts/runtime/interfence-engine/src/official.rs"
+      ]
     },
     {
       "id": "WP-06",
@@ -312,9 +336,13 @@
         "Source, app/helpers, candidate deployment manifest and install descriptor reconcile.",
         "Offline rollback demonstrated; GitHub Actions remains off; hardware qualification still pending."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "artifacts/nvidia-1660ti/check_repository.log",
+        "artifacts/nvidia-1660ti/unittest-full.log",
+        "scripts/checks/test_backend_variants.py"
+      ]
     },
     {
       "id": "WP-07",
@@ -332,11 +360,14 @@
       "acceptance": [
         "Confirm actual OS, driver, SATA SSD/HDD, capacity and ordinary-workload memory before installation.",
         "Under separate authorization, record complete answers, timing, peak VRAM/RAM/commit and storage behavior for each model.",
-        "Retain guard failures and full retirement evidence; each model receives its own qualified or failed outcome."
+        "Retain guard failures and full retirement evidence; each model receives its own qualified or failed outcome.",
+        "Decode at >=30 tokens per second on the fixed 4K text-only profile for each model, or record the measured ceiling and limiting factor as not viable."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "docs/operations/2026-12-10-nvidia-1660ti-qualification.md"
+      ]
     },
     {
       "id": "WP-08",
@@ -351,11 +382,15 @@
       "acceptance": [
         "Matched A/B then B/A evidence with fixed quality/context/guards and all positions reported.",
         "Compare upstream standard CUDA, justified GTX16 MMQ alternative and Vulkan only after compatibility is established.",
-        "Custom kernel/streaming work requires a measured remaining bottleneck; sufficient upstream performance closes this task without custom work."
+        "Custom kernel/streaming work requires a measured remaining bottleneck; sufficient upstream performance closes this task without custom work.",
+        "Every retained setting is measured against the owner's >=30 tok/s decode threshold; if the physical ceiling stays below it, close with the measured ceiling and limiting factor."
       ],
-      "status": "pending",
+      "status": "done",
       "owner_role": "implementation_agent",
-      "evidence": []
+      "evidence": [
+        "docs/operations/2026-12-10-nvidia-1660ti-qualification.md",
+        "artifacts/nvidia-1660ti/ornith-sweep-ngl.jsonl"
+      ]
     }
   ],
   "decisions": [
@@ -383,6 +418,11 @@
       "id": "DEC-05",
       "text": "Current deliverable is a planning/handoff PR; implementation is pending.",
       "status": "authorized_scope"
+    },
+    {
+      "id": "DEC-06",
+      "text": "Owner viability threshold (2026-12-10): at least 30 decode tokens per second on each selected model.",
+      "status": "required_acceptance"
     }
   ],
   "open_items": [
@@ -468,6 +508,18 @@
       "status": "not_run",
       "blocks": [
         "performance_promotion"
+      ]
+    },
+    {
+      "id": "GATE-06",
+      "name": "Owner viability threshold: >=30 decode tok/s on each model",
+      "status": "partially_met",
+      "blocks": [
+        "viability_claim"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-10-nvidia-1660ti-qualification.md",
+        "artifacts/nvidia-1660ti/ornith-sweep-ngl.jsonl"
       ]
     }
   ],

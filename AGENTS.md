@@ -62,6 +62,11 @@ evidence and are never read at runtime.
 - One shared controller on port 8082 owns one private backend on 19082. Never
   launch a second model server or bypass its queue, ownership or retirement.
 - Monitoring GETs never load a model or extend idle time.
+- **NVIDIA/CUDA support is additive (2026-12-10):** never override, retune or
+  reinterpret the Vulkan/AMD configurables, build selection, profiles or
+  optimizations that make the AMD cards work. NVIDIA gets its own backend
+  variants, telemetry adapter and profiles alongside them; existing engine IDs,
+  defaults and pinned AMD settings stay byte-identical.
 
 ## Benchmark acceptance
 

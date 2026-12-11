@@ -2,7 +2,7 @@
 
 Date: 2026-12-10 (America/Toronto)
 
-Status: planning complete; implementation and target-machine qualification pending
+Status: planning complete; implementation in progress; live target-machine qualification started (owner viability threshold: >=30 tok/s decode on each model)
 
 Repository baseline: `99973fbc315334df80bb4b4acc368c28ff29ef25` on `main`
 
@@ -29,6 +29,8 @@ Read [the fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/
 MOD-01 and MOD-02 are MoE selections; MOD-03 is a dense 9B model. The table uses decimal publisher sizes, rounded, not memory allocations or immutable byte counts. The sum is **39.11 GB** for the selected core files; runtime packages, optional components, caches and staging need additional disk space. Resolve immutable model revisions, exact byte counts and SHA-256 values before acquisition; no digest is invented in this plan. [SRC-12, SRC-13, SRC-14]
 
 Proposed starting profile for each is text only, one active request and **4,096 total context tokens**, including prompt, reasoning and answer. Configure the actual supported context separately from any advertised maximum. Vision is excluded from initial qualification. MTP/drafting and quantized KV are explicit capability choices: measure their actual allocation and compatibility before enabling them; do not assume an optional feature can be disabled if an engine requires it. Inkling's reasoning behavior needs a bounded completion policy and a complete final answer in acceptance. A cap-hit or reasoning-only result fails the conversation check.
+
+**Owner viability threshold (2026-12-10):** each of the three models must reach at least **30 decode tokens per second** on this machine to count as viable. It is a hard acceptance input for WP-07/WP-08, measured with the same 4K text-only profile, one model at a time. It may not be met by changing model, quantization, context, reasoning/output requirements or guard settings; if it cannot be met, record the measured ceiling and the exact limiting factor instead of claiming viability.
 
 There is no fixed GPU-layer count or promised token rate. For Ornith, the file alone consumes much of the card's capacity; KV, compute buffers, display use and transient allocations must also fit. CPU/RAM placement is allowed for the new profiles by the owner's request. This does not change the older Ornith benchmark's GPU-only constraint.
 
@@ -148,7 +150,7 @@ Run the repository's required CPU checks in a complete Windows checkout, then th
 
 Obtain the remaining hardware facts during an authorized read-only inventory, then conduct separately authorized installation/load trials at a verified owned idle boundary. Keep normal user applications running. Measure each selected model independently using the protocol below.
 
-**Exit per model:** valid complete answers, bounded measured memory and commit, preserved guards, usable observed latency, correct load/readiness/cancellation and proven retirement. Record either qualified settings or the exact failure/refusal and the next changed hypothesis. Do not silently replace a selected model or claim all three passed because one did.
+**Exit per model:** valid complete answers, bounded measured memory and commit, preserved guards, usable observed latency, correct load/readiness/cancellation and proven retirement. Record either qualified settings or the exact failure/refusal and the next changed hypothesis. Do not silently replace a selected model or claim all three passed because one did. The owner's 30 tok/s decode threshold is part of this exit: a model below it is recorded as measured-but-not-viable unless a permitted optimization lifts it above the threshold.
 
 ### WP-08 — Conditional optimization
 
@@ -156,7 +158,7 @@ Obtain the remaining hardware facts during an authorized read-only inventory, th
 
 Prioritize settings and upstream builds: placement within measured RAM/VRAM, CPU thread count for the 5900X, batch/microbatch, supported KV choices and validated speculation. Compare the standard CUDA build against Vulkan with the same profile. The vendored GTX 16 warning suggests `CMAKE_CUDA_ARCHITECTURES=61-virtual;80-virtual` with `GGML_CUDA_FORCE_MMQ=ON` as a candidate; the compiler must still support 61 code generation. This is not a blanket CUDA 12 restriction on the 1660 Ti, nor a proven faster configuration. [SRC-04, SRC-18]
 
-**Exit:** retain an optimization only with matched correctness and memory evidence plus a measurable useful gain. Custom kernel or streaming changes become a new bounded proposal only if profiling identifies a remaining bottleneck upstream options cannot address. If the upstream route is sufficient, close this package with that decision and measurements.
+**Exit:** retain an optimization only with matched correctness and memory evidence plus a measurable useful gain. Custom kernel or streaming changes become a new bounded proposal only if profiling identifies a remaining bottleneck upstream options cannot address. If the upstream route is sufficient, close this package with that decision and measurements. The owner's >=30 tok/s decode threshold is the viability bar; every retained setting must be measured against it with the fixed 4K profile. If the physical ceiling is below it after upstream options are exhausted, close with the measured ceiling and the limiting factor rather than lowering the model/quant/context bar.
 
 ## 5. Qualification protocol and decision rules
 
@@ -169,6 +171,7 @@ Record for every candidate:
 - Peak dedicated/shared GPU memory, available physical RAM, private working set, host commit, page faults/page-ins, disk read activity and latency across both load and generation. Keep sample timestamps and adapter identity.
 - Complete outputs and checks for basic conversation, multi-turn context retention, a deterministic correctness task and the model's supported chat template. Do not accept reasoning-only, capped/truncated or malformed answers.
 - Cancellation, guard refusal/stop behavior, error recovery and complete retirement before the next model. Retain failure evidence without replaying the same spent failure unchanged.
+- **Viability:** pooled decode tokens per second for the fixed 4K text-only profile, compared with the owner's **>=30 tok/s** threshold. Report every position; a single best sample is not a viability result. If the threshold is missed, state the measured ceiling and the limiting factor (memory bandwidth, host RAM, SSD streaming, driver) from evidence.
 
 For each proposed performance improvement, run matched **A/B then B/A** positions (or the declared equivalent), with identical prompts, context, output rules, feature choices and ordinary workload conditions. Report each position and pooled results, not only a best sample. State cold/warm cache conditions honestly; do not flush unrelated caches or close user applications to improve a score.
 
@@ -202,6 +205,7 @@ For this PR, validate document structure, JSON references/dependencies, known re
 | DEC-03 | One selected model at a time | Existing queue, owned lifecycle and peer refusal remain authoritative. |
 | DEC-04 | Begin with text-only 4K target profiles | Separate identities; preserve existing CyberTiel/Ornith profiles. |
 | DEC-05 | Planning PR is the current deliverable | Implementation, downloads, installation and activation remain pending. |
+| DEC-06 | Owner viability threshold: >=30 decode tok/s on each model | Hard WP-07/WP-08 acceptance input at the fixed 4K text-only profile; may not be met by changing model, quant, context, reasoning or guards. |
 | OPEN-01 | SATA SSD or HDD, free space and Windows version | Capture before target installation; does not block a planning PR. |
 | OPEN-02 | Exact driver/toolchain and compatible official Inkling package | Resolve/pin in WP-01/WP-03. |
 | OPEN-03 | Required official-engine memory coverage and PLE behavior | Identify in WP-02 and prove in WP-07; no shared-guard assumption. |

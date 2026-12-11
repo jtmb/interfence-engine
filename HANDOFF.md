@@ -20,12 +20,36 @@ integrations, with one model loaded at a time.
 - [Planning validation and unrun hardware gates](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md)
 
 The audit baseline is `99973fbc315334df80bb4b4acc368c28ff29ef25`. CUDA
-compute code is already vendored; package selection, NVIDIA guard telemetry,
-exact model/profile contracts and official launch integration still need work.
-All implementation and target-machine qualification remain pending. The first
-future slice is the offline installation/capability contract (WP-01).
-This documentation PR grants no new load, activation or promotion authority.
-The December 6 idle observation below must be re-established before live work.
+compute code was already vendored; the package selection, NVIDIA guard
+telemetry, exact model/profile contracts and official launch integration are now
+implemented in this working tree (WP-01 to WP-08). The offline
+installation/capability contract (WP-01) was the first slice. This work grants
+no new load, activation or promotion authority.
+
+### Live target result (2026-12-10, this GTX 1660 Ti machine)
+
+Owner viability threshold: **>=30 decode tok/s on each model** at the fixed
+text-only 4K profile. Measured, with complete correct answers and clean
+retirement:
+
+| Model | Decode tok/s | Outcome |
+| --- | --- | --- |
+| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable |
+| Inkling 2 Mini SQ-10 (Strata `inkling2` 0.1.73 CUDA 13, host expert arena) | 13.0-14.9 | measured, below threshold |
+| Qwen4 Compact + Q4 PLE (Strata `q4_lite` 0.1.77 CUDA 13) | 2.3-6.3 | measured, below threshold |
+
+The full record, package pins and sweep evidence are in
+[the qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
+Inkling pins only 1.38 GiB of experts in VRAM and streams the rest from a
+pageable host arena; Qwen's 23 GiB active state exceeds the 22 GiB of VRAM+RAM.
+Both need more memory (or a different engine placement) to approach 30 tok/s;
+Ornith already clears it.
+
+WP-01 to WP-06 are implemented, independently reviewed and accepted (WP-01,
+WP-02, WP-03, WP-04, WP-05, WP-06 done). WP-07 (live qualification) and WP-08
+(retained optimization) carry the measured results above. PR #1 is merged as
+`01e604cd`; the implementation and this record are committed and pushed so a
+fresh clone contains the same source, tests and evidence.
 
 ## Previous operational state — recorded 2026-12-06
 

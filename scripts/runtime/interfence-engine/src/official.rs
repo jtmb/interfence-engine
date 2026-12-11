@@ -11,6 +11,52 @@ use std::path::Component;
 pub(super) const BASE: &str = "http://127.0.0.1:8083";
 const OFFICIAL_EXE: &str = "component:strata-q4-lite/strata-q4-lite";
 const OFFICIAL_PORT: u64 = 8083;
+
+/// One declared official engine family. A configuration may only start when its
+/// `exe` names one of these components and a generated launcher for the same
+/// component binds exactly that configuration. Adding a family is a declaration,
+/// not a model-name branch: the launcher prefix, context option and model
+/// argument are the engine's own contract.
+struct OfficialComponent {
+    exe: &'static str,
+    launcher_prefixes: &'static [&'static str],
+    context_flags: &'static [&'static str],
+    model_flags: &'static [&'static str],
+}
+
+const OFFICIAL_COMPONENTS: &[OfficialComponent] = &[
+    OfficialComponent {
+        exe: OFFICIAL_EXE,
+        launcher_prefixes: &["run-qwen4"],
+        context_flags: &["--max-ctx"],
+        model_flags: &["--model"],
+    },
+    // Inkling's component is its own engine (installed beside q4_lite); its
+    // generated launcher and native-pack argument differ from Qwen's.
+    OfficialComponent {
+        exe: "component:strata-inkling",
+        launcher_prefixes: &["run-inkling"],
+        context_flags: &["--max-context"],
+        model_flags: &["--native"],
+    },
+];
+
+fn component_for(exe: &str) -> Option<&'static OfficialComponent> {
+    OFFICIAL_COMPONENTS
+        .iter()
+        .find(|component| component.exe == exe)
+}
+
+fn is_declared_launcher(name: &str) -> bool {
+    OFFICIAL_COMPONENTS.iter().any(|component| {
+        name.ends_with(".bat")
+            && component
+                .launcher_prefixes
+                .iter()
+                .any(|prefix| name.starts_with(prefix))
+    })
+}
+
 const BATCH_METACHARACTERS: &[char] = &['&', '|', '<', '>', '^', '%', '(', ')', '!'];
 #[cfg(windows)]
 const REPARSE_POINT: u32 = 0x400;
@@ -106,17 +152,21 @@ pub(super) fn loaded_model(inventory: &Value) -> Option<&str> {
 /// `live`, `stopped`, `occupied` or `unknown`. `stopped` is claimed only after a
 /// positive connection-refused observation.
 pub(super) fn state(inventory: &Value) -> &str {
-    inventory["state"].as_str().unwrap_or(if inventory.is_null() {
-        "unknown"
-    } else if inventory["up"].as_bool() == Some(true) {
-        "live"
-    } else {
-        "stopped"
-    })
+    inventory["state"]
+        .as_str()
+        .unwrap_or(if inventory.is_null() {
+            "unknown"
+        } else if inventory["up"].as_bool() == Some(true) {
+            "live"
+        } else {
+            "stopped"
+        })
 }
 
 pub(super) fn state_reason(inventory: &Value) -> Option<&str> {
-    inventory["reason"].as_str().filter(|reason| !reason.is_empty())
+    inventory["reason"]
+        .as_str()
+        .filter(|reason| !reason.is_empty())
 }
 
 /// `{"up": bool, "state": str, "models": [...], "installed": [...]}` for the UI.
@@ -145,7 +195,9 @@ pub(super) fn models(inventory: &Value) -> Vec<Model> {
     let mut live = HashSet::new();
     if let Some(entries) = inventory["models"].as_array() {
         for entry in entries {
-            let Some(id) = entry["id"].as_str() else { continue };
+            let Some(id) = entry["id"].as_str() else {
+                continue;
+            };
             let context = entry["max_model_len"]
                 .as_u64()
                 .or_else(|| entry["context_length"].as_u64())
@@ -156,7 +208,9 @@ pub(super) fn models(inventory: &Value) -> Vec<Model> {
     }
     if let Some(entries) = inventory["installed"].as_array() {
         for entry in entries {
-            let Some(id) = entry["model"].as_str() else { continue };
+            let Some(id) = entry["model"].as_str() else {
+                continue;
+            };
             if live.contains(id) {
                 continue;
             }
@@ -227,9 +281,7 @@ pub(super) fn start_decision(inventory: &Value, model: &Model) -> StartDecision 
     if !is_official(&model.id) {
         return StartDecision::Ready;
     }
-    if inventory["up"].as_bool() == Some(true)
-        && loaded_model(inventory) == Some(bare(&model.id))
-    {
+    if inventory["up"].as_bool() == Some(true) && loaded_model(inventory) == Some(bare(&model.id)) {
         return StartDecision::AlreadyLoaded;
     }
     match start_blocker(inventory, model) {
@@ -253,7 +305,11 @@ fn is_reparse(metadata: &fs::Metadata) -> bool {
 
 fn real_dir(path: &Path) -> bool {
     fs::symlink_metadata(path)
-        .map(|metadata| metadata.file_type().is_dir() && !metadata.file_type().is_symlink() && !is_reparse(&metadata))
+        .map(|metadata| {
+            metadata.file_type().is_dir()
+                && !metadata.file_type().is_symlink()
+                && !is_reparse(&metadata)
+        })
         .unwrap_or(false)
 }
 
@@ -295,7 +351,9 @@ fn same_component(left: Component<'_>, right: Component<'_>) -> bool {
 /// Whether `path` is lexically at or below the plain absolute `root`.
 fn below_root(path: &Path, root: &Path) -> bool {
     if !root.is_absolute()
-        || root.components().any(|component| matches!(component, Component::ParentDir))
+        || root
+            .components()
+            .any(|component| matches!(component, Component::ParentDir))
     {
         return false;
     }
@@ -351,7 +409,9 @@ fn plain_prefixes(path: &Path) -> Option<Vec<PathBuf>> {
     }
     let mut prefixes = vec![current.clone()];
     for component in components {
-        let Component::Normal(name) = component else { return None };
+        let Component::Normal(name) = component else {
+            return None;
+        };
         current.push(name);
         prefixes.push(current.clone());
     }
@@ -374,7 +434,9 @@ fn owned_plain_dir_with(path: &Path, root: &Path, is_plain: &dyn Fn(&Path) -> bo
     if !below_root(path, root) {
         return false;
     }
-    let Some(prefixes) = plain_prefixes(path) else { return false };
+    let Some(prefixes) = plain_prefixes(path) else {
+        return false;
+    };
     if !prefixes.iter().all(|prefix| is_plain(prefix)) {
         return false;
     }
@@ -386,33 +448,48 @@ fn owned_plain_dir(path: &Path, root: &Path) -> bool {
 }
 
 fn owned_regular_file(path: &Path, root: &Path) -> bool {
-    let Ok(metadata) = fs::symlink_metadata(path) else { return false };
-    if !metadata.file_type().is_file() || metadata.file_type().is_symlink() || is_reparse(&metadata) {
+    let Ok(metadata) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    if !metadata.file_type().is_file() || metadata.file_type().is_symlink() || is_reparse(&metadata)
+    {
         return false;
     }
     contained(path, root)
 }
 
-/// Newest `candidate-*\control\run-qwen4*.bat`. Resolved, never hard-coded.
-/// This is the existing launch authority; discovery never widens it.
-fn launcher_in(root: &Path) -> Option<PathBuf> {
-    let mut found: Vec<(String, PathBuf)> = Vec::new();
-    for entry in fs::read_dir(root).ok()?.flatten() {
+/// Every declared generated launcher in `candidate-*\control\`, paired with the
+/// engine component its name declares. Resolved, never hard-coded; discovery
+/// reads files only and never widens the launch authority.
+fn launchers_in(root: &Path) -> Vec<(PathBuf, &'static OfficialComponent)> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(root).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
         if !name.starts_with("candidate-") {
             continue;
         }
         let control = entry.path().join("control");
-        let Ok(files) = fs::read_dir(&control) else { continue };
+        let Ok(files) = fs::read_dir(&control) else {
+            continue;
+        };
         for file in files.flatten() {
             let file_name = file.file_name().to_string_lossy().to_string();
-            if file_name.starts_with("run-qwen4") && file_name.ends_with(".bat") {
-                found.push((name.clone(), file.path()));
+            if !is_declared_launcher(&file_name) {
+                continue;
             }
+            let Some(component) = OFFICIAL_COMPONENTS.iter().find(|component| {
+                component
+                    .launcher_prefixes
+                    .iter()
+                    .any(|prefix| file_name.starts_with(prefix))
+            }) else {
+                continue;
+            };
+            found.push((file.path(), component));
         }
     }
-    found.sort();
-    found.pop().map(|(_, path)| path)
+    found.sort_by(|left, right| left.0.cmp(&right.0));
+    found
 }
 
 fn tokenize(line: &str) -> Option<Vec<String>> {
@@ -477,17 +554,31 @@ fn parse_server_launch(tokens: &[String], root: &Path) -> Result<PathBuf, String
         return Err("the server launch executable or script is not an owned regular file".into());
     }
     let arguments = &tokens[2..];
-    if arguments.len() % 2 != 0 {
+    // `--open` is a benign valueless flag the generated launcher may add; it is
+    // removed before pairing options with values and grants nothing.
+    let mut options: Vec<&String> = Vec::new();
+    let mut opens = 0;
+    for token in arguments {
+        if token == "--open" {
+            opens += 1;
+            continue;
+        }
+        options.push(token);
+    }
+    if opens > 1 {
+        return Err("the server launch repeats --open".into());
+    }
+    if options.len() % 2 != 0 {
         return Err("the server launch has an incomplete option".into());
     }
     let mut engine: Option<String> = None;
     let mut config: Option<PathBuf> = None;
     let mut port: Option<String> = None;
-    for pair in arguments.chunks(2) {
+    for pair in options.chunks(2) {
         let value = &pair[1];
         match pair[0].to_ascii_lowercase().as_str() {
             "--engine" => {
-                if engine.replace(value.clone()).is_some() {
+                if engine.replace(value.to_string()).is_some() {
                     return Err("the server launch repeats --engine".into());
                 }
             }
@@ -497,11 +588,15 @@ fn parse_server_launch(tokens: &[String], root: &Path) -> Result<PathBuf, String
                 }
             }
             "--port" => {
-                if port.replace(value.clone()).is_some() {
+                if port.replace(value.to_string()).is_some() {
                     return Err("the server launch repeats --port".into());
                 }
             }
-            option => return Err(format!("the server launch has an unsupported option {option}")),
+            option => {
+                return Err(format!(
+                    "the server launch has an unsupported option {option}"
+                ))
+            }
         }
     }
     if engine.as_deref() != Some("strata") {
@@ -538,10 +633,11 @@ fn launcher_config(text: &str, root: &Path) -> Result<PathBuf, String> {
         if tokens.is_empty() {
             continue;
         }
-        if tokens
-            .iter()
-            .any(|token| token.chars().any(|character| BATCH_METACHARACTERS.contains(&character)))
-        {
+        if tokens.iter().any(|token| {
+            token
+                .chars()
+                .any(|character| BATCH_METACHARACTERS.contains(&character))
+        }) {
             return Err("the launcher contains batch metacharacters".into());
         }
         let lower = trimmed.to_ascii_lowercase();
@@ -598,19 +694,31 @@ struct InstalledEntry {
     model: String,
     context: u64,
     startable: bool,
+    launcher: Option<PathBuf>,
     unavailable: Option<String>,
 }
 
 /// Installed official-engine configurations read from
-/// `candidate-*\control\strata-*.json`. Only the official engine's own schema is
-/// accepted (its `q4_lite` executable component and port), never a model name.
+/// `candidate-*\control\strata-*.json`. Only a declared engine component's own
+/// schema is accepted (its executable component and port), never a model name.
 /// Discovery reads files only; it starts no process.
 fn installed_from(root: &Path) -> Vec<Value> {
-    let launcher = launcher_in(root).filter(|path| owned_regular_file(path, root));
-    let launcher_text = launcher.as_ref().and_then(|path| fs::read_to_string(path).ok());
-    let binding = launcher_text.as_deref().map(|text| launcher_config(text, root));
+    let mut launchers: Vec<(PathBuf, &'static OfficialComponent, Result<PathBuf, String>)> =
+        Vec::new();
+    for (path, component) in launchers_in(root) {
+        if !owned_regular_file(&path, root) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let binding = launcher_config(&text, root);
+        launchers.push((path, component, binding));
+    }
     let mut entries: Vec<InstalledEntry> = Vec::new();
-    let Ok(candidates) = fs::read_dir(root) else { return Vec::new() };
+    let Ok(candidates) = fs::read_dir(root) else {
+        return Vec::new();
+    };
     for candidate in candidates.flatten() {
         let candidate_name = candidate.file_name().to_string_lossy().to_string();
         if !candidate_name.starts_with("candidate-") {
@@ -621,7 +729,9 @@ fn installed_from(root: &Path) -> Vec<Value> {
         if !owned_dir(&control, root) {
             continue;
         }
-        let Ok(files) = fs::read_dir(&control) else { continue };
+        let Ok(files) = fs::read_dir(&control) else {
+            continue;
+        };
         for file in files.flatten() {
             let file_name = file.file_name().to_string_lossy().to_string();
             if !file_name.starts_with("strata-") || !file_name.ends_with(".json") {
@@ -631,46 +741,92 @@ fn installed_from(root: &Path) -> Vec<Value> {
             if !owned_regular_file(&config, root) {
                 continue;
             }
-            let Ok(text) = fs::read_to_string(&config) else { continue };
-            let Ok(cfg) = serde_json::from_str::<Value>(&text) else { continue };
-            if cfg["exe"].as_str() != Some(OFFICIAL_EXE) || cfg["port"].as_u64() != Some(OFFICIAL_PORT) {
-                continue;
-            }
-            let Some(model) = cfg["model_name"].as_str().map(str::trim).filter(|name| !name.is_empty()) else {
+            let Ok(text) = fs::read_to_string(&config) else {
                 continue;
             };
-            let Some(args) = cfg["args"].as_array() else { continue };
+            let Ok(cfg) = serde_json::from_str::<Value>(&text) else {
+                continue;
+            };
+            let Some(component) = cfg["exe"].as_str().and_then(component_for) else {
+                continue;
+            };
+            if cfg["port"].as_u64() != Some(OFFICIAL_PORT) {
+                continue;
+            }
+            let Some(model) = cfg["model_name"]
+                .as_str()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+            else {
+                continue;
+            };
+            let Some(args) = cfg["args"].as_array() else {
+                continue;
+            };
             let has_model_arg = args.windows(2).any(|pair| {
-                pair[0].as_str() == Some("--model") && pair[1].as_str().is_some_and(|value| !value.is_empty())
+                pair[0]
+                    .as_str()
+                    .is_some_and(|flag| component.model_flags.contains(&flag))
+                    && pair[1].as_str().is_some_and(|value| !value.is_empty())
             });
             if !has_model_arg {
                 continue;
             }
             let context = args
                 .windows(2)
-                .find(|pair| pair[0].as_str() == Some("--max-ctx"))
+                .find(|pair| {
+                    pair[0]
+                        .as_str()
+                        .is_some_and(|flag| component.context_flags.contains(&flag))
+                })
                 .and_then(|pair| pair[1].as_str())
                 .and_then(|value| value.parse::<u64>().ok())
                 .unwrap_or(0);
-            let (startable, unavailable) = match binding.as_ref() {
-                Some(Ok(bound)) if same_path(bound, &config) => (true, None),
-                Some(Ok(bound)) => (
+            let matching: Vec<&(PathBuf, &'static OfficialComponent, Result<PathBuf, String>)> =
+                launchers
+                    .iter()
+                    .filter(|(_, declared, _)| declared.exe == component.exe)
+                    .collect();
+            let exact = matching
+                .iter()
+                .find_map(|(path, _, binding)| match binding {
+                    Ok(bound) if same_path(bound, &config) => Some(path.clone()),
+                    _ => None,
+                });
+            let (startable, launcher, unavailable) = if let Some(path) = exact {
+                (true, Some(path), None)
+            } else if matching.is_empty() {
+                (
                     false,
+                    None,
                     Some(format!(
-                        "The official engine launcher binds {}, not this configuration, so it cannot start this model.",
-                        bound.display()
+                        "No regular official engine launcher for {} was found in the candidate-* control folders, so this model cannot be started.",
+                        component.exe
                     )),
-                ),
-                Some(Err(reason)) => (
+                )
+            } else if let Some(reason) = matching.iter().find_map(|(_, _, binding)| match binding {
+                Err(reason) => Some(reason.clone()),
+                Ok(_) => None,
+            }) {
+                (
                     false,
+                    None,
                     Some(format!(
                         "The official engine launcher is ambiguous or unsupported ({reason}), so it cannot start this model."
                     )),
-                ),
-                None => (
+                )
+            } else {
+                let bound = matching
+                    .iter()
+                    .find_map(|(_, _, binding)| binding.as_ref().ok());
+                (
                     false,
-                    Some("No regular official engine launcher was found in the candidate-* control folders, so this model cannot be started.".to_string()),
-                ),
+                    None,
+                    Some(format!(
+                        "The official engine launcher binds {}, not this configuration, so it cannot start this model.",
+                        bound.map(|path| path.display().to_string()).unwrap_or_default()
+                    )),
+                )
             };
             entries.push(InstalledEntry {
                 candidate: candidate_name.clone(),
@@ -678,13 +834,18 @@ fn installed_from(root: &Path) -> Vec<Value> {
                 model: model.to_string(),
                 context,
                 startable,
+                launcher,
                 unavailable,
             });
         }
     }
     // Newest candidate first, then prefer the entry the existing launcher can
     // actually start, then keep one row per model name.
-    entries.sort_by(|a, b| b.candidate.cmp(&a.candidate).then_with(|| b.config.cmp(&a.config)));
+    entries.sort_by(|a, b| {
+        b.candidate
+            .cmp(&a.candidate)
+            .then_with(|| b.config.cmp(&a.config))
+    });
     entries.sort_by_key(|entry| !entry.startable);
     let mut seen = HashSet::new();
     entries
@@ -696,7 +857,7 @@ fn installed_from(root: &Path) -> Vec<Value> {
                 "context": entry.context,
                 "config": entry.config.to_string_lossy().to_string(),
                 "startable": entry.startable,
-                "launcher": if entry.startable {launcher.as_ref().map(|path| path.to_string_lossy().to_string())} else {None},
+                "launcher": entry.launcher.as_ref().map(|path| path.to_string_lossy().to_string()),
                 "unavailable": entry.unavailable,
             })
         })
@@ -710,39 +871,64 @@ fn installed() -> Vec<Value> {
 /// Re-read the exact paths verified during discovery. It never selects another
 /// launcher, and it refuses if the binding or the named model changed. The
 /// returned `--model` value is the exact identity a launch plan carries forward.
-fn verify_launch_target(name: &str, config: &Path, launcher: &Path, root: &Path) -> Result<String, String> {
+fn verify_launch_target(
+    name: &str,
+    config: &Path,
+    launcher: &Path,
+    root: &Path,
+) -> Result<String, String> {
     if !owned_regular_file(config, root) {
         return Err("The installed configuration is no longer a regular file under the owned runtime; nothing was started.".into());
     }
     if !owned_regular_file(launcher, root) {
         return Err("The verified launcher is no longer a regular file under the owned runtime; nothing was started.".into());
     }
-    let text = fs::read_to_string(config)
-        .map_err(|_| "The installed configuration could not be read; nothing was started.".to_string())?;
-    let cfg: Value = serde_json::from_str(&text)
-        .map_err(|_| "The installed configuration is malformed; nothing was started.".to_string())?;
-    if cfg["exe"].as_str() != Some(OFFICIAL_EXE) {
-        return Err("The installed configuration's executable component changed; nothing was started.".into());
-    }
+    let text = fs::read_to_string(config).map_err(|_| {
+        "The installed configuration could not be read; nothing was started.".to_string()
+    })?;
+    let cfg: Value = serde_json::from_str(&text).map_err(|_| {
+        "The installed configuration is malformed; nothing was started.".to_string()
+    })?;
+    let Some(component) = cfg["exe"].as_str().and_then(component_for) else {
+        return Err(
+            "The installed configuration's executable component changed; nothing was started."
+                .into(),
+        );
+    };
     if cfg["port"].as_u64() != Some(OFFICIAL_PORT) {
         return Err("The installed configuration's port changed; nothing was started.".into());
     }
     let model_arg = cfg["args"]
         .as_array()
-        .and_then(|args| args.windows(2).find(|pair| pair[0].as_str() == Some("--model")))
+        .and_then(|args| {
+            args.windows(2).find(|pair| {
+                pair[0]
+                    .as_str()
+                    .is_some_and(|flag| component.model_flags.contains(&flag))
+            })
+        })
         .and_then(|pair| pair[1].as_str())
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "The installed configuration no longer has a --model argument; nothing was started.".to_string())?;
+        .ok_or_else(|| {
+            "The installed configuration no longer has its model argument; nothing was started."
+                .to_string()
+        })?;
     if cfg["model_name"].as_str() != Some(name) {
-        return Err(format!("The installed configuration no longer names {name}; nothing was started."));
+        return Err(format!(
+            "The installed configuration no longer names {name}; nothing was started."
+        ));
     }
     let launcher_text = fs::read_to_string(launcher)
         .map_err(|_| "The verified launcher could not be read; nothing was started.".to_string())?;
     let bound = launcher_config(&launcher_text, root).map_err(|reason| {
-        format!("The verified launcher is ambiguous or unsupported ({reason}); nothing was started.")
+        format!(
+            "The verified launcher is ambiguous or unsupported ({reason}); nothing was started."
+        )
     })?;
     if !same_path(&bound, config) {
-        return Err("The verified launcher no longer binds this configuration; nothing was started.".into());
+        return Err(
+            "The verified launcher no longer binds this configuration; nothing was started.".into(),
+        );
     }
     Ok(model_arg.to_string())
 }
@@ -801,14 +987,19 @@ fn resolve_launch_plan(requested: Option<&str>, root: &Path) -> Result<LaunchPla
     let installed = installed_from(root);
     let entry = match requested {
         Some(name) => {
-            let Some(entry) = installed.iter().find(|entry| entry["model"].as_str() == Some(name)) else {
+            let Some(entry) = installed
+                .iter()
+                .find(|entry| entry["model"].as_str() == Some(name))
+            else {
                 return Err(format!("No installed official engine configuration for {name} was found; nothing was started."));
             };
             if entry["startable"].as_bool() != Some(true) {
                 let reason = entry["unavailable"]
                     .as_str()
                     .unwrap_or("It does not map to the official engine launcher.");
-                return Err(format!("Cannot start {name}: {reason} Nothing was started."));
+                return Err(format!(
+                    "Cannot start {name}: {reason} Nothing was started."
+                ));
             }
             entry
         }
@@ -828,22 +1019,30 @@ fn resolve_launch_plan(requested: Option<&str>, root: &Path) -> Result<LaunchPla
         .as_str()
         .ok_or_else(|| "The installed model name is missing; nothing was started.".to_string())?
         .to_string();
-    let config = entry["config"]
-        .as_str()
-        .map(PathBuf::from)
-        .ok_or_else(|| "The installed configuration path is missing; nothing was started.".to_string())?;
+    let config = entry["config"].as_str().map(PathBuf::from).ok_or_else(|| {
+        "The installed configuration path is missing; nothing was started.".to_string()
+    })?;
     let launcher = entry["launcher"]
         .as_str()
         .map(PathBuf::from)
         .ok_or_else(|| "The verified launcher path is missing; nothing was started.".to_string())?;
     let model_arg = verify_launch_target(&name, &config, &launcher, root)?;
-    Ok(LaunchPlan { name, config, launcher, model_arg })
+    Ok(LaunchPlan {
+        name,
+        config,
+        launcher,
+        model_arg,
+    })
 }
 
 /// Fresh worker-side observation. It reads the endpoint and the exact installed
 /// mapping again; only a positive refusal with a fully verified plan may lead to
 /// touching the controller.
-fn fresh_start_from(root: &Path, requested: Option<&str>, probe: Probe) -> Result<FreshStart, String> {
+fn fresh_start_from(
+    root: &Path,
+    requested: Option<&str>,
+    probe: Probe,
+) -> Result<FreshStart, String> {
     match probe {
         Probe::Live(entries) => match loaded_from(&entries) {
             Some(loaded) if requested.is_none() || requested == Some(loaded) => Ok(FreshStart::AlreadyLoaded),
@@ -920,16 +1119,23 @@ pub(super) fn start_plan(plan: LaunchPlan) -> Result<String, String> {
         Probe::Refused => {}
         Probe::Live(entries) => {
             return if loaded_from(&entries) == Some(plan.name.as_str()) {
-                Ok(format!("The official engine is already running with {}.", plan.name))
+                Ok(format!(
+                    "The official engine is already running with {}.",
+                    plan.name
+                ))
             } else {
                 Err("The official engine began answering before launch with a different model state; no second engine was started.".to_string())
             }
         }
         Probe::Occupied(reason) => {
-            return Err(format!("Port 8083 became occupied before launch: {reason}. No engine was started."))
+            return Err(format!(
+                "Port 8083 became occupied before launch: {reason}. No engine was started."
+            ))
         }
         Probe::Unknown(reason) => {
-            return Err(format!("Port 8083 became uncertain before launch: {reason}. No engine was started."))
+            return Err(format!(
+                "Port 8083 became uncertain before launch: {reason}. No engine was started."
+            ))
         }
     }
     std::process::Command::new(r"C:\Windows\System32\cmd.exe")
@@ -943,7 +1149,10 @@ pub(super) fn start_plan(plan: LaunchPlan) -> Result<String, String> {
         .spawn()
         .map_err(|_| "Could not start the official engine launcher.".to_string())?;
     wait_loaded(&plan.name, Duration::from_secs(180), true)?;
-    Ok(format!("Official engine started with {}. The model is ready for inference.", plan.name))
+    Ok(format!(
+        "Official engine started with {}. The model is ready for inference.",
+        plan.name
+    ))
 }
 
 #[cfg(test)]
@@ -1069,13 +1278,20 @@ mod tests {
             "status": {"value": "loaded"}
         }], "installed": installed, "reason": null});
         let built = models(&other);
-        let row = built.iter().find(|model| model.id == "official:installed-model").unwrap();
-        assert!(start_blocker(&other, row).unwrap().contains("already running with other-model"));
+        let row = built
+            .iter()
+            .find(|model| model.id == "official:installed-model")
+            .unwrap();
+        assert!(start_blocker(&other, row)
+            .unwrap()
+            .contains("already running with other-model"));
 
         // An unverified endpoint is not presented as stopped and cannot start.
         let unverified = json!({"up": false, "state": "occupied", "models": [], "installed": installed, "reason": "it answered HTTP 401"});
         let built = models(&unverified);
-        assert!(start_blocker(&unverified, &built[0]).unwrap().contains("not verified"));
+        assert!(start_blocker(&unverified, &built[0])
+            .unwrap()
+            .contains("not verified"));
     }
 
     #[test]
@@ -1085,83 +1301,124 @@ mod tests {
         drop(closed);
         assert_eq!(probe_at(&format!("http://{address}")), Probe::Refused);
 
-        let (base, handle) = serve_once("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let (base, handle) = serve_once(
+            "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
         match probe_at(&base) {
             Probe::Occupied(reason) => assert!(reason.contains("401"), "{reason}"),
             other => panic!("expected an occupied endpoint, got {other:?}"),
         }
         handle.join().unwrap();
 
-        let (base, handle) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nnotjs");
+        let (base, handle) =
+            serve_once("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nnotjs");
         match probe_at(&base) {
             Probe::Occupied(reason) => assert!(reason.contains("unreadable"), "{reason}"),
             other => panic!("expected a malformed response to be occupied, got {other:?}"),
         }
         handle.join().unwrap();
 
-        let (base, handle) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"data\":[]}");
+        let (base, handle) = serve_once(
+            "HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"data\":[]}",
+        );
         assert_eq!(probe_at(&base), Probe::Live(Vec::new()));
         handle.join().unwrap();
     }
 
     #[test]
     fn installed_discovery_reads_only_the_official_engine_schema_and_dedupes() {
-        let root = std::env::temp_dir().join(format!("interfence-official-discovery-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!(
+            "interfence-official-discovery-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&root);
         let first = root.join("candidate-0.1");
         let second = root.join("candidate-0.2");
         let config = first.join("control/strata-fixture-model.json");
-        write(&config, &json!({
-            "exe": "component:strata-q4-lite/strata-q4-lite",
-            "port": 8083,
-            "model_name": "fixture-model",
-            "args": ["--model", "weights.strata", "--max-ctx", "4096"]
-        }).to_string());
-        write(&first.join("control/run-qwen4-fixture.bat"), &supported_launcher(&config));
+        write(
+            &config,
+            &json!({
+                "exe": "component:strata-q4-lite/strata-q4-lite",
+                "port": 8083,
+                "model_name": "fixture-model",
+                "args": ["--model", "weights.strata", "--max-ctx", "4096"]
+            })
+            .to_string(),
+        );
+        write(
+            &first.join("control/run-qwen4-fixture.bat"),
+            &supported_launcher(&config),
+        );
         // Newer duplicate without a launcher: the startable entry must win.
-        write(&second.join("control/strata-fixture-model.json"), &json!({
-            "exe": "component:strata-q4-lite/strata-q4-lite",
-            "port": 8083,
-            "model_name": "fixture-model",
-            "args": ["--model", "other.strata", "--max-ctx", "8192"]
-        }).to_string());
+        write(
+            &second.join("control/strata-fixture-model.json"),
+            &json!({
+                "exe": "component:strata-q4-lite/strata-q4-lite",
+                "port": 8083,
+                "model_name": "fixture-model",
+                "args": ["--model", "other.strata", "--max-ctx", "8192"]
+            })
+            .to_string(),
+        );
         // Unrelated official-family config on another port.
-        write(&second.join("control/strata-other-port.json"), &json!({
-            "exe": "component:strata-q4-lite/strata-q4-lite",
-            "port": 8082,
-            "model_name": "unrelated-model",
-            "args": ["--model", "unrelated.strata", "--max-ctx", "2048"]
-        }).to_string());
+        write(
+            &second.join("control/strata-other-port.json"),
+            &json!({
+                "exe": "component:strata-q4-lite/strata-q4-lite",
+                "port": 8082,
+                "model_name": "unrelated-model",
+                "args": ["--model", "unrelated.strata", "--max-ctx", "2048"]
+            })
+            .to_string(),
+        );
         // Wrong executable component.
-        write(&second.join("control/strata-wrong-exe.json"), &json!({
-            "exe": "component:other-engine/other-engine",
-            "port": 8083,
-            "model_name": "wrong-engine",
-            "args": ["--model", "wrong.strata", "--max-ctx", "2048"]
-        }).to_string());
+        write(
+            &second.join("control/strata-wrong-exe.json"),
+            &json!({
+                "exe": "component:other-engine/other-engine",
+                "port": 8083,
+                "model_name": "wrong-engine",
+                "args": ["--model", "wrong.strata", "--max-ctx", "2048"]
+            })
+            .to_string(),
+        );
         // Malformed JSON and a config without --model.
         write(&second.join("control/strata-malformed.json"), "{not json");
-        write(&second.join("control/strata-no-model.json"), &json!({
-            "exe": "component:strata-q4-lite/strata-q4-lite",
-            "port": 8083,
-            "model_name": "no-model-arg",
-            "args": ["--max-ctx", "2048"]
-        }).to_string());
+        write(
+            &second.join("control/strata-no-model.json"),
+            &json!({
+                "exe": "component:strata-q4-lite/strata-q4-lite",
+                "port": 8083,
+                "model_name": "no-model-arg",
+                "args": ["--max-ctx", "2048"]
+            })
+            .to_string(),
+        );
         // Valid but not bound by the launcher: visible, not startable.
-        write(&second.join("control/strata-unmapped.json"), &json!({
-            "exe": "component:strata-q4-lite/strata-q4-lite",
-            "port": 8083,
-            "model_name": "unmapped-model",
-            "args": ["--model", "unmapped.strata", "--max-ctx", "2048"]
-        }).to_string());
+        write(
+            &second.join("control/strata-unmapped.json"),
+            &json!({
+                "exe": "component:strata-q4-lite/strata-q4-lite",
+                "port": 8083,
+                "model_name": "unmapped-model",
+                "args": ["--model", "unmapped.strata", "--max-ctx", "2048"]
+            })
+            .to_string(),
+        );
 
         let installed = installed_from(&root);
         assert_eq!(installed.len(), 2);
-        let mapped = installed.iter().find(|entry| entry["model"] == "fixture-model").unwrap();
+        let mapped = installed
+            .iter()
+            .find(|entry| entry["model"] == "fixture-model")
+            .unwrap();
         assert_eq!(mapped["startable"], true);
         assert_eq!(mapped["context"], 4096);
         assert!(mapped["config"].as_str().unwrap().contains("candidate-0.1"));
-        let unmapped = installed.iter().find(|entry| entry["model"] == "unmapped-model").unwrap();
+        let unmapped = installed
+            .iter()
+            .find(|entry| entry["model"] == "unmapped-model")
+            .unwrap();
         assert_eq!(unmapped["startable"], false);
         assert!(unmapped["unavailable"].as_str().unwrap().contains("binds"));
 
@@ -1169,63 +1426,226 @@ mod tests {
     }
 
     #[test]
+    fn declared_inkling_component_binds_its_own_launcher_and_native_pack() {
+        let root = std::env::temp_dir().join(format!(
+            "interfence-official-inkling-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let control = root.join("candidate-0.1/control");
+        fs::create_dir_all(&control).unwrap();
+        let config = control.join("strata-inkling-2-mini-sq-10.json");
+        write(
+            &config,
+            &json!({
+                "exe": "component:strata-inkling",
+                "port": 8083,
+                "model_name": "inkling-2-mini-sq-10",
+                "args": ["--native", "Inkling-2-Mini-SQ-10.strata", "--max-context", "4096"]
+            })
+            .to_string(),
+        );
+        let python = control.join("python/python.exe");
+        let server = control.join("serve/server.py");
+        write(&python, "");
+        write(&server, "");
+        let launcher = format!(
+            "@echo off\r\ntitle Strata inkling\r\ncd /d \"{}\"\r\n\"{}\" \"{}\" \"--engine\" \"strata\" \"--config\" \"{}\" \"--port\" \"8083\" \"--open\"\r\nif errorlevel 1 pause\r\n",
+            control.display(), python.display(), server.display(), config.display()
+        );
+        write(&control.join("run-inkling-2-mini-sq-10.bat"), &launcher);
+
+        // A Qwen-family config is not bound by the Inkling launcher.
+        let qwen = control.join("strata-qwen-fixture.json");
+        write(
+            &qwen,
+            &json!({
+                "exe": "component:strata-q4-lite/strata-q4-lite",
+                "port": 8083,
+                "model_name": "qwen-fixture",
+                "args": ["--model", "weights.strata", "--max-ctx", "4096"]
+            })
+            .to_string(),
+        );
+
+        let installed = installed_from(&root);
+        assert_eq!(installed.len(), 2);
+        let inkling = installed
+            .iter()
+            .find(|entry| entry["model"] == "inkling-2-mini-sq-10")
+            .unwrap();
+        assert_eq!(inkling["startable"], true);
+        assert_eq!(inkling["context"], 4096);
+        assert!(inkling["launcher"]
+            .as_str()
+            .unwrap()
+            .contains("run-inkling"));
+        let qwen_row = installed
+            .iter()
+            .find(|entry| entry["model"] == "qwen-fixture")
+            .unwrap();
+        assert_eq!(qwen_row["startable"], false);
+        assert!(qwen_row["unavailable"]
+            .as_str()
+            .unwrap()
+            .contains("launcher"));
+
+        // The exact launcher revalidation carries the native pack identity.
+        let model_arg = verify_launch_target(
+            "inkling-2-mini-sq-10",
+            &config,
+            &control.join("run-inkling-2-mini-sq-10.bat"),
+            &root,
+        )
+        .unwrap();
+        assert_eq!(model_arg, "Inkling-2-Mini-SQ-10.strata");
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn launcher_binding_authenticates_the_generated_server_command_only() {
-        let base = std::env::temp_dir().join(format!("interfence-official-launcher-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!(
+            "interfence-official-launcher-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&base);
         let case = |name: &str, transform: &dyn Fn(String, &Path) -> String| {
             let root = base.join(name);
             let control = root.join("candidate-0.1/control");
             fs::create_dir_all(&control).unwrap();
             let config = control.join("strata-fixture.json");
-            write(&config, &json!({
-                "exe": "component:strata-q4-lite/strata-q4-lite",
-                "port": 8083,
-                "model_name": name,
-                "args": ["--model", "weights.strata", "--max-ctx", "4096"]
-            }).to_string());
+            write(
+                &config,
+                &json!({
+                    "exe": "component:strata-q4-lite/strata-q4-lite",
+                    "port": 8083,
+                    "model_name": name,
+                    "args": ["--model", "weights.strata", "--max-ctx", "4096"]
+                })
+                .to_string(),
+            );
             let launcher = supported_launcher(&config);
-            write(&control.join("run-qwen4-fixture.bat"), &transform(launcher, &config));
+            write(
+                &control.join("run-qwen4-fixture.bat"),
+                &transform(launcher, &config),
+            );
             let installed = installed_from(&root);
             installed[0]["startable"].clone()
         };
         assert_eq!(case("exact", &|text, _| text), true);
         // A plain comment is still skipped, but a delimiter after rem/:: is not
         // inert in cmd.exe and must be rejected before comment handling.
-        assert_eq!(case("plain-comment", &|text, _| text.replace("@echo off\r\n", "@echo off\r\nrem harmless comment\r\n")), true);
-        for comment in ["rem harmless & echo injected", ":: harmless & echo injected", "@rem harmless & echo injected"] {
-            assert_eq!(case("comment-delimiter", &|text, _| text.replace("@echo off\r\n", &format!("@echo off\r\n{comment}\r\n"))), false, "{comment}");
+        assert_eq!(
+            case("plain-comment", &|text, _| text.replace(
+                "@echo off\r\n",
+                "@echo off\r\nrem harmless comment\r\n"
+            )),
+            true
+        );
+        for comment in [
+            "rem harmless & echo injected",
+            ":: harmless & echo injected",
+            "@rem harmless & echo injected",
+        ] {
+            assert_eq!(
+                case("comment-delimiter", &|text, _| text.replace(
+                    "@echo off\r\n",
+                    &format!("@echo off\r\n{comment}\r\n")
+                )),
+                false,
+                "{comment}"
+            );
         }
-        assert_eq!(case("echo-injection", &|text, config| {
-            text.replace("if errorlevel 1 pause", &format!("echo --config \"{}\"\r\nif errorlevel 1 pause", config.display()))
-        }), false);
-        assert_eq!(case("only-echo", &|_, config| format!("@echo off\r\necho --config \"{}\"\r\n", config.display())), false);
-        assert_eq!(case("title-ampersand", &|text, config| {
-            text.replace("title Strata fixture", &format!("title Strata & echo --config \"{}\"", config.display()))
-        }), false);
-        assert_eq!(case("prefix", &|text, config| text.replace(&config.display().to_string(), &format!("{}.bak", config.display()))), false);
-        assert_eq!(case("twice", &|text, config| {
-            text.replace(
-                &format!("\"--config\" \"{}\"", config.display()),
-                &format!("\"--config\" \"{}\" \"--config\" \"{}\"", config.display(), config.display()),
-            )
-        }), false);
-        assert_eq!(case("flag-value", &|text, config| {
-            text.replace(
-                &format!("\"--config\" \"{}\"", config.display()),
-                &format!("\"--config\" \"--port\" \"8083\" \"{}\"", config.display()),
-            )
-        }), false);
-        assert_eq!(case("role-server", &|text, _| text.replace("server.py", "other.py")), false);
-        assert_eq!(case("role-exe", &|text, _| text.replace("python.exe", "other.exe")), false);
-        assert_eq!(case("wrong-port", &|text, _| text.replace("\"--port\" \"8083\"", "\"--port\" \"8082\"")), false);
-        assert_eq!(case("wrong-engine", &|text, _| text.replace("\"--engine\" \"strata\"", "\"--engine\" \"other\"")), false);
-        assert_eq!(case("unknown-option", &|text, _| text.replace("\"--port\"", "\"--extra\" \"x\" \"--port\"")), false);
+        assert_eq!(
+            case("echo-injection", &|text, config| {
+                text.replace(
+                    "if errorlevel 1 pause",
+                    &format!(
+                        "echo --config \"{}\"\r\nif errorlevel 1 pause",
+                        config.display()
+                    ),
+                )
+            }),
+            false
+        );
+        assert_eq!(
+            case("only-echo", &|_, config| format!(
+                "@echo off\r\necho --config \"{}\"\r\n",
+                config.display()
+            )),
+            false
+        );
+        assert_eq!(
+            case("title-ampersand", &|text, config| {
+                text.replace(
+                    "title Strata fixture",
+                    &format!("title Strata & echo --config \"{}\"", config.display()),
+                )
+            }),
+            false
+        );
+        assert_eq!(
+            case("prefix", &|text, config| text.replace(
+                &config.display().to_string(),
+                &format!("{}.bak", config.display())
+            )),
+            false
+        );
+        assert_eq!(
+            case("twice", &|text, config| {
+                text.replace(
+                    &format!("\"--config\" \"{}\"", config.display()),
+                    &format!(
+                        "\"--config\" \"{}\" \"--config\" \"{}\"",
+                        config.display(),
+                        config.display()
+                    ),
+                )
+            }),
+            false
+        );
+        assert_eq!(
+            case("flag-value", &|text, config| {
+                text.replace(
+                    &format!("\"--config\" \"{}\"", config.display()),
+                    &format!("\"--config\" \"--port\" \"8083\" \"{}\"", config.display()),
+                )
+            }),
+            false
+        );
+        assert_eq!(
+            case("role-server", &|text, _| text
+                .replace("server.py", "other.py")),
+            false
+        );
+        assert_eq!(
+            case("role-exe", &|text, _| text
+                .replace("python.exe", "other.exe")),
+            false
+        );
+        assert_eq!(
+            case("wrong-port", &|text, _| text
+                .replace("\"--port\" \"8083\"", "\"--port\" \"8082\"")),
+            false
+        );
+        assert_eq!(
+            case("wrong-engine", &|text, _| text
+                .replace("\"--engine\" \"strata\"", "\"--engine\" \"other\"")),
+            false
+        );
+        assert_eq!(
+            case("unknown-option", &|text, _| text
+                .replace("\"--port\"", "\"--extra\" \"x\" \"--port\"")),
+            false
+        );
         fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
     fn launch_target_revalidation_refuses_changed_config_fields_and_launcher() {
-        let root = std::env::temp_dir().join(format!("interfence-official-verify-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("interfence-official-verify-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let control = root.join("candidate-0.1/control");
         fs::create_dir_all(&control).unwrap();
@@ -1255,13 +1675,17 @@ mod tests {
             );
         }
         write(&config, &base.to_string());
-        let text = fs::read_to_string(&launcher).unwrap().replace("\"8083\"", "\"8082\"");
+        let text = fs::read_to_string(&launcher)
+            .unwrap()
+            .replace("\"8083\"", "\"8082\"");
         write(&launcher, &text);
         assert!(verify_launch_target("fixture-model", &config, &launcher, &root).is_err());
         write(&launcher, &supported_launcher(&config));
         let other = control.join("strata-other.json");
         write(&other, &base.to_string());
-        let text = fs::read_to_string(&launcher).unwrap().replace(&config.display().to_string(), &other.display().to_string());
+        let text = fs::read_to_string(&launcher)
+            .unwrap()
+            .replace(&config.display().to_string(), &other.display().to_string());
         write(&launcher, &text);
         assert!(verify_launch_target("fixture-model", &config, &launcher, &root).is_err());
         fs::remove_dir_all(&root).unwrap();
@@ -1279,35 +1703,53 @@ mod tests {
         }]);
         let row = model::installed_official_model(&installed[0]);
         let stopped = json!({"up": false, "state": "stopped", "models": [], "installed": installed, "reason": null});
-        assert!(matches!(start_decision(&stopped, &row), StartDecision::Ready));
+        assert!(matches!(
+            start_decision(&stopped, &row),
+            StartDecision::Ready
+        ));
         let occupied = json!({"up": false, "state": "occupied", "models": [], "installed": installed, "reason": "it answered HTTP 401"});
-        assert!(matches!(start_decision(&occupied, &row), StartDecision::Refused(reason) if reason.contains("not verified")));
+        assert!(
+            matches!(start_decision(&occupied, &row), StartDecision::Refused(reason) if reason.contains("not verified"))
+        );
         // Startup uses this same snapshot decision: an unknown peer is refused.
         let unknown = json!({"up": false, "state": "unknown", "models": [], "installed": installed, "reason": "it did not answer"});
-        assert!(matches!(start_decision(&unknown, &row), StartDecision::Refused(reason) if reason.contains("not verified")));
+        assert!(
+            matches!(start_decision(&unknown, &row), StartDecision::Refused(reason) if reason.contains("not verified"))
+        );
         let live = json!({"up": true, "state": "live", "models": [{
             "id": "installed-model", "status": {"value": "loaded"}
         }], "installed": [], "reason": null});
-        assert!(matches!(start_decision(&live, &row), StartDecision::AlreadyLoaded));
+        assert!(matches!(
+            start_decision(&live, &row),
+            StartDecision::AlreadyLoaded
+        ));
         let other = json!({"up": true, "state": "live", "models": [{
             "id": "other-model", "status": {"value": "loaded"}
         }], "installed": installed, "reason": null});
-        assert!(matches!(start_decision(&other, &row), StartDecision::Refused(_)));
+        assert!(matches!(
+            start_decision(&other, &row),
+            StartDecision::Refused(_)
+        ));
     }
 
     #[test]
     fn fresh_worker_observation_refuses_occupied_and_changed_launcher_without_a_plan() {
-        let root = std::env::temp_dir().join(format!("interfence-official-fresh-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("interfence-official-fresh-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let control = root.join("candidate-0.1/control");
         fs::create_dir_all(&control).unwrap();
         let config = control.join("strata-fixture.json");
-        write(&config, &json!({
-            "exe": OFFICIAL_EXE,
-            "port": 8083,
-            "model_name": "fixture-model",
-            "args": ["--model", "weights-v1.strata", "--max-ctx", "4096"]
-        }).to_string());
+        write(
+            &config,
+            &json!({
+                "exe": OFFICIAL_EXE,
+                "port": 8083,
+                "model_name": "fixture-model",
+                "args": ["--model", "weights-v1.strata", "--max-ctx", "4096"]
+            })
+            .to_string(),
+        );
         let launcher = control.join("run-qwen4-fixture.bat");
         write(&launcher, &supported_launcher(&config));
 
@@ -1331,13 +1773,18 @@ mod tests {
 
         // A changed --model argument produces a new plan, and the old plan is
         // refused by the final identity check.
-        write(&config, &json!({
-            "exe": OFFICIAL_EXE,
-            "port": 8083,
-            "model_name": "fixture-model",
-            "args": ["--model", "weights-v2.strata", "--max-ctx", "4096"]
-        }).to_string());
-        let changed = match fresh_start_from(&root, Some("fixture-model"), Probe::Refused).unwrap() {
+        write(
+            &config,
+            &json!({
+                "exe": OFFICIAL_EXE,
+                "port": 8083,
+                "model_name": "fixture-model",
+                "args": ["--model", "weights-v2.strata", "--max-ctx", "4096"]
+            })
+            .to_string(),
+        );
+        let changed = match fresh_start_from(&root, Some("fixture-model"), Probe::Refused).unwrap()
+        {
             FreshStart::Launch(plan) => plan,
             FreshStart::AlreadyLoaded => panic!("expected a launch plan"),
         };
@@ -1345,25 +1792,33 @@ mod tests {
         assert!(verify_plan(&plan, &root).is_err());
 
         // A launcher that no longer binds the config yields a refusal, never a plan.
-        write(&launcher, &format!("@echo off\r\necho --config \"{}\"\r\n", config.display()));
+        write(
+            &launcher,
+            &format!("@echo off\r\necho --config \"{}\"\r\n", config.display()),
+        );
         assert!(fresh_start_from(&root, Some("fixture-model"), Probe::Refused).is_err());
         fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
     fn effective_working_directory_is_validated_before_any_launch() {
-        let sandbox = std::env::temp_dir().join(format!("interfence-official-cwd-{}", std::process::id()));
+        let sandbox =
+            std::env::temp_dir().join(format!("interfence-official-cwd-{}", std::process::id()));
         let _ = fs::remove_dir_all(&sandbox);
         let root = sandbox.join("owned");
         let control = root.join("candidate-0.1/control");
         fs::create_dir_all(&control).unwrap();
         let config = control.join("strata-fixture.json");
-        write(&config, &json!({
-            "exe": OFFICIAL_EXE,
-            "port": 8083,
-            "model_name": "fixture-model",
-            "args": ["--model", "weights.strata", "--max-ctx", "4096"]
-        }).to_string());
+        write(
+            &config,
+            &json!({
+                "exe": OFFICIAL_EXE,
+                "port": 8083,
+                "model_name": "fixture-model",
+                "args": ["--model", "weights.strata", "--max-ctx", "4096"]
+            })
+            .to_string(),
+        );
         let launcher = control.join("run-qwen4-fixture.bat");
 
         // The supported historical shape redirects to the owned control directory.
@@ -1376,7 +1831,10 @@ mod tests {
 
         // A launcher without `cd /d` stays supported.
         let cd_line = format!("cd /d \"{}\"\r\n", control.display());
-        write(&launcher, &supported_launcher(&config).replace(&cd_line, ""));
+        write(
+            &launcher,
+            &supported_launcher(&config).replace(&cd_line, ""),
+        );
         assert!(matches!(
             fresh_start_from(&root, Some("fixture-model"), Probe::Refused),
             Ok(FreshStart::Launch(_))
@@ -1391,11 +1849,19 @@ mod tests {
         let file = control.join("strata-fixture.json");
         let missing = control.join("missing-directory");
         let relative = Path::new("relative-directory");
-        for target in [outside.as_path(), file.as_path(), missing.as_path(), relative] {
+        for target in [
+            outside.as_path(),
+            file.as_path(),
+            missing.as_path(),
+            relative,
+        ] {
             write(&launcher, &launcher_with_cd(&config, target));
             let refusal = match fresh_start_from(&root, Some("fixture-model"), Probe::Refused) {
                 Ok(FreshStart::Launch(_)) | Ok(FreshStart::AlreadyLoaded) => {
-                    panic!("{} must be refused as an effective working directory", target.display())
+                    panic!(
+                        "{} must be refused as an effective working directory",
+                        target.display()
+                    )
                 }
                 Err(reason) => reason,
             };
@@ -1406,13 +1872,19 @@ mod tests {
         // both are owned), but a second line that redirects outside is refused:
         // every accepted redirect is checked, not only the first.
         let owned_cd = format!("cd /d \"{}\"\r\n", control.display());
-        write(&launcher, &supported_launcher(&config).replace(&owned_cd, &format!("{owned_cd}{owned_cd}")));
+        write(
+            &launcher,
+            &supported_launcher(&config).replace(&owned_cd, &format!("{owned_cd}{owned_cd}")),
+        );
         assert!(matches!(
             fresh_start_from(&root, Some("fixture-model"), Probe::Refused),
             Ok(FreshStart::Launch(_))
         ));
         let mixed_cd = format!("{owned_cd}cd /d \"{}\"\r\n", outside.display());
-        write(&launcher, &supported_launcher(&config).replace(&owned_cd, &mixed_cd));
+        write(
+            &launcher,
+            &supported_launcher(&config).replace(&owned_cd, &mixed_cd),
+        );
         assert!(fresh_start_from(&root, Some("fixture-model"), Probe::Refused).is_err());
 
         // The plan made from the owned shape is refused if the launcher is
@@ -1430,7 +1902,10 @@ mod tests {
 
     #[test]
     fn an_ancestor_of_the_root_that_redirects_is_refused() {
-        let sandbox = std::env::temp_dir().join(format!("interfence-official-ancestry-{}", std::process::id()));
+        let sandbox = std::env::temp_dir().join(format!(
+            "interfence-official-ancestry-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&sandbox);
         let root = sandbox.join("owned");
         let control = root.join("candidate-0.1/control");
@@ -1444,10 +1919,18 @@ mod tests {
         // root can refuse it. The injected observation stands in for a junction
         // because this test never creates links.
         let redirected = sandbox.clone();
-        assert!(!owned_plain_dir_with(&control, &root, &|candidate| candidate != redirected.as_path()));
+        assert!(!owned_plain_dir_with(
+            &control,
+            &root,
+            &|candidate| candidate != redirected.as_path()
+        ));
 
         // The root itself is part of the checked chain, not a trusted anchor.
-        assert!(!owned_plain_dir_with(&control, &root, &|candidate| candidate != root.as_path()));
+        assert!(!owned_plain_dir_with(
+            &control,
+            &root,
+            &|candidate| candidate != root.as_path()
+        ));
 
         fs::remove_dir_all(&sandbox).unwrap();
     }
@@ -1486,18 +1969,25 @@ mod tests {
 
     #[test]
     fn initial_working_directory_is_checked_independently_of_the_launcher() {
-        let sandbox = std::env::temp_dir().join(format!("interfence-official-cwd-check-{}", std::process::id()));
+        let sandbox = std::env::temp_dir().join(format!(
+            "interfence-official-cwd-check-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&sandbox);
         let root = sandbox.join("owned");
         let control = root.join("candidate-0.1/control");
         fs::create_dir_all(&control).unwrap();
         let config = control.join("strata-fixture.json");
-        write(&config, &json!({
-            "exe": OFFICIAL_EXE,
-            "port": 8083,
-            "model_name": "fixture-model",
-            "args": ["--model", "weights.strata", "--max-ctx", "4096"]
-        }).to_string());
+        write(
+            &config,
+            &json!({
+                "exe": OFFICIAL_EXE,
+                "port": 8083,
+                "model_name": "fixture-model",
+                "args": ["--model", "weights.strata", "--max-ctx", "4096"]
+            })
+            .to_string(),
+        );
         let launcher = control.join("run-qwen4-fixture.bat");
         write(&launcher, &supported_launcher(&config));
         let plan = match fresh_start_from(&root, Some("fixture-model"), Probe::Refused).unwrap() {
@@ -1510,7 +2000,8 @@ mod tests {
 
         // The initial working directory is the launcher's parent. If it is not
         // plain, the plan is refused even though the launcher itself verified.
-        let refusal = verify_plan_with(&plan, &root, &|candidate| candidate != control.as_path()).unwrap_err();
+        let refusal = verify_plan_with(&plan, &root, &|candidate| candidate != control.as_path())
+            .unwrap_err();
         assert!(refusal.contains("launcher directory"), "{refusal}");
 
         fs::remove_dir_all(&sandbox).unwrap();
