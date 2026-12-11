@@ -1,0 +1,57 @@
+# Ornith pelican decode on GTX 1660 Ti — 2026-12-11
+
+**Decision:** keep the installed CUDA MMQ profile as the control. The sustained
+drop reproduced in the native engine with and without streaming. The control
+produced a complete, valid SVG; this does not qualify the 60 tok/s target.
+
+## Matched transport control
+
+One already-loaded Ornith 1.0 9B Q4_K_M (`b13146-cuda12.4-mmq`), 131,072
+configured context, Q8 KV, through the shared controller. The exact prompt was
+`Generate an SVG of a pelican riding a bicycle`. Seed 42, default sampler,
+prompt caching off, no tool/system messages. The short position is a deliberate
+128-token diagnostic, ineligible for acceptance. Full positions had an 8,192
+token limit and stopped naturally. Their response IDs were distinct, and both
+reasoning and visible SVG text matched byte-for-byte.
+
+| Position | Prompt tokens / ms | Generated tokens / decode ms | Decode tok/s | Wall s | First reasoning / content s | Finish |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Short stream | 20 / 396.18 | 128 / 5,318.72 | 23.88 | 5.815 | 0.496 / — | length |
+| Full stream | 20 / 218.36 | 2,354 / 116,264.03 | 20.24 | 116.553 | 0.289 / 6.521 | stop |
+| Full non-stream | 20 / 211.64 | 2,354 / 115,930.78 | 20.30 | 116.210 | — | stop |
+
+The client wall clock exceeded reported engine prefill plus decode by 71 ms
+streamed and 68 ms unstreamed. This includes the proxy, client and any other
+unreported intervals. The decode difference was 0.29%; transport cannot
+explain a drop of tens of tokens per second. The in-app browser decoded the
+untouched 400 × 300 SVG and rendered the bird and bicycle. The short control
+measured 23.88 tok/s with the same request and model, versus 20.24 sustained;
+the older 4K results are not a matched comparison.
+
+## GPU evidence and remaining engine question
+
+Samples every 500 ms during the full stream: 226 at P0, 6,000 MHz memory
+clock, 1,995–2,025 MHz SM clock, median 98% GPU and 44% memory utilization.
+Temperature went from 37 to 51 °C; power 92.8–110.7 W (100.8 W median).
+The follow-on non-stream run reached 57 °C and 1,980 MHz median while decoding
+slightly faster. These samples do not show a large clock collapse. Dedicated
+usage was 5,757 MiB during both full runs. The guard's adapter-wide settled
+shared reference was 3,769,479,168 bytes before and after; the source of that
+shared allocation and its per-layer transfer cost are not established by
+adapter totals. The guard stayed in monitoring, with no load or retirement
+in this already-loaded comparison.
+
+The GGUF tensor table contains 427 tensors, 8 full-attention layers and 24
+recurrent layers, with no integrated MTP tensors. It contains 5,618,141,184
+bytes of tensor extents; excluding the 572,129,280-byte embedding table
+(only a selected row is read per token), the dense working set estimate is
+5.046 GB/token. A 288 GB/s memory bus gives about 57.1 tok/s in the idealized
+one-full-weight-read-per-token model, before attention and other overhead.
+This estimate motivates target-verified multi-token decode; it is neither an
+end-to-end measurement nor a limit for speculation.
+
+Run identity: `2026-12-11_134213_pelican-installed-mmq`. The controller route
+and shell benchmark use `scripts/benchmarks/pelican_decode.py`; raw output,
+events and telemetry stay in the ignored artifact directory. This is a
+short-prompt, sustained-decode diagnosis, not a filled-128K qualification,
+fresh-load measurement, or production profile change.
