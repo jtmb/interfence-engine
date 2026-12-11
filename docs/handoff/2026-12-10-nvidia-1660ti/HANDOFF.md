@@ -15,7 +15,7 @@ commit `2d44905` (implementation, tests, qualification record) plus `0b94ab5`
 - [Repository instructions](https://github.com/jtmb/interfence-engine/blob/main/AGENTS.md).
 - [Qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md) - live measurements, memory, retirement and the removed-model history.
 - [Plan, evidence and acceptance criteria](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md).
-- [Structured tracker](plan.json) and [validation record](VALIDATION.md).
+- [Structured tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json) and [validation record](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md).
 
 ## Target and the delivered selection
 
@@ -81,8 +81,9 @@ python -B -m unittest discover -s scripts/checks -p 'test_*.py'
 cargo test --locked --manifest-path scripts/runtime/interfence-engine/Cargo.toml
 ```
 
-Focused suites: 56 tests OK (hardware capabilities 20, device telemetry 15,
-backend variants 11, NVIDIA models 10 before the removal; 11 after).
+Focused suites: 57 tests OK (hardware capabilities 20, device telemetry 15,
+backend variants 11, NVIDIA models 11; the NVIDIA model suite had 10 before the
+removal).
 `cargo test --locked official`: 23 passed before the removal, 22 after the
 Inkling launch test was deleted with the model. The package was rebuilt from
 source with `./build.ps1`.

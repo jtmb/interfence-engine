@@ -17,7 +17,8 @@
     "deployment_status": "installed_on_target",
     "hardware_qualification_status": "run",
     "implementation_commit": "2d44905e89d8eb8182aa41480c8adcdd4b972af5",
-    "handoff_commit": "0b94ab5"
+    "handoff_commit": "0b94ab5",
+    "removal_commit": "202c7888ef71547875b7a6ca875146cec271d09c"
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
