@@ -7,6 +7,7 @@ and sample-validation boundary that a guarded admission depends on.
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
@@ -131,6 +132,38 @@ class BindTests(unittest.TestCase):
 
 
 class SampleTests(unittest.TestCase):
+    def test_watchdog_can_identify_the_windows_call_in_progress(self):
+        reader = t.GuardedTelemetry.__new__(t.GuardedTelemetry)
+        reader.identity = CUDA
+        expected = sample()
+        reader.bound = {'name': CUDA.name, 'total': expected['gpu_total']}
+        reader.query = None
+        reader.counters = {field: field for field in t.SAMPLE_FIELDS
+                           if field not in ('at', 'gpu_total')}
+        stages = []
+
+        def events():
+            stages.append(reader.stage)
+            return []
+
+        def collect(query):
+            stages.append(reader.stage)
+            return 0
+
+        def format_counter(counter, format_, kind, result):
+            stages.append(reader.stage)
+            result._obj.value = expected[counter]
+            return 0
+
+        reader.events = SimpleNamespace(read=events)
+        reader.pdh = SimpleNamespace(PdhCollectQueryData=collect,
+                                     PdhGetFormattedCounterValue=format_counter)
+        observed = reader.sample()
+        self.assertEqual(stages, ['System events', 'PDH collect'] +
+                         ['PDH format ' + field for field in reader.counters])
+        self.assertEqual(reader.stage, 'idle')
+        self.assertEqual(observed['available_ram'], expected['available_ram'])
+
     def test_valid_sample_passes_the_unchanged_guard_policy(self):
         sample_ = sample()
         t.validate_sample(sample_, CUDA, 100.0)

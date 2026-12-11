@@ -171,10 +171,14 @@ class GuardedTelemetry:
         except BaseException:
             self.close()
             raise
+        self.stage = 'idle'
 
     def sample(self):
+        # The guard's watchdog reads the stage while the Windows call is in flight.
+        self.stage = 'System events'
         new_errors = self.events.read()
         sampled_at = time.monotonic()
+        self.stage = 'PDH collect'
         if self.pdh.PdhCollectQueryData(self.query):
             raise AdapterError('PDH collection failed')
         out = {'gpu_total': float(self.bound['total']),
@@ -182,13 +186,16 @@ class GuardedTelemetry:
                'gpu_name': self.bound['name'],
                'gpu_backend_device': self.identity.backend_device}
         for key, counter in self.counters.items():
+            self.stage = 'PDH format ' + key
             value = self.Value()
             if self.pdh.PdhGetFormattedCounterValue(counter, 0x200, None, ctypes.byref(value)) \
                     or value.status not in (0, 1):
                 raise AdapterError('Required PDH sample invalid: ' + key)
             out[key] = value.value
         out.update(new_errors=new_errors, events_ok=True, at=sampled_at)
-        return validate_sample(out, self.identity, sampled_at)
+        checked = validate_sample(out, self.identity, sampled_at)
+        self.stage = 'idle'
+        return checked
 
     def close(self):
         if self.query and self.query.value:
