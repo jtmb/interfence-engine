@@ -1,0 +1,661 @@
+{
+  "schema_version": 1,
+  "plan_id": "nvidia-1660ti-three-models-2026-12-10",
+  "date": "2026-12-10",
+  "timezone": "America/Toronto",
+  "repository": "jtmb/interfence-engine",
+  "baseline": {
+    "branch": "main",
+    "commit": "99973fbc315334df80bb4b4acc368c28ff29ef25",
+    "tree": "51f51a2652cd20d6853d48b65c0f8644b57b466b"
+  },
+  "delivery": {
+    "kind": "documentation_pull_request",
+    "branch": "docs/nvidia-1660ti-model-handoff-20261210",
+    "planning_status": "ready_for_review",
+    "implementation_status": "not_started",
+    "deployment_status": "not_started",
+    "hardware_qualification_status": "not_run"
+  },
+  "target": {
+    "gpu": "NVIDIA GeForce GTX 1660 Ti",
+    "vram_gb": 6,
+    "cpu": "AMD Ryzen 9 5900X",
+    "ram_gb": 16,
+    "ram_type": "DDR4",
+    "storage_interface": "SATA",
+    "nvme": false,
+    "storage_medium": null,
+    "storage_free_bytes": null,
+    "os": null,
+    "proposed_os": "Windows 10/11 x64",
+    "driver_version": null,
+    "compute_capability": "7.5",
+    "tensor_cores": false
+  },
+  "operating_proposal": {
+    "context_total_tokens": 4096,
+    "text_only": true,
+    "max_resident_models": 1,
+    "parallel_requests": 1,
+    "vision": "excluded_initially",
+    "mtp_and_drafting": "explicit_engine_capability_and_memory_qualification_required",
+    "fixed_gpu_layer_count": null,
+    "promised_tokens_per_second": null
+  },
+  "models": [
+    {
+      "id": "MOD-01",
+      "name": "Qwen4-35B-A3B Compact",
+      "type": "moe",
+      "route": "official_strata",
+      "repository": "strata-engine/Qwen4-35B-A3B-Strata",
+      "source_ids": [
+        "SRC-12"
+      ],
+      "artifacts": [
+        {
+          "filename": "Qwen4-35B-A3B-Compact.strata",
+          "required": true,
+          "published_size_gb": 11.49,
+          "exact_bytes": null,
+          "sha256": null
+        },
+        {
+          "filename": "Qwen4-35B-A3B-PLE-Q4.gguf",
+          "required": true,
+          "published_size_gb": 11.52,
+          "exact_bytes": null,
+          "sha256": null
+        }
+      ],
+      "status": "planned_unqualified",
+      "immutable_model_revision": null
+    },
+    {
+      "id": "MOD-02",
+      "name": "Inkling 2 Mini SQ-10",
+      "type": "moe",
+      "route": "official_strata",
+      "repository": "strata-engine/Inkling-2-Mini-Strata",
+      "source_ids": [
+        "SRC-13"
+      ],
+      "artifacts": [
+        {
+          "filename": "Inkling-2-Mini-SQ-10.strata",
+          "required": true,
+          "published_size_gb": 10.47,
+          "exact_bytes": null,
+          "sha256": null
+        }
+      ],
+      "status": "planned_unqualified",
+      "immutable_model_revision": null
+    },
+    {
+      "id": "MOD-03",
+      "name": "Ornith-1.0-9B Q4_K_M",
+      "type": "dense",
+      "route": "custom_guarded_llamacpp",
+      "repository": "ornith-ai/Ornith-1.0-9B-GGUF",
+      "source_ids": [
+        "SRC-14"
+      ],
+      "artifacts": [
+        {
+          "filename": "ornith-1.0-9b-Q4_K_M.gguf",
+          "required": true,
+          "published_size_gb": 5.63,
+          "exact_bytes": null,
+          "sha256": null
+        }
+      ],
+      "status": "planned_unqualified",
+      "immutable_model_revision": null
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "text": "Offer the three selected exact models through Interfence Engine, one loaded at a time.",
+      "work_packages": [
+        "WP-01",
+        "WP-04",
+        "WP-05",
+        "WP-07"
+      ]
+    },
+    {
+      "id": "REQ-02",
+      "text": "Add a compatible NVIDIA CUDA route while preserving Vulkan and AMD; use upstream capabilities first.",
+      "work_packages": [
+        "WP-01",
+        "WP-03",
+        "WP-08"
+      ]
+    },
+    {
+      "id": "REQ-03",
+      "text": "Preserve guarded admission, telemetry, process ownership, peer refusal, queueing and full retirement.",
+      "work_packages": [
+        "WP-02",
+        "WP-05",
+        "WP-06",
+        "WP-07"
+      ]
+    },
+    {
+      "id": "REQ-04",
+      "text": "Use immutable artifact/profile identities and capability-driven discovery without repointing existing models.",
+      "work_packages": [
+        "WP-04",
+        "WP-05"
+      ]
+    },
+    {
+      "id": "REQ-05",
+      "text": "Qualify 6 GB VRAM, 16 GB host RAM and SATA behavior with explicit PLE and runtime accounting.",
+      "work_packages": [
+        "WP-02",
+        "WP-04",
+        "WP-07"
+      ]
+    },
+    {
+      "id": "REQ-06",
+      "text": "Provide a portable new-target installation contract while preserving existing paths, secrets and frozen evidence.",
+      "work_packages": [
+        "WP-01",
+        "WP-02",
+        "WP-03",
+        "WP-06"
+      ]
+    },
+    {
+      "id": "REQ-07",
+      "text": "Retain optimizations only with matched correctness, memory and latency evidence, with rollback.",
+      "work_packages": [
+        "WP-03",
+        "WP-06",
+        "WP-07",
+        "WP-08"
+      ]
+    },
+    {
+      "id": "REQ-08",
+      "text": "Deliver a reviewable plan and fresh-session handoff with explicit validation limits and pending implementation.",
+      "work_packages": [
+        "WP-06",
+        "WP-07"
+      ]
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "WP-01",
+      "title": "Installation and capability contract",
+      "depends_on": [],
+      "requirements": [
+        "REQ-01",
+        "REQ-02",
+        "REQ-06"
+      ],
+      "acceptance": [
+        "Typed installation and GPU descriptors plus pure compatibility resolution with AMD, GTX 1660 Ti, Tensor-Core NVIDIA and unknown-device fixtures.",
+        "Inventory roots, origins, credential provisioning, bundle and native patch provenance; preserve legacy defaults.",
+        "Document no-model probe contract for actual OS, drive medium/free space, driver and memory."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-02",
+      "title": "NVIDIA telemetry and guarded admission",
+      "depends_on": [
+        "WP-01"
+      ],
+      "requirements": [
+        "REQ-03",
+        "REQ-05",
+        "REQ-06"
+      ],
+      "acceptance": [
+        "Fresh, complete, finite selected-device telemetry under the existing Policy; missing/stale/wrong-device data refuses.",
+        "No qwen_guard bypass and no claim of CUDA allocation-hook parity from Vulkan-only code.",
+        "Official engine guard coverage declared separately; AMD behavior and saved margins preserved."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-03",
+      "title": "Verified CUDA packages and build variants",
+      "depends_on": [
+        "WP-01"
+      ],
+      "requirements": [
+        "REQ-02",
+        "REQ-06",
+        "REQ-07"
+      ],
+      "acceptance": [
+        "Compatible variant manifests include provenance, immutable version, hashes, toolchain and dependencies.",
+        "Current guarded/MTP capabilities preserved; standard SM75 build remains unqualified until target execution.",
+        "Official Qwen candidate includes Turing fix; exact Inkling component verified; side-by-side rollback retained."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-04",
+      "title": "Three exact model/profile contracts",
+      "depends_on": [
+        "WP-01"
+      ],
+      "requirements": [
+        "REQ-01",
+        "REQ-04",
+        "REQ-05"
+      ],
+      "acceptance": [
+        "All selected files resolve to immutable upstream revisions, exact bytes and SHA-256 before acquisition.",
+        "Separate 4K target profiles with validated templates, sidecars, KV/placement/features and engine contract.",
+        "Wrong revisions, missing PLE and unavailable capabilities refuse; existing identities unchanged."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-05",
+      "title": "Official launch and lifecycle integration",
+      "depends_on": [
+        "WP-02",
+        "WP-03",
+        "WP-04"
+      ],
+      "requirements": [
+        "REQ-01",
+        "REQ-03",
+        "REQ-04"
+      ],
+      "acceptance": [
+        "Capability-based official component and exact launcher binding supports both selected official models.",
+        "One resident model; existing controller/private backend ownership and positive peer refusal remain intact.",
+        "Monitoring cannot load or extend idle; unknown ownership refuses; no fabricated official stop route."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-06",
+      "title": "Offline integration and package reconciliation",
+      "depends_on": [
+        "WP-02",
+        "WP-03",
+        "WP-04",
+        "WP-05"
+      ],
+      "requirements": [
+        "REQ-03",
+        "REQ-06",
+        "REQ-07",
+        "REQ-08"
+      ],
+      "acceptance": [
+        "Required complete-checkout CPU checks and relevant Rust tests cover changed behavior and failure cases.",
+        "Source, app/helpers, candidate deployment manifest and install descriptor reconcile.",
+        "Offline rollback demonstrated; GitHub Actions remains off; hardware qualification still pending."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-07",
+      "title": "Target-machine compatibility and usability qualification",
+      "depends_on": [
+        "WP-06"
+      ],
+      "requirements": [
+        "REQ-01",
+        "REQ-03",
+        "REQ-05",
+        "REQ-07",
+        "REQ-08"
+      ],
+      "acceptance": [
+        "Confirm actual OS, driver, SATA SSD/HDD, capacity and ordinary-workload memory before installation.",
+        "Under separate authorization, record complete answers, timing, peak VRAM/RAM/commit and storage behavior for each model.",
+        "Retain guard failures and full retirement evidence; each model receives its own qualified or failed outcome."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    },
+    {
+      "id": "WP-08",
+      "title": "Conditional optimization",
+      "depends_on": [
+        "WP-07"
+      ],
+      "requirements": [
+        "REQ-02",
+        "REQ-07"
+      ],
+      "acceptance": [
+        "Matched A/B then B/A evidence with fixed quality/context/guards and all positions reported.",
+        "Compare upstream standard CUDA, justified GTX16 MMQ alternative and Vulkan only after compatibility is established.",
+        "Custom kernel/streaming work requires a measured remaining bottleneck; sufficient upstream performance closes this task without custom work."
+      ],
+      "status": "pending",
+      "owner_role": "implementation_agent",
+      "evidence": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "text": "Preserve Vulkan/AMD; add explicit CUDA variants.",
+      "status": "planned"
+    },
+    {
+      "id": "DEC-02",
+      "text": "Reuse upstream first; custom optimization is conditional on measurements.",
+      "status": "planned"
+    },
+    {
+      "id": "DEC-03",
+      "text": "One loaded model and existing owned lifecycle/refusal semantics.",
+      "status": "required_invariant"
+    },
+    {
+      "id": "DEC-04",
+      "text": "Separate text-only 4K father profiles; preserve existing model profiles.",
+      "status": "planned"
+    },
+    {
+      "id": "DEC-05",
+      "text": "Current deliverable is a planning/handoff PR; implementation is pending.",
+      "status": "authorized_scope"
+    }
+  ],
+  "open_items": [
+    {
+      "id": "OPEN-01",
+      "text": "Actual Windows version, SATA SSD/HDD and free space.",
+      "resolve_in": [
+        "WP-01",
+        "WP-07"
+      ]
+    },
+    {
+      "id": "OPEN-02",
+      "text": "Exact NVIDIA driver/toolchain and compatible official Inkling component.",
+      "resolve_in": [
+        "WP-01",
+        "WP-03"
+      ]
+    },
+    {
+      "id": "OPEN-03",
+      "text": "Official-engine guard coverage and Q4 PLE working-set/commit behavior.",
+      "resolve_in": [
+        "WP-02",
+        "WP-07"
+      ]
+    },
+    {
+      "id": "OPEN-04",
+      "text": "Fresh per-user credential provisioning and consistent control/Python bundle.",
+      "resolve_in": [
+        "WP-01"
+      ]
+    },
+    {
+      "id": "OPEN-05",
+      "text": "Acceptable measured latency for family use.",
+      "resolve_in": [
+        "WP-07"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "GATE-01",
+      "name": "Documentation integrity and independent audit",
+      "status": "passed",
+      "blocks": [
+        "pr_delivery"
+      ],
+      "evidence": [
+        "docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md"
+      ]
+    },
+    {
+      "id": "GATE-02",
+      "name": "Complete Windows checkout and CPU/Rust acceptance",
+      "status": "not_run",
+      "blocks": [
+        "target_qualification"
+      ]
+    },
+    {
+      "id": "GATE-03",
+      "name": "Target inventory, authorization and owned idle boundary",
+      "status": "not_run",
+      "blocks": [
+        "installation",
+        "model_loading"
+      ]
+    },
+    {
+      "id": "GATE-04",
+      "name": "Per-model compatibility, memory, answer and retirement qualification",
+      "status": "not_run",
+      "blocks": [
+        "qualified_profile_claims"
+      ]
+    },
+    {
+      "id": "GATE-05",
+      "name": "Matched optimization evidence",
+      "status": "not_run",
+      "blocks": [
+        "performance_promotion"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "SRC-01",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/AGENTS.md"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-02",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/backend_updates.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/interfence-engine/src/backends.rs"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-03",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/qwen36_allocation_guard.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/guarded_qwen_backend.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-04",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/native/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-05",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/interfence-engine/src/official.rs",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/official_owner_control.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-06",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/model_controller.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/routing_backend.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-07",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/agentic9b_models.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/agentic9b_runtime.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-08",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/restore_strata.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/SETUP-NEW-MACHINE.md",
+        "https://github.com/jtmb/interfence-engine/tree/99973fbc315334df80bb4b4acc368c28ff29ef25/deploy"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-09",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/interfence-engine/src/main.rs",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/strata-latest.ps1",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/start_runtime.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-10",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/model_profile_versions.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/editable_model_profiles.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/official_profile_revisions.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-11",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/docs/CURRENT-WORK.md",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/docs/operations/2026-12-06-qwen4-official-engine.md",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/qwen4_runtime.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    },
+    {
+      "id": "SRC-12",
+      "urls": [
+        "https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "upstream_public",
+      "revision": null
+    },
+    {
+      "id": "SRC-13",
+      "urls": [
+        "https://huggingface.co/strata-engine/Inkling-2-Mini-Strata"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "upstream_public",
+      "revision": null
+    },
+    {
+      "id": "SRC-14",
+      "urls": [
+        "https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF",
+        "https://huggingface.co/ornith-ai/Ornith-1.0-9B-GGUF/tree/main"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "upstream_public",
+      "revision": null
+    },
+    {
+      "id": "SRC-15",
+      "urls": [
+        "https://github.com/Niko1221/Strata/pull/8467"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "upstream_public",
+      "revision": null
+    },
+    {
+      "id": "SRC-16",
+      "urls": [
+        "https://github.com/Niko1221/Strata/releases/tag/v0.2.29"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "upstream_public",
+      "revision": null
+    },
+    {
+      "id": "SRC-17",
+      "urls": [
+        "https://github.com/Niko1221/Strata/issues/8645"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "upstream_public",
+      "revision": null
+    },
+    {
+      "id": "SRC-18",
+      "urls": [
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/native/llama.cpp/ggml/src/ggml-cuda/CMakeLists.txt",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/build_native_workspace.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/benchmarks/owned_gpu_budget.py",
+        "https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/scripts/runtime/native_allocation_runtime.py"
+      ],
+      "checked_date": "2026-12-10",
+      "kind": "pinned_repository",
+      "revision": "99973fbc315334df80bb4b4acc368c28ff29ef25"
+    }
+  ],
+  "documents": {
+    "plan": "docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md",
+    "handoff": "docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md",
+    "tracker": "docs/handoff/2026-12-10-nvidia-1660ti/plan.json",
+    "validation": "docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md"
+  }
+}

@@ -1,11 +1,33 @@
 # Current handoff  -  interfence-engine (standalone)
 
-Updated 2026-12-06. This repository is the standalone extraction of
+Updated 2026-12-10 for the NVIDIA planning handoff. Older operational observations
+below retain their original dates and are not live state. This repository is the standalone extraction of
 `libs/interfence-engine` from the private `veyra-monorepo`
 (commit `77dc53c86`, 2026-11-20). Provenance and byte-level inventory:
 `docs/operations/2026-11-24-standalone-extraction.md`.
 
-## State
+## Current planning handoff — 2026-12-10
+
+The owner requested a plan and PR for his father's GTX 1660 Ti (6 GB), Ryzen
+5900X, 16 GB DDR4 and SATA storage. SSD versus HDD and the target OS are still
+unconfirmed. The selected models are Qwen4 Compact, Inkling 2 Mini SQ-10 and
+Ornith 1.0 9B Q4_K_M, through this app's official Strata and custom llama.cpp
+integrations, with one model loaded at a time.
+
+- [Implementation plan and pinned-source audit](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Fresh-session handoff and first implementation step](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+- [Requirements and pending work packages](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+- [Planning validation and unrun hardware gates](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md)
+
+The audit baseline is `99973fbc315334df80bb4b4acc368c28ff29ef25`. CUDA
+compute code is already vendored; package selection, NVIDIA guard telemetry,
+exact model/profile contracts and official launch integration still need work.
+All implementation and target-machine qualification remain pending. The first
+future slice is the offline installation/capability contract (WP-01).
+This documentation PR grants no new load, activation or promotion authority.
+The December 6 idle observation below must be re-established before live work.
+
+## Previous operational state — recorded 2026-12-06
 
 - **Nothing is running: verified idle boundary (2026-12-06).** Controller PID
   9704 EXITED on 2026-12-06; nothing listens on 8082/8083/19082/19083 and no
@@ -149,7 +171,7 @@ Updated 2026-12-06. This repository is the standalone extraction of
   `artifacts/` (`scripts/runtime/artifact_root.py`, override
   `INTERFENCE_ARTIFACT_ROOT`).
 
-## Objective and next action
+## Previous operational workstream — objective and next action
 
 - **December 6 board checkpoint:** the read-only deployment inventory, frozen
   test errors, fixed GPU-placement limit, unexercised pressure observation,
@@ -189,3 +211,4 @@ snapshots.
 Benchmarks are paused. Earlier speed schedules remain stopped. Protected targets
 are listed in `AGENTS.md`; never retry a refused delete or move through another
 path.
+

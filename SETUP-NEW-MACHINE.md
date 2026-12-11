@@ -5,6 +5,20 @@ hash-pinned deployment snapshot, the app source/build and the CPU checks. It doe
 **not** carry model payloads, the installed control app, the engine components or
 secrets. Everything below comes from this repository's own documents.
 
+## 2026-12-10: NVIDIA handoff planning
+
+The steps below describe restoration of the existing Windows installation and
+its layout. They are not a validated portable NVIDIA installer. The planned
+target for James's father is a GTX 1660 Ti with 6 GB VRAM, a Ryzen 9 5900X,
+16 GB RAM and SATA storage with no NVMe. Whether that SATA drive is an SSD or
+HDD, and the target operating system, remain unconfirmed.
+
+Use the [three-model implementation plan](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+and [handoff checklist](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+for the required portable setup, NVIDIA backend selection and target-machine
+qualification. This is a planning note; it records no installation, activation
+or hardware validation on that machine.
+
 ## What the repository carries
 
 - **Engine and controller source** - `scripts/runtime/` (controller, backends,
@@ -23,11 +37,11 @@ secrets. Everything below comes from this repository's own documents.
 | Asset | Lives today | On the new machine |
 | --- | --- | --- |
 | Model weights, `.strata` packs, PLE/MTP GGUFs | `F:\Strata-data\models` (owned library) and `F:\Strata-data\strata` (e.g. `qwen4-35b-a3b\` pack + PLE GGUF) | Copy them. `*.gguf`, `*.safetensors` and `*.partial` are gitignored. LM Studio's `F:\models` is never used or modified by this loader. |
-| Installed controller runtime and private state | `D:\Codex\strata` (control bundles `candidate-*`, `runtime\`, live profiles, `models.json`, logs, benchmarks, DPAPI key) | Restore the control layer from `deploy/` (below), then copy the external pieces the snapshot excludes. |
+| Installed controller runtime and private state | `D:\Codex\strata` (control bundles `candidate-*`, `runtime\`, live profiles, `models.json`, logs, benchmarks, DPAPI key) | Restore the control layer from `deploy/` (below), then copy required non-secret external pieces. Provision the target account's credential separately as described below. |
 | Control app bundle + its Python | `D:\Codex\strata\candidate-0.1.52\control\python\python.exe` (the interpreter the controller uses); the 0.1.75.2 bundle ships no `pip`/`ensurepip` | External prerequisite: copy the bundle, or reinstall it (UNKNOWN: the exact distribution source is not recorded here). |
 | Official Strata engine components | `%LOCALAPPDATA%\Strata\components` (e.g. `shapes\q4_lite\engine\0.1.75.1-windows-x86_64-hip-rdna3`) | Reinstall with the documented `strata components install-file` route; `strata components engine` inventories them (`docs/operations/2026-12-06-qwen4-official-engine.md`). |
 | OpenCode configuration | `~/.config/opencode/opencode.jsonc` (providers `strata` -> `http://192.168.0.13:8082/v1`, `strata-official` -> `http://127.0.0.1:8083/v1`), auth store / `STRATA_API_KEY`, skills, `docs/RULES.md` | Not in this repo. Copy or recreate it. The repo's `opencode.json` only points at `~/.config/opencode/docs/RULES.md` and `MEMORY.md`. |
-| DPAPI controller/API key | `%LOCALAPPDATA%\Strata\uncensored-api-key.dpapi` (per the recovery record) | Copy it or have it reissued. How it is regenerated is UNKNOWN here; `docs/operations/2026-11-12-recovery.md` lists it as an external secret to back up. |
+| DPAPI controller/API key | `%LOCALAPPDATA%\Strata\uncensored-api-key.dpapi` (per the recovery record) | For a different Windows account, provision a fresh credential through supported setup and protect it with CurrentUser DPAPI for that account. Do not copy James's secret. The provisioning route is not yet documented here and must be established before handoff. The historical `docs/operations/2026-11-12-recovery.md` backup requirement concerns recovery of the original installation; it is not a cross-account provisioning procedure. |
 
 `artifacts/` is disposable output and is also gitignored.
 
@@ -48,7 +62,10 @@ secrets. Everything below comes from this repository's own documents.
    `deploy/README.md`). Verify drift with
    `python -B scripts/runtime/snapshot_deployment.py --json`.
 4. Copy the external payloads: weights/packs to `F:\Strata-data`, the control app
-   bundle with its Python, the DPAPI key. Reinstall the official engine
+   bundle with its Python. For a different Windows account, provision a fresh
+   per-user credential through supported setup before starting the controller;
+   copying the original DPAPI blob does not provision the target identity. That
+   setup route remains an unresolved handoff prerequisite. Reinstall the official engine
    components with `strata components install-file`, and configure the official
    Qwen4 model with the engine's `setup.py` (recorded in the Qwen4 documents).
 5. Register the `strata` (and optionally `strata-official`) providers in
@@ -63,6 +80,8 @@ secrets. Everything below comes from this repository's own documents.
 ## UNKNOWN on a new machine
 
 - The exact source for reinstalling the Strata control app bundle and its Python.
+- The supported first-run credential provisioning route for a different Windows
+  account; a fresh per-user credential is required before controller startup.
 - Whether the restored snapshot matches every live profile and launch file - use
   `snapshot_deployment.py --json` rather than assuming.
 - Hardware fit: placements and speeds in the records were measured on this
