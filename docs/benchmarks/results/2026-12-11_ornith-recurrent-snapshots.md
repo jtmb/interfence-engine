@@ -66,3 +66,44 @@ before and after, matching stop hashes. SHA-256:
 
 - `results.json`: `9ee5e579bdc4e29d1fcbbdbf2775bdec7b1d9a330f2f2b08b5ac6af1a31c3aca`
 - `gdn_probe.py`: `ae4a73f3e95f8b81f8ce6d119546c3ff2ca30ab6b6be7bb92f93b8a79d0db413`
+
+## Retained inputs across 24 layers
+
+`mxjgmzmh-d7-wbh8e5`: one graph copies all five eight-token tensors
+for each of 24 independent GDN instances into GPU buffers. A second
+graph reads prefix views of those buffers, runs GDN from separately
+preserved initial states and copies 48 MiB of final states to destination
+tensors. Each graph is timed separately with one synchronization per
+iteration, excluding allocation and host transfers. This tests storage
+and replay, not the transformer stack, convolution or KV rollback.
+The fixture allocates separate source, capture, initial, output and
+destination storage; 6.047 MiB describes only the retained inputs.
+
+Alternate the sign of V and the initial state together across layers.
+The recurrence is linear in that pair for fixed Q, K, gate and beta.
+After the last warm call, all 336 layer-position score arrays and copied
+states matched the corresponding signed serial reference bytes in the
+probe. Only timings and passed-layer counts were retained for this run.
+
+First / median of 31 warm calls, ms per 24 instances:
+
+| Prefix | Ascending capture | Ascending replay | Descending capture | Descending replay |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2.2895 / 0.3402 | 3.2273 / 0.8551 | 0.9232 / 0.2738 | 0.9384 / 0.8509 |
+| 2 | 0.9952 / 0.3439 | 1.0317 / 0.8970 | 0.9803 / 0.2951 | 1.0220 / 0.8676 |
+| 3 | 0.9719 / 0.3239 | 1.1127 / 0.9509 | 1.2605 / 0.8234 | 6.7378 / 6.5647 |
+| 4 | 0.8967 / 0.3280 | 1.1535 / 1.0096 | 1.0086 / 0.3650 | 1.5343 / 1.0361 |
+| 5 | 0.9016 / 0.3152 | 1.2467 / 1.0844 | 0.9728 / 0.3312 | 1.1905 / 1.0879 |
+| 6 | 0.8996 / 0.3250 | 1.2568 / 1.1633 | 3.8345 / 0.4702 | 1.4242 / 1.1846 |
+| 7 | 0.9444 / 0.3289 | 1.3714 / 1.2308 | 0.9315 / 0.3270 | 1.3711 / 1.2283 |
+
+The length-one slowdown did not recur in this layout. Descending
+length three instead showed 20 warm replays above 6.5 ms, one at
+4.0578 ms, then ten below 0.91 ms. Keep the slow position. There is
+no causal attribution without synchronized hardware telemetry.
+The guard hash matched before and after. No live speed conclusion.
+
+Private `2026-12-11_155013_gdn-stack/results.json` SHA-256:
+`acea75bfd75f514c3176f5e8e27cb636e5d59731379bbf87bbb1c6b20ce79311`.
+`gdn_stack.py` SHA-256:
+`278405b20a2d10a30521cfc1ded51e0714c3579707be8e92b9380a889853ffc9`.
