@@ -8,7 +8,7 @@ action live in the root `HANDOFF.md`.
 
 NVIDIA/CUDA support was delivered for a GTX 1660 Ti / 6 GB, 5900X, 16 GB DDR4
 and SATA machine. The offered model is **Ornith 1.0 9B Q4_K_M at 131,072 tokens
-(a thinking model)**, one at a time through the guarded llama.cpp CUDA route. Qwen4-35B-A3B Compact was re-added at the owner's request via the official Strata engine, measured 2.1 tok/s decode at 131,072 context here, and removed again the same day as not acceptable (provider entry and candidate copy deleted; weights retained).
+(a thinking model)**, one at a time through the guarded llama.cpp CUDA (MMQ build) route. Qwen4-35B-A3B Compact was re-added at the owner's request via the official Strata engine, measured 2.1 tok/s decode at 131,072 context here, and removed again the same day as not acceptable (provider entry and candidate copy deleted; weights retained).
 Granite 4.0 H Tiny was removed at the owner's request because it has no
 thinking/reasoning channel (its 72.34 tok/s at 124,061 filled tokens stay in the
 record as history). The owner removed Inkling 2 Mini SQ-10 and Qwen4 Compact after

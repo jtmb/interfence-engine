@@ -322,8 +322,8 @@ MTP drafting never engaged (`draft_n: 0` in all runs). Artifacts:
 `qwen4-vram768-result.json` (0-reserve run).
 
 **Ornith tuning toward 70 decode / 300 prefill (owner, 2026-12-11).** Targets
-unreachable on the stock build with this artifact on this card (MMQ build and
-combined-lever runs remain untested; see below):
+unreachable on the stock build with this artifact on this card (combined-lever
+runs remain untested; the MMQ build follow-up below supersedes the toolchain note):
 
 | Lever | Prefill tok/s | Decode tok/s |
 | --- | --- | --- |
@@ -340,8 +340,8 @@ Decode ceiling is bandwidth: 5.63 GB streamed per token at the measured
 caps dense Q4_K_M decode at ~51 tok/s, so 70 requires speculation (tested,
 worse) or a lower-bit artifact (quality tradeoff, not adopted silently).
 Prefill is compute-bound at ~165-173 tok/s on this stock CUDA build; the
-remaining lever is a GTX16 MMQ build, which needs a CUDA toolkit + MSVC
-toolchain that is not installed on this machine. The offered profile is
+remaining lever noted at the time was a GTX16 MMQ build (since built and
+registered - see the MMQ paragraph below). The offered profile at that point was
 unchanged: backend-sampling (+6% in one sequential server run) and ngram
 (+4%) were not adopted because the benchmark protocol requires matched AB/BA
 qualification before adopting a speed change, the same backend-sampling flag
@@ -418,10 +418,9 @@ External evidence used:
 
 ## Deferred comparisons
 
-- CUDA vs Vulkan and the GTX16 MMQ build were **not run**. An MMQ build needs a
-  CUDA toolkit and compiler (not installed) and Vulkan is a different packaged
-  backend; neither is required to qualify Ornith, which already meets the
-  threshold. They remain open for a future build task.
+- CUDA vs Vulkan was **not run** (Vulkan is a different packaged backend and
+  was not required for the 128K result). The GTX16 MMQ build **was run** after
+  toolchain installation and is recorded in the MMQ paragraph above.
 - The Ornith sweep file also contains prefill rows (114.7-165.5 tok/s); only
   decode is reported above because decode is the qualification metric.
 

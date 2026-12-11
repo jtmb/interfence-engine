@@ -34,7 +34,7 @@ profile. Measured with complete correct answers and clean retirement:
 
 | Model | Decode tok/s | Outcome |
 | --- | --- | --- |
-| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7 at 4K; 33.57 at empty 131,072** | **offered model (thinking)** |
+| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4 MMQ build, all layers on GPU, `--load-mode none`) | **42.8-44.7 at 4K; 33.57 at empty 131,072** | **offered model (thinking)** |
 | Granite 4.0 H Tiny Q4_K_M (131,072 context, Q8 KV) | **72.34 at 124,061 filled tokens; 92.72 at 62,061** | removed by owner (no thinking) |
 | Qwen4-35B-A3B Compact + Q4 PLE (official Strata, 131,072 ctx) | **2.1 decode / 2.2 prefill short** | removed by owner (not acceptable) |
 | Inkling 2 Mini SQ-10 (removed by owner) | 12.9-14.9 | measured, below threshold |

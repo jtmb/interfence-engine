@@ -117,8 +117,8 @@ repository use `https://`; the local artifacts are referenced by path.
 
 ## Open items
 
-- CUDA vs Vulkan and an MMQ build for GTX 16 were not run (no CUDA toolkit or
-  compiler installed); the stock CUDA route already clears 30 tok/s.
+- CUDA vs Vulkan was not run. The MMQ build for GTX 16 was built after toolchain
+  installation and registered (prefill 598.85 tok/s bench; see qualification record).
 - Optimal or required cold start, and the family's acceptable latency, are the
   owner's call; the offered Ornith thinking result is warm 33.57 tok/s at empty
   131,072 (slower filled), and Granite's no-thinking 72.34 tok/s at 124,061
