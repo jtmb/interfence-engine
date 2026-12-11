@@ -1740,7 +1740,9 @@ def preflight(plan, controller_pid=None):
         creationflags=0x08000000,
     )
     if nvidia_kind:
-        identity = plan.get("adapter_identity") or {}
+        identity = plan.get("adapter_identity")
+        if not isinstance(identity, dict):
+            identity = {}
         name = identity.get("name")
         device_name = plan.get("device")
         if not name or not device_name:
