@@ -405,7 +405,7 @@
     },
     {
       "id": "DEC-13",
-      "text": "Owner (2026-12-11): Qwen4 at 2.1 tok/s decode / 2.2 tok/s prefill is \"not acceptable\"; achieve 30 tok/s decode and 100+ tok/s prefill or record the ceiling. Sweep best was 4.1 decode / 2.7 prefill (4096 ctx) - targets unreachable on this hardware (expert/PLE streaming limiter, see record). Qwen removed from the offered surface again; Ornith 128K remains the only offered model.",
+      "text": "Owner (2026-12-11): Qwen4 at 2.1 tok/s decode / 2.2 tok/s prefill is \"not acceptable\"; achieve 30 tok/s decode and 100+ tok/s prefill or record the ceiling. Sweep best was 4.1 decode / 2.7 prefill (4096 ctx); direct engine-native --vram-reserve reached 10.5 decode / 14.9 prefill (4096 ctx, reserve 0) - still ~3x/~7x short. Targets unreachable on this hardware (39.9% experts streamed from disk at floored reserves, PLE 10.7 GiB on drive, RAM pinning cap 5959 MiB). Qwen removed from the offered surface again; Ornith 128K remains the only offered model.",
       "status": "applied"
     }
   ],
@@ -776,7 +776,21 @@
           3.8,
           3.8
         ],
-        "context": 4096
+        "context": 4096,
+        "direct_vram_reserve": {
+          "768": [
+            14.2,
+            10.0
+          ],
+          "256": [
+            14.8,
+            10.3
+          ],
+          "0": [
+            14.9,
+            10.5
+          ]
+        }
       }
     }
   ]

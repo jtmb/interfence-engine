@@ -310,6 +310,17 @@ The targets are unreachable on this 6 GB VRAM + 16 GB RAM + SATA host: the
 streamed expert/PLE traffic, not kernel flags, is the limiter. Artifacts:
 `qwen4-sweep-results.json`, `qwen4-sweep-*.err`.
 
+**Direct reserve follow-up.** Bypassing the launcher (which drops
+`--vram-reserve-mib`) with the engine-native `--vram-reserve` through the HTTP
+server config improved the best result but not the conclusion: reserve 768 ->
+14.2 prefill / 10.0 decode; 256 -> 14.8 / 10.3; 0 -> **14.9 / 10.5** tok/s at
+4,096 context (VRAM experts 2.48 GiB of 8 GiB, PLE still on drive; load ~234 s).
+At 131,072 context the base measurement was 2.2 / 2.1 tok/s. Even the best
+direct-reserve config is ~3x below the decode target and ~7x below prefill;
+MTP drafting never engaged (`draft_n: 0` in all runs). Artifacts:
+`qwen4-vram768case-result.json`, `qwen4-vram256case-result.json`,
+`qwen4-vram768-result.json` (0-reserve run).
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
