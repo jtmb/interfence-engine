@@ -33,6 +33,12 @@ LLAMACPP_VARIANTS = {
         'exe_sha256': '122d8cb015bf735ab2e6b620209a3f1f154a123b52ba615ecfe4b20fa950c15b',
         'toolchain': 'CUDA 12.4',
     },
+    # Local MMQ build (GGML_CUDA_FORCE_MMQ=ON, 61-virtual;80-virtual) from the
+    # vendored tree; prefill measured 598.85 vs 166.84 stock tok/s (pp2048).
+    'b13146-cuda12.4-mmq': {
+        'exe_sha256': '96353e93d77a9f943f17236f6488c18fe283715b02db54b8b967498d0e5b50a4',
+        'toolchain': 'CUDA 12.4 MSVC (MMQ)',
+    },
 }
 
 

@@ -350,6 +350,24 @@ generalizable from one run), adoption would change the pinned exact-match
 profile contract, and neither gain moves either target. Artifacts:
 `ornith-tune-*.txt`, `ornith-server-tune-results.json`, `ornith-draft-result.json`.
 
+**MMQ engine build (owner-approved toolchain, 2026-12-11).** Installed VS
+Build Tools 2022 + CUDA 12.4 (silent subpackages only, no display driver) and
+built the vendored llama.cpp with `-DGGML_CUDA_FORCE_MMQ=ON
+-DCMAKE_CUDA_ARCHITECTURES=61-virtual;80-virtual`. Measured with llama-bench
+(pp2048/tg256): prefill **598.85 tok/s** (r5, +/-2.76) vs 166.84 stock -
+the 300+ prefill target is met on the bench method - while decode stayed
+41.85 (bandwidth-bound, as expected). Installed side-by-side at
+`F:\Strata-data\install\llamacpp-b13146-cuda12.4-mmq` (launcher SHA-256
+`96353e93...`, impl `28d2444a...`, ggml-cuda `83f696e7...`), registered as
+variant `b13146-cuda12.4-mmq`, and pointed the Ornith profile at it; through
+the controller it answered `391` with 571 reasoning characters at 131,072
+context. Decode 70 remains unreachable dense (see ceiling above); the MMQ
+build is the retained prefill improvement. Build directory and installers
+were deleted after copying the install (one build dir, per hygiene); the
+toolchain remains installed for rebuilds. Artifacts: `ornith-mmq-bench.txt`,
+`ornith-mmq-bench2.txt`, `ornith-mmq-server-result.json`,
+`controller-chat-ornith-mmq.json`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped

@@ -26,7 +26,8 @@
     "opencode_provider_id": "interfence-engine",
     "offered_models": [
       "ornith-1.0-9b-q4-k-m-cuda-128k"
-    ]
+    ],
+    "engine_variant": "b13146-cuda12.4-mmq (GGML_CUDA_FORCE_MMQ=ON)"
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -411,6 +412,11 @@
     {
       "id": "DEC-14",
       "text": "Owner (2026-12-11) asked to improve Ornith to 70 tok/s decode and 300+ tok/s prefill, tuning the engine if needed. Best-effort sweep: flags flat (prefill 161-167, decode ~42 bench / 41.6-44.2 server), backend-sampling +6%, ngram +4%, draft-simple speculation worse (17.8). Dense Q4_K_M decode ceiling is ~51 tok/s theoretical (288 GB/s / 5.63 GB); prefill ~173 tok/s stock. Targets unreachable without a lower-bit artifact or an MMQ build toolchain (not installed). Offered profile unchanged.",
+      "status": "applied"
+    },
+    {
+      "id": "DEC-15",
+      "text": "Owner approved a CUDA/MSVC toolchain for an MMQ engine build. Built vendored llama.cpp with GGML_CUDA_FORCE_MMQ=ON (61-virtual;80-virtual): prefill 598.85 tok/s vs 166.84 stock (pp2048 bench), decode unchanged ~41.9. Registered side-by-side as variant b13146-cuda12.4-mmq (installed package, launcher sha 96353e93...) and pointed the Ornith profile at it. Decode 70 remains unreachable dense (~51 tok/s theoretical ceiling).",
       "status": "applied"
     }
   ],

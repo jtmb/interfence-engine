@@ -43,6 +43,11 @@ class DeclarationTests(unittest.TestCase):
                          '5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd')
         self.assertEqual(granite.status, 'qualified')
         self.assertEqual(granite.route, 'custom_guarded_llamacpp')
+        mmq = m.LLAMACPP_VARIANTS['b13146-cuda12.4-mmq']
+        self.assertEqual(mmq['exe_sha256'],
+                         '96353e93d77a9f943f17236f6488c18fe283715b02db54b8b967498d0e5b50a4')
+        self.assertNotEqual(mmq['exe_sha256'],
+                            m.LLAMACPP_VARIANTS['b13146-cuda12.4']['exe_sha256'])
         qwen = m.declaration('MOD-01')
         self.assertEqual(qwen.total_bytes, 11489329152 + 11520226288)
         self.assertEqual(qwen.sidecars, ('Qwen4-35B-A3B-PLE-Q4.gguf',))
