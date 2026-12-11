@@ -63,3 +63,70 @@ The best live result remains 26.435 tok/s with a valid, unedited Pelican SVG.
 No eligible 60 tok/s candidate or near-filled 128K comparison exists. Live
 screening requires a supported, independently reviewed resolution of the
 preserved watchdog stop and a verified controller ownership boundary.
+
+## Cold-sampler build probe
+
+`docs/benchmarks/results/2026-12-11_ornith-cuda-batch-kernels.md`
+records an 8.556 s first sampler graph with an empty cache and a 62.92 ms
+first call with the same cache reused across processes. `cuobjdump`
+found 146 `sm_61` and 146 `sm_80` PTX images and no native images in the
+exact installed MMQ DLL. The installed stock DLL has `sm_75` PTX but
+native images only for `sm_86` and `sm_89`.
+
+With the model unloaded, a CUDA 12.4 compile-only trial added
+`sm_75` native code compiled from `compute_61` alongside `compute_61`
+and `compute_80` PTX for two sampler source files. An initial invocation
+failed before compilation due to Windows command quoting; the corrected
+batch wrapper built both files. `cuobjdump` verified all three images
+in each object:
+
+| Source file | Compile wall time | Native image |
+| --- | ---: | --- |
+| `top-k.cu` | 15.266 s | `top-k.1.sm_75.cubin` |
+| `cumsum.cu` | 14.266 s | `cumsum.1.sm_75.cubin` |
+
+A subsequent empty-cache pass built incremental graphs that add one
+operation at a time. The first call of the graph adding `argsort`
+took **5,232.93 ms**; the preceding warm graph took 0.098 ms. Adding the
+first gather took **768.36 ms**, adding softmax **282.77 ms**, adding
+cumulative sum **91.35 ms**, and the initial top-k graph **39.15 ms**.
+Each figure is the first call of a graph that includes the earlier
+operations; it is not a direct kernel trace. The completed graph
+matched the CPU reference. The data prioritize native sort and gather
+code over a rebuild of every CUDA translation unit. The raw timing
+is retained as `sampler-stage-empty-cache.json` in the owned CUDA
+probe directory.
+
+Two bounded attempts to compile `argsort.cu` ended at their 45 s per-file
+limit: the mixed PTX/native object and an `sm_75`-only object using the
+same `compute_61` selection. The owned compiler trees were retired after
+each timeout. Neither produced a verified sort object, so these trials
+do not justify claiming a native sort candidate or relinking the
+backend. The build receipts and compiler output are retained.
+
+The trial did not link a backend or measure a model speedup.
+Existing installed packages and the base model were unchanged.
+
+## Smaller auxiliary CPU projections
+
+The off-the-shelf draft did not fit in dedicated memory at the measured
+target placement. As an independent feasibility test, the installed
+MMQ package's CPU backend applied Q4_K synthetic output matrices with
+4,096 inputs and 16,384 or 65,536 output rows. Each value is a median of
+25 synchronized calls after the first call. The probe checked finite
+nonzero output and compared the first result column across widths.
+
+| Output rows | Matrix size | 1 thread, 1 / 4 columns (ms) | 6 threads, 1 / 4 columns (ms) |
+| ---: | ---: | ---: | ---: |
+| 16,384 | 36 MiB | 2.209 / 8.195 | 0.509 / 1.304 |
+| 65,536 | 144 MiB | 9.370 / 30.579 | 4.285 / 5.489 |
+
+This measures a projection with no encoder, draft body, tokenizer,
+target synchronization, or competing model allocations. The small
+head merits a coverage test on independent held-out traces; its 16,384
+rows represent only 6.6% of the target vocabulary, and token frequency
+and conditional prefix survival must be measured before selecting
+that size. The larger CPU projection spent 4.285 ms for one column
+without those other costs. No draft was trained or loaded. The raw
+results are retained as `draft-projection-cpu.json` in the owned CUDA
+probe directory.
