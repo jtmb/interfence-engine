@@ -5,6 +5,7 @@ as the historical qualified dense model; Granite 4.0 H Tiny is the measured
 128K MoE selection. No GPU, service or weights are needed here.
 """
 import hashlib
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -16,6 +17,12 @@ import nvidia_models as m
 
 def small_artifact(name, data):
     return m.Artifact(name, len(data), hashlib.sha256(data).hexdigest())
+
+
+def _env_path(name):
+    """A target-machine file from the local environment, never a baked-in path."""
+    value = os.environ.get(name)
+    return Path(value) if value else None
 
 
 class DeclarationTests(unittest.TestCase):
@@ -201,11 +208,17 @@ class GuardedPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(m.ContractError, 'NVIDIA CUDA0'):
                 m.guarded_plan(config, 'ornith-fixture', 19082, variant_pins=pin)
 
+    def test_verify_guarded_plan_mismatched_contract_refuses(self):
+        plan = {'model_contract_id': 'MOD-04',
+                'model': {'path': 'ornith-1.0-9b-Q4_K_M.gguf'}}
+        with self.assertRaisesRegex(m.ContractError, 'unreviewed model file'):
+            m.verify_guarded_plan(plan)
+
     def test_reviewed_package_and_model_build_the_plan(self):
-        exe = Path(r'F:\Strata-data\install\llamacpp-b13146-cuda12.4\llama-server.exe')
-        weights = Path(r'F:\Strata-data\models\ornith-1.0-9b\ornith-1.0-9b-Q4_K_M.gguf')
-        if not exe.is_file() or not weights.is_file():
-            self.skipTest('target package/model not installed on this machine')
+        exe = _env_path('INTERFENCE_LLAMA_SERVER_EXE')
+        weights = _env_path('INTERFENCE_ORNITH_MODEL')
+        if exe is None or weights is None or not exe.is_file() or not weights.is_file():
+            self.skipTest('set INTERFENCE_LLAMA_SERVER_EXE and the INTERFENCE_*_MODEL env vars to run target package tests')
         config = {
             'engine': 'llamacpp', 'exe': str(exe),
             'exe_sha256': m.LLAMACPP_VARIANTS['b13146-cuda12.4']['exe_sha256'],
@@ -222,10 +235,10 @@ class GuardedPlanTests(unittest.TestCase):
         self.assertTrue(m.verify_guarded_plan(plan))
 
     def test_extended_context_profile_and_guarded_plan(self):
-        exe = Path(r'F:\Strata-data\install\llamacpp-b13146-cuda12.4\llama-server.exe')
-        weights = Path(r'F:\Strata-data\models\ornith-1.0-9b\ornith-1.0-9b-Q4_K_M.gguf')
-        if not exe.is_file() or not weights.is_file():
-            self.skipTest('target package/model not installed on this machine')
+        exe = _env_path('INTERFENCE_LLAMA_SERVER_EXE')
+        weights = _env_path('INTERFENCE_ORNITH_MODEL')
+        if exe is None or weights is None or not exe.is_file() or not weights.is_file():
+            self.skipTest('set INTERFENCE_LLAMA_SERVER_EXE and the INTERFENCE_*_MODEL env vars to run target package tests')
         args = m.profile_document('MOD-03', cpu_threads=12,
                                   context_tokens=m.EXTENDED_CONTEXT_TOKENS)['args']
         self.assertEqual(args[args.index('--ctx-size') + 1], '131072')
@@ -249,10 +262,10 @@ class GuardedPlanTests(unittest.TestCase):
         self.assertIn('131072', profile['args'])
 
     def test_granite_guarded_plan_on_the_target_package(self):
-        exe = Path(r'F:\Strata-data\install\llamacpp-b13146-cuda12.4\llama-server.exe')
-        weights = Path(r'F:\Strata-data\models\ibm-granite\granite-4.0-h-tiny-GGUF\granite-4.0-h-tiny-Q4_K_M.gguf')
-        if not exe.is_file() or not weights.is_file():
-            self.skipTest('target package/model not installed on this machine')
+        exe = _env_path('INTERFENCE_LLAMA_SERVER_EXE')
+        weights = _env_path('INTERFENCE_GRANITE_MODEL')
+        if exe is None or weights is None or not exe.is_file() or not weights.is_file():
+            self.skipTest('set INTERFENCE_LLAMA_SERVER_EXE and the INTERFENCE_*_MODEL env vars to run target package tests')
         args = m.profile_document('MOD-04', cpu_threads=12,
                                   context_tokens=m.EXTENDED_CONTEXT_TOKENS)['args']
         config = {

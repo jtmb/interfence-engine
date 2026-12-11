@@ -22,7 +22,8 @@
     "controller_route": "installed_and_tested",
     "opencode_provider": "registered_and_tested",
     "offered_model": "granite-4.0-h-tiny-q4-k-m-cuda",
-    "offered_context_tokens": 131072
+    "offered_context_tokens": 131072,
+    "opencode_provider_id": "interfence-engine"
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -395,12 +396,17 @@
     },
     {
       "id": "DEC-08",
-      "text": "The qualified model is registered through the shared controller (8082/19082) with identity-checked NVIDIA telemetry, exposed to OpenCode Desktop as provider strata, and listed by the rebuilt Interfence Engine app. The saved dedicated-VRAM reserve is 512 MiB on this 6 GB card; all other guards are unchanged.",
+      "text": "The qualified model is registered through the shared controller (8082/19082) with identity-checked NVIDIA telemetry, exposed to OpenCode Desktop as provider interfence-engine, and listed by the rebuilt Interfence Engine app. The saved dedicated-VRAM reserve is 512 MiB on this 6 GB card; all other guards are unchanged.",
       "status": "applied"
     },
     {
       "id": "DEC-09",
       "text": "Owner made 131072 the only testing context (\"4k is useless\") and asked for the best current MoE at >=44 tok/s. Measured: LFM2.5-8B-A1B best 39.05 tok/s at 64K filled depth (below 44); Granite 4.0 H Tiny 72.34 tok/s at 124,061 filled tokens. Granite is the offered model; Ornith entries were removed from the offered catalog (history and weights retained).",
+      "status": "applied"
+    },
+    {
+      "id": "DEC-10",
+      "text": "Owner (2026-12-10): the OpenCode provider is named interfence-engine, not strata. The local provider id was renamed to interfence-engine (model interfence-engine/granite-4.0-h-tiny-q4-k-m-cuda); historical strata/ references for the old AMD machine remain unchanged.",
       "status": "applied"
     }
   ],

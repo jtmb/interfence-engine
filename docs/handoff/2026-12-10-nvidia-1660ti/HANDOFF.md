@@ -63,9 +63,10 @@ profile untouched; Granite and Ornith are distinct models.
   NVIDIA telemetry. Measured through it: Granite complete `391` plus a 503-token
   answer at 132.01 tok/s short-context; direct filled-depth runs measured
   92.72 tok/s at 62,061 tokens and 72.34 tok/s at 124,061 tokens.
-- **OpenCode Desktop:** provider `strata` at `http://127.0.0.1:8082/v1`; a real
-  session on `strata/granite-4.0-h-tiny-q4-k-m-cuda` returned
-  `GRANITE-OPENCODE-OK`.
+- **OpenCode Desktop:** provider `interfence-engine` at `http://127.0.0.1:8082/v1`; a real
+  session on `interfence-engine/granite-4.0-h-tiny-q4-k-m-cuda` returned
+  `GRANITE-OPENCODE-OK`. The controller auto-loads on first request and unloads
+  after 300 s idle by default (user-settable via `POST /v1/idle`).
 - **Interfence Engine:** the rebuilt app lists the Granite entry from the catalog
   (screenshot `artifacts/nvidia-1660ti/ui/granite-right.png`). `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
   LAN origin and DPAPI key without changing the defaults; only loopback or the

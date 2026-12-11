@@ -375,6 +375,7 @@ def guarded_plan(config, model, port, variant_pins=None):
     return {
         'artifact_kind': GUARDED_KINDS[model_declaration.id],
         'model_contract_id': model_declaration.id,
+        'runtime_package': variant,
         'exe': str(exe),
         'exe_sha256': pin['exe_sha256'],
         'cwd': str(exe.parent),
@@ -406,5 +407,7 @@ def verify_guarded_plan(plan):
         if len(matches) != 1:
             raise ContractError('guarded plan names an unreviewed model file')
         model_declaration = matches[0]
-    artifact = next(a for a in model_declaration.artifacts if a.filename == path.name)
+    artifact = next((a for a in model_declaration.artifacts if a.filename == path.name), None)
+    if artifact is None:
+        raise ContractError('guarded plan names an unreviewed model file')
     return verify_artifact(None, artifact, path)

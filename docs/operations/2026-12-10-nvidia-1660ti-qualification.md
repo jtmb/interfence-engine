@@ -217,6 +217,16 @@ on disk as history). An OpenCode session on the Granite entry returned
 `127.0.0.1:8082`, context 131,072 (`ui/granite-right.png`, center covered by
 WhatsApp).
 
+**Harness load/unload (verified live).** No plugin is required: the controller
+auto-loads on the first generation request (`select(..., load=True)`) and
+unloads after `idle_timeout_seconds` (catalog default 300; runtime-settable via
+`POST /v1/idle`, 0 = never). Proof: after a controller restart with the model
+unloaded, an OpenCode session on
+`interfence-engine/granite-4.0-h-tiny-q4-k-m-cuda` cold-loaded it and returned
+`GRANITE-OPENCODE-OK`; setting the idle timeout to 10 s then unloaded it
+(VRAM 5,845 -> 1,320 MiB, `loaded: false`), after which 300 s was restored in
+both the running controller and the catalog.
+
 Artifacts: `lfm25-bench.txt`, `lfm25-128k-result.json`,
 `lfm25-128k-q4kv-result.json`, `lfm25-128k-ngl22-result.json`,
 `lfm25-128k-ub128-result.json`, `granite-bench.txt`,
