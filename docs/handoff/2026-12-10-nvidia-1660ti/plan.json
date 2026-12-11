@@ -25,8 +25,7 @@
     "offered_context_tokens": 131072,
     "opencode_provider_id": "interfence-engine",
     "offered_models": [
-      "ornith-1.0-9b-q4-k-m-cuda-128k",
-      "qwen4-35b-a3b-compact (official :8083)"
+      "ornith-1.0-9b-q4-k-m-cuda-128k"
     ]
   },
   "target": {
@@ -61,42 +60,6 @@
       "id": "MOD-03",
       "name": "Ornith-1.0-9B Q4_K_M",
       "status": "qualified",
-      "context_tokens": 131072
-    },
-    {
-      "id": "MOD-01",
-      "name": "Qwen4-35B-A3B Compact + Q4 PLE",
-      "type": "moe",
-      "route": "official_strata",
-      "repository": "strata-engine/Qwen4-35B-A3B-Strata",
-      "source_ids": [],
-      "artifacts": [
-        {
-          "filename": "Qwen4-35B-A3B-Compact.strata",
-          "required": true,
-          "published_size_gb": 11.49,
-          "exact_bytes": 11489329152,
-          "sha256": "57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829"
-        },
-        {
-          "filename": "Qwen4-35B-A3B-PLE-Q4.gguf",
-          "required": true,
-          "published_size_gb": 11.52,
-          "exact_bytes": 11520226288,
-          "sha256": "2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60"
-        }
-      ],
-      "status": "failed",
-      "immutable_model_revision": "7075570aadec5c33168c9295521d032bc2b83c48",
-      "measured_decode_tokens_per_second": {
-        "short_128k_ctx": 2.1,
-        "prefill_short": 2.2,
-        "earlier_4k_cases": [
-          2.3,
-          6.3,
-          4.7
-        ]
-      },
       "context_tokens": 131072
     }
   ],
@@ -439,6 +402,11 @@
       "id": "DEC-12",
       "text": "Owner (2026-12-11) asked to add Qwen4-35B-A3B back after the MindStudio Strata article. It loads at 131072 context on this 6 GB card (198.5 s load, VRAM 4,262 MiB, complete 391) but measured 2.1 tok/s decode / 2.2 tok/s prefill here, so it is registered via the official engine (provider interfence-engine-qwen) with that measured ceiling recorded; Ornith remains the usable thinking model.",
       "status": "applied"
+    },
+    {
+      "id": "DEC-13",
+      "text": "Owner (2026-12-11): Qwen4 at 2.1 tok/s decode / 2.2 tok/s prefill is \"not acceptable\". Qwen was removed from the offered provider/catalog again (candidate copy deleted); Ornith 128K remains the only offered model. Weights and original bundle retained on disk.",
+      "status": "applied"
     }
   ],
   "open_items": [
@@ -778,6 +746,23 @@
         "F:/Strata-data/models/ibm-granite/granite-4.0-h-tiny-GGUF/granite-4.0-h-tiny-Q4_K_M.gguf (4230976352 bytes)",
         "D:/Codex/strata/profiles/granite-4.0-h-tiny-q4-k-m-cuda.json"
       ]
+    },
+    {
+      "id": "MOD-01",
+      "name": "Qwen4-35B-A3B Compact + Q4 PLE",
+      "removed_on": "2026-12-11",
+      "removed_by": "owner",
+      "reason": "Removed again at the owner request: measured 2.1 tok/s decode / 2.2 tok/s prefill at 131072 context on this machine is not acceptable. Registration (interfence-engine-qwen provider) and the copied candidate-0.1.77 control layout (217052416 bytes) were deleted; weights and the original F: bundle remain on disk.",
+      "measured_decode_tokens_per_second": {
+        "short_128k_ctx": 2.1,
+        "prefill_short": 2.2,
+        "earlier_4k_cases": [
+          2.3,
+          6.3,
+          4.7
+        ]
+      },
+      "status": "removed"
     }
   ]
 }

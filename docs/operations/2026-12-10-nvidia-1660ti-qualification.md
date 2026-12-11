@@ -290,6 +290,13 @@ app's official-engine start or the candidate launcher copied to
 thinking model through the controller. Artifacts: `qwen4-128k-result.json`,
 `qwen4-128k-chat.json`, `qwen4-128k-serve.err`.
 
+**Removed again the same day (owner).** The owner judged 2.1 tok/s decode /
+2.2 tok/s prefill "not acceptable" and directed its removal. The
+`interfence-engine-qwen` provider entry was deleted and the copied
+`candidate-0.1.77` control layout (217,052,416 bytes) was removed; Ornith is
+again the only offered model. Qwen weights and the original F: control bundle
+were not deleted, and the MOD-01 contract remains as failed history.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
