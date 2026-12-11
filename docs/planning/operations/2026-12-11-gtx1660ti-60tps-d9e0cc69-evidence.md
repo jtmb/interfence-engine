@@ -112,9 +112,10 @@ Existing installed packages and the base model were unchanged.
 The next trial extracted the vendored bitonic implementation verbatim,
 outside the model engine, so the fixture did not instantiate unrelated
 CUB sorts. It built the same code as `compute_61` PTX and as `sm_75`
-machine code generated from `compute_61`. Each arm used an empty,
-separate CUDA cache and a fresh process. `cuobjdump` verified the
-requested images.
+machine code generated from `compute_61`. The launcher reported starting
+each arm in a fresh process with its own empty CUDA cache. The retained
+artifacts independently verify the requested images (`cuobjdump`),
+timings, and indices; they do not record the initial cache state.
 
 | Image | Build time (s) | First call (ms) | Warm median (ms) |
 | --- | ---: | ---: | ---: |
@@ -188,7 +189,7 @@ calibration counts were exhausted.
 | 65,536 | Prose | 99.32% | 95.00% | 8.744 (8.673–8.804) |
 
 For the 16K set, the prose point estimate barely covers the illustrative
-6.379 tokens/step needed for 60 tok/s if the Q4_K synthetic verification
+6.380 tokens/step needed for 60 tok/s if the Q4_K synthetic verification
 ratio applies to the whole target and eight CPU projections are
 serial. That budget already assumes perfect proposals and omits the
 draft body, synchronization and rollback. The more expensive 65K
