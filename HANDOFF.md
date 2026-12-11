@@ -35,7 +35,7 @@ retirement:
 | Model | Decode tok/s | Outcome |
 | --- | --- | --- |
 | Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable |
-| Inkling 2 Mini SQ-10 (Strata `inkling2` 0.1.73 CUDA 13, host expert arena) | 13.0-14.9 | measured, below threshold |
+| Inkling 2 Mini SQ-10 (Strata `inkling2` 0.1.73 CUDA 13, host expert arena) | 12.9-14.9 | measured, below threshold |
 | Qwen4 Compact + Q4 PLE (Strata `q4_lite` 0.1.77 CUDA 13) | 2.3-6.3 | measured, below threshold |
 
 The full record, package pins and sweep evidence are in
