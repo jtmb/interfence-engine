@@ -4,7 +4,10 @@ Status: **final for this machine - Ornith 1.0 9B Q4_K_M qualifies at 42.8-44.7
 tok/s, above the owner's 30 tok/s threshold. Inkling 2 Mini SQ-10 and Qwen4
 Compact were measured below the threshold and removed from the deliverable at
 the owner's request (2026-12-10); their measured ceilings are kept below as
-history.**
+history. Superseded the same day: the owner made 128K the only testing context
+and asked for the best current MoE at >=44 tok/s; IBM Granite 4.0 H Tiny then
+measured 72.34 tok/s at 124,061 filled tokens and became the offered model
+(see "128K MoE selection" below).**
 
 This record covers the live target machine, not the planning review. Every
 number below was observed on the machine itself at an owned idle boundary with
@@ -164,6 +167,85 @@ Artifacts: `controller-models.json`, `controller-load.json`,
 `controller-chat-128k.json`, `controller-status.json`,
 `stale-4k-overflow-admission.json`.
 
+## 128K MoE selection (2026-12-10, superseding section)
+
+The owner then clarified: "4k is useless. 128k context only for testing", and
+asked which current MoE can run at that context at at least 44 tok/s, then to
+pick the best most current one.
+
+**Ornith ceiling.** llama-bench at the qualified flags reproduced 44.74 tok/s
+decode (tg128) and 172.76 tok/s prefill. Under load the card ran SM 1,958 MHz
+average / 2,025 MHz max, memory 5,750 MHz, 81 W average / 120.76 W max, 35.5 C
+average / 40 C max, 88 % utilization: no thermal or power throttle. The dense
+Q4 file is 5.63 GB read per token, so 44.7 tok/s already streams about
+252 GB/s of the card's 288 GB/s. That leaves little headroom above 44 at any
+context, and at 131,072 the KV must live in host RAM (10.2 GB private,
+23.8 GB commit), which measured 33.57 tok/s empty and slower as it filled.
+
+**Candidates measured** (llama.cpp b13146 CUDA, Q4_K_M, filled prompt):
+
+| Model | Short decode | Filled depth | Result |
+| --- | --- | --- | --- |
+| LFM2.5-8B-A1B (8.3B/1.5B, 128K) | 70.25 tok/s | 64,021 tokens: 34.73 (Q8 KV), 10.73 (Q4 KV), 4.42 (2 layers CPU), 39.05 (ub128) | below 44 at depth |
+| IBM Granite 4.0 H Tiny (7B/1B, granitehybrid) | 129.92 tok/s | 62,061 tokens: **92.72 tok/s**; 124,061 tokens: **72.34 tok/s** | **selected** |
+
+Granite identity: `ibm-granite/granite-4.0-h-tiny-GGUF` revision
+`240a43d5efe7bdcfa4205b0019bb95e4cc6e5315`, file 4,230,976,352 bytes,
+SHA-256 `5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd`
+(hash-verified against the HF LFS oid). GGUF metadata: 40 blocks, only 4 with
+attention KV (4 KV heads), 64 experts / 6 used, context_length 1,048,576; the
+offered profile caps it at the owner's 131,072. LFM2.5 identity and its hash
+are in its artifacts below.
+
+**Granite measured results (128K context, Q8 KV, all layers):**
+
+| Case | Prompt tokens | Generated | Prefill tok/s | Decode tok/s | Result |
+| --- | --- | --- | --- | --- | --- |
+| llama-bench short | 512 | 128 | 602.79 | 129.92 | bench |
+| filled depth | 62,061 | 365 | 392.88 | 92.72 | complete, stop |
+| filled depth | 124,061 | 499 | 285.13 | **72.34** | complete, stop |
+| controller, short | 26 | 503 (long answer) | - | 132.01 | complete; `391` in the short case |
+
+Loaded VRAM 5,754-5,829 of 6,144 MiB; retirement returned to 730-951 MiB with
+no process or listener left. The offered catalog now contains only
+`granite-4.0-h-tiny-q4-k-m-cuda` (131,072); both Ornith entries were removed
+from `models.json` and the OpenCode provider (their profiles and weights stay
+on disk as history). An OpenCode session on the Granite entry returned
+`GRANITE-OPENCODE-OK`; the app screenshot shows the Granite profile at
+`127.0.0.1:8082`, context 131,072 (`ui/granite-right.png`, center covered by
+WhatsApp).
+
+Artifacts: `lfm25-bench.txt`, `lfm25-128k-result.json`,
+`lfm25-128k-q4kv-result.json`, `lfm25-128k-ngl22-result.json`,
+`lfm25-128k-ub128-result.json`, `granite-bench.txt`,
+`granite-128k-q8-result.json`, `granite-128k-long-result.json`,
+`granite-full128k-long-result.json`, `controller-load-granite.json`,
+`controller-chat-granite.json`, `controller-chat-granite-long.json`,
+`controller-models.json`, `ui/granite-128k.png`,
+`ui/granite-128k-clean.png`, `ui/granite-right.png`.
+
+**Tuning and stability.** A flag sweep at short context (llama-bench, 5 repeats)
+found no improvement over the offered base flags; every variant was equal or
+slower, so the offered profile is unchanged:
+
+| Variant | Prefill tok/s | Decode tok/s |
+| --- | --- | --- |
+| base (offered) | 601.85 | **132.28** |
+| `--poll 100` | 597.17 | 129.80 |
+| `--no-host 1` | 520.85 | 129.75 |
+| threads 4 / 24 | 576.86 / 574.05 | 128.04 / 128.01 |
+| ubatch 512 | 575.27 | 126.40 |
+| `--repack 0` | 574.21 | 128.13 |
+| server `--backend-sampling` | - | 64.4 (503 tokens, same output) |
+| server `--spec-type ngram-simple` | - | 120.66 (direct base server: 121.42) |
+
+Flash-attention off is not usable with quantized V cache (`quantized V cache
+requires flash_attn`). Stability: bench decode deviation +/-1.72 tok/s (1.3 %),
+repeated temperature-0 generations were byte-identical in length, the filled
+runs finished with `stop`, and every run retired VRAM to the 730-951 MiB
+baseline with no process or listener left. Artifacts: `granite-tune2-*.txt`,
+`granite-server-*.json`, `granite-server-tune-results.json`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
@@ -171,7 +253,8 @@ Captured while loaded and again after each process was stopped
 
 | Model | Loaded VRAM | Process working set | Free host RAM | Host commit | After retirement |
 | --- | --- | --- | --- | --- | --- |
-| Ornith 1.0 9B (delivered) | 5,704 / 6,144 MiB | 1.12 GB | 3.0 GB | 25.8 GB | process 0, port 0, VRAM 623 MiB |
+| Ornith 1.0 9B (historical) | 5,704 / 6,144 MiB | 1.12 GB | 3.0 GB | 25.8 GB | process 0, port 0, VRAM 623 MiB |
+| Granite 4.0 H Tiny (offered, 128K) | 5,754-5,829 / 6,144 MiB | see `granite-full128k-long-result.json` | see artifact | see artifact | VRAM 730-951 MiB, no process/listener |
 | Inkling 2 Mini SQ-10 (removed) | 5,209 / 6,144 MiB | 8.56 GB | 1.0 GB | 26.9 GB | process 0, port 0, VRAM 808 MiB |
 | Qwen4 Compact + Q4 PLE (removed) | 4,296 / 6,144 MiB | 4.05 GB | 3.75 GB | 25.6 GB | process 0, port 0, VRAM 703 MiB |
 

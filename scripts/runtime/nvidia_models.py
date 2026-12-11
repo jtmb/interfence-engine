@@ -19,10 +19,12 @@ QUALIFICATION_CONTEXT_TOKENS = 4096
 EXTENDED_CONTEXT_TOKENS = 131072
 QUANTIZATIONS = {
     'MOD-03': ('Q4_K_M',),
+    'MOD-04': ('Q4_K_M',),
 }
 ENGINES = {'official_strata', 'custom_guarded_llamacpp'}
 BACKEND_DEVICE = {'official_strata': 'CUDA0', 'custom_guarded_llamacpp': 'CUDA0'}
 GUARDED_KIND = 'nvidia-ornith10-v1'
+GUARDED_KINDS = {'MOD-03': 'nvidia-ornith10-v1', 'MOD-04': 'nvidia-granite40-v1'}
 GUARD_NAME = 'nvidia-cuda-v1'
 # Only these reviewed CUDA llama.cpp packages may serve the guarded route.
 LLAMACPP_VARIANTS = {
@@ -126,6 +128,19 @@ MODELS = (
         ),
         status='qualified',
     ),
+    ModelDeclaration(
+        id='MOD-04',
+        name='Granite 4.0 H Tiny Q4_K_M',
+        repository='ibm-granite/granite-4.0-h-tiny-GGUF',
+        revision='240a43d5efe7bdcfa4205b0019bb95e4cc6e5315',
+        route='custom_guarded_llamacpp',
+        quantization='Q4_K_M',
+        artifacts=(
+            Artifact('granite-4.0-h-tiny-Q4_K_M.gguf', 4230976352,
+                     '5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd'),
+        ),
+        status='qualified',
+    ),
 )
 BY_ID = {model.id: model for model in MODELS}
 
@@ -198,6 +213,8 @@ def _canonical_profile(model, cpu_threads=None, context_tokens=QUALIFICATION_CON
         raise ContractError('cpu_threads must be a positive integer')
     if context_tokens not in (QUALIFICATION_CONTEXT_TOKENS, EXTENDED_CONTEXT_TOKENS):
         raise ContractError('context must be 4096 or 131072 tokens')
+    if model.id == 'MOD-04' and context_tokens != EXTENDED_CONTEXT_TOKENS:
+        raise ContractError('Granite profile must use the 131072-token context')
     if model.route == 'official_strata':
         return {
             'engine': 'strata',
@@ -326,10 +343,16 @@ def guarded_plan(config, model, port, variant_pins=None):
         raise ContractError('guarded profile arguments must be a list of strings')
     if len(args) < 2 or args[0] != '-m':
         raise ContractError('guarded profile must name its model with -m')
-    artifact = declaration('MOD-03').artifacts[0]
     model_path = Path(args[1])
-    if model_path.name != artifact.filename:
-        raise ContractError('guarded profile names a different model file')
+    declaration_by_file = [
+        candidate for candidate in MODELS
+        if candidate.id in GUARDED_KINDS
+        and any(a.filename == model_path.name for a in candidate.artifacts)
+    ]
+    if len(declaration_by_file) != 1:
+        raise ContractError('guarded profile names an unreviewed model file')
+    model_declaration = declaration_by_file[0]
+    artifact = next(a for a in model_declaration.artifacts if a.filename == model_path.name)
     rest = list(args[2:])
     if '--threads' not in rest:
         raise ContractError('guarded profile must declare its thread count')
@@ -337,21 +360,21 @@ def guarded_plan(config, model, port, variant_pins=None):
         threads = int(rest[rest.index('--threads') + 1])
     except (IndexError, ValueError) as error:
         raise ContractError('guarded profile thread count is invalid') from error
-    canonical = profile_document('MOD-03', cpu_threads=threads)['args']
     context_tokens = QUALIFICATION_CONTEXT_TOKENS
     if '--ctx-size' in rest:
         try:
             context_tokens = int(rest[rest.index('--ctx-size') + 1])
         except (IndexError, ValueError) as error:
             raise ContractError('guarded profile context is invalid') from error
-        canonical = profile_document('MOD-03', cpu_threads=threads,
-                                     context_tokens=context_tokens)['args']
+    canonical = profile_document(model_declaration.id, cpu_threads=threads,
+                                 context_tokens=context_tokens)['args']
     if rest != canonical:
         raise ContractError('guarded profile launch arguments differ from the reviewed contract')
     identity = _guarded_identity(config)
     verify_artifact(None, artifact, model_path)
     return {
-        'artifact_kind': GUARDED_KIND,
+        'artifact_kind': GUARDED_KINDS[model_declaration.id],
+        'model_contract_id': model_declaration.id,
         'exe': str(exe),
         'exe_sha256': pin['exe_sha256'],
         'cwd': str(exe.parent),
@@ -360,7 +383,7 @@ def guarded_plan(config, model, port, variant_pins=None):
         'port': port,
         'context_tokens': context_tokens,
         'model': {'path': str(model_path), 'bytes': artifact.bytes,
-                  'sha256': artifact.sha256, 'quantization': declaration('MOD-03').quantization},
+                  'sha256': artifact.sha256, 'quantization': model_declaration.quantization},
         'text_only': True,
         'purpose': 'managed interactive lifecycle, not a performance benchmark',
         'load_mode_requested': 'none',
@@ -372,6 +395,16 @@ def guarded_plan(config, model, port, variant_pins=None):
 
 def verify_guarded_plan(plan):
     """Re-verify the model file of a guarded plan before launch."""
-    artifact = declaration('MOD-03').artifacts[0]
     path = Path((plan.get('model') or {}).get('path') or '')
+    contract_id = plan.get('model_contract_id')
+    if contract_id in GUARDED_KINDS:
+        model_declaration = declaration(contract_id)
+    else:
+        matches = [candidate for candidate in MODELS
+                   if candidate.id in GUARDED_KINDS
+                   and any(a.filename == path.name for a in candidate.artifacts)]
+        if len(matches) != 1:
+            raise ContractError('guarded plan names an unreviewed model file')
+        model_declaration = matches[0]
+    artifact = next(a for a in model_declaration.artifacts if a.filename == path.name)
     return verify_artifact(None, artifact, path)

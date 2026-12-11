@@ -375,7 +375,7 @@ def verify_artifact(plan):
         from bonsai_model import verify_artifact as verify_bonsai
 
         return verify_bonsai(plan)
-    if plan.get("artifact_kind") == "nvidia-ornith10-v1":
+    if str(plan.get("artifact_kind") or "").startswith("nvidia-"):
         from nvidia_models import verify_guarded_plan
 
         return verify_guarded_plan(plan)
@@ -1722,7 +1722,7 @@ def preflight(plan, controller_pid=None):
         from agentic9b_runtime import verify_engine
 
         expected_engine = verify_engine(plan)
-    if plan.get("artifact_kind") == "nvidia-ornith10-v1":
+    if str(plan.get("artifact_kind") or "").startswith("nvidia-"):
         expected_engine = plan["exe_sha256"]
     if hashlib.sha256(Path(plan["exe"]).read_bytes()).hexdigest() != expected_engine:
         raise GuardError("Installed executable identity differs")
@@ -1733,7 +1733,7 @@ def preflight(plan, controller_pid=None):
         timeout=5,
         creationflags=0x08000000,
     )
-    if plan.get("artifact_kind") == "nvidia-ornith10-v1":
+    if str(plan.get("artifact_kind") or "").startswith("nvidia-"):
         name = plan["adapter_identity"]["name"]
         if device.returncode or not re.search(
             re.escape(plan["device"]) + r":\s+" + re.escape(name) + r"\s+\(",

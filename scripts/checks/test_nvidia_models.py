@@ -1,7 +1,8 @@
 """Offline fixtures for the selected NVIDIA model/profile contract.
 
-The owner removed Qwen4 Compact and Inkling SQ-10 on 2026-12-10; only Ornith
-1.0 9B Q4_K_M remains. No GPU, service or weights are needed here.
+The owner removed Qwen4 Compact and Inkling SQ-10 on 2026-12-10. Ornith remains
+as the historical qualified dense model; Granite 4.0 H Tiny is the measured
+128K MoE selection. No GPU, service or weights are needed here.
 """
 import hashlib
 from pathlib import Path
@@ -19,7 +20,7 @@ def small_artifact(name, data):
 
 class DeclarationTests(unittest.TestCase):
     def test_only_ornith_is_declared_and_pinned(self):
-        self.assertEqual([model.id for model in m.MODELS], ['MOD-03'])
+        self.assertEqual([model.id for model in m.MODELS], ['MOD-03', 'MOD-04'])
         ornith = m.declaration('MOD-03')
         self.assertEqual(ornith.total_bytes, 5629108704)
         self.assertEqual(ornith.revision, '3296bc7a404871a72ac3f1903f561459c09b5c17')
@@ -28,6 +29,13 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(ornith.route, 'custom_guarded_llamacpp')
         self.assertEqual(len(ornith.revision), 40)
         self.assertTrue(all(a.required for a in ornith.artifacts))
+        granite = m.declaration('MOD-04')
+        self.assertEqual(granite.total_bytes, 4230976352)
+        self.assertEqual(granite.revision, '240a43d5efe7bdcfa4205b0019bb95e4cc6e5315')
+        self.assertEqual(granite.artifacts[0].sha256,
+                         '5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd')
+        self.assertEqual(granite.status, 'qualified')
+        self.assertEqual(granite.route, 'custom_guarded_llamacpp')
 
     def test_removed_models_are_not_offered(self):
         for removed in ('MOD-01', 'MOD-02'):
@@ -232,6 +240,34 @@ class GuardedPlanTests(unittest.TestCase):
         plan = m.guarded_plan(config, 'ornith-1.0-9b-q4-k-m-cuda', 19082)
         self.assertEqual(plan['context_tokens'], m.EXTENDED_CONTEXT_TOKENS)
         self.assertIn('131072', plan['argv'])
+
+    def test_granite_requires_the_extended_context(self):
+        with self.assertRaisesRegex(m.ContractError, '131072'):
+            m.profile_document('MOD-04')
+        profile = m.profile_document('MOD-04', context_tokens=m.EXTENDED_CONTEXT_TOKENS)
+        self.assertEqual(profile['context_tokens'], m.EXTENDED_CONTEXT_TOKENS)
+        self.assertIn('131072', profile['args'])
+
+    def test_granite_guarded_plan_on_the_target_package(self):
+        exe = Path(r'F:\Strata-data\install\llamacpp-b13146-cuda12.4\llama-server.exe')
+        weights = Path(r'F:\Strata-data\models\ibm-granite\granite-4.0-h-tiny-GGUF\granite-4.0-h-tiny-Q4_K_M.gguf')
+        if not exe.is_file() or not weights.is_file():
+            self.skipTest('target package/model not installed on this machine')
+        args = m.profile_document('MOD-04', cpu_threads=12,
+                                  context_tokens=m.EXTENDED_CONTEXT_TOKENS)['args']
+        config = {
+            'engine': 'llamacpp', 'exe': str(exe),
+            'exe_sha256': m.LLAMACPP_VARIANTS['b13146-cuda12.4']['exe_sha256'],
+            'runtime_package': 'b13146-cuda12.4', 'model_name': 'granite-4.0-h-tiny-q4-k-m-cuda',
+            'qwen_guard': 'nvidia-cuda-v1',
+            'args': ['-m', str(weights), *args],
+            'adapter_identity': dict(self.IDENTITY),
+        }
+        plan = m.guarded_plan(config, 'granite-4.0-h-tiny-q4-k-m-cuda', 19082)
+        self.assertEqual(plan['artifact_kind'], 'nvidia-granite40-v1')
+        self.assertEqual(plan['model_contract_id'], 'MOD-04')
+        self.assertEqual(plan['context_tokens'], m.EXTENDED_CONTEXT_TOKENS)
+        self.assertTrue(m.verify_guarded_plan(plan))
 
 
 if __name__ == '__main__':

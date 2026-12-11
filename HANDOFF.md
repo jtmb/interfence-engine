@@ -9,11 +9,12 @@ below retain their original dates and are not live state. This repository is the
 ## Current delivery  -  2026-12-10
 
 The owner requested NVIDIA/CUDA support for his father's GTX 1660 Ti (6 GB),
-Ryzen 5900X, 16 GB DDR4 and SATA machine. The delivered model is **Ornith 1.0 9B
-Q4_K_M through the guarded llama.cpp CUDA route**, one model loaded at a time.
-The owner removed Inkling 2 Mini SQ-10 and Qwen4 Compact after they measured below
-the 30 tok/s threshold; their measurements stay in the qualification record as
-history.
+Ryzen 5900X, 16 GB DDR4 and SATA machine. The offered model is now **Granite 4.0
+H Tiny Q4_K_M at 131,072 tokens through the guarded llama.cpp CUDA route**, one
+model loaded at a time; Ornith 1.0 9B Q4_K_M (42.8-44.7 tok/s at 4K) is kept as
+history after the owner made 128K the only testing context. The owner removed
+Inkling 2 Mini SQ-10 and Qwen4 Compact after they measured below the 30 tok/s
+threshold; their measurements stay in the qualification record as history.
 
 - [Implementation plan and pinned-source audit](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
 - [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
@@ -32,7 +33,8 @@ profile. Measured with complete correct answers and clean retirement:
 
 | Model | Decode tok/s | Outcome |
 | --- | --- | --- |
-| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable, delivered |
+| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable at 4K, superseded for 128K |
+| Granite 4.0 H Tiny Q4_K_M (131,072 context, Q8 KV) | **72.34 at 124,061 filled tokens; 92.72 at 62,061** | **offered model** |
 | Inkling 2 Mini SQ-10 (removed by owner) | 12.9-14.9 | measured, below threshold |
 | Qwen4 Compact + Q4 PLE (removed by owner) | 2.3-6.3; 4K prefill fails | measured, below threshold |
 
@@ -43,8 +45,8 @@ exceeds the 22 GiB of VRAM+RAM. Both would need more memory or a different engin
 placement to approach 30 tok/s; Ornith already clears it.
 
 WP-01 to WP-08 are implemented, independently reviewed and accepted. PR #1 is
-merged as `01e604cd`; the implementation and this record are committed and
-pushed (`2d44905`, `0b94ab5`) so a fresh clone contains the same source, tests
+merged as `01e604cd`; the implementation, registration and this record are
+committed and pushed on `main` so a fresh clone contains the same source, tests
 and evidence.
 
 ## Previous operational state — recorded 2026-12-06

@@ -20,7 +20,9 @@
     "handoff_commit": "0b94ab5",
     "removal_commit": "202c7888ef71547875b7a6ca875146cec271d09c",
     "controller_route": "installed_and_tested",
-    "opencode_provider": "registered_and_tested"
+    "opencode_provider": "registered_and_tested",
+    "offered_model": "granite-4.0-h-tiny-q4-k-m-cuda",
+    "offered_context_tokens": 131072
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -51,34 +53,29 @@
   },
   "models": [
     {
-      "id": "MOD-03",
-      "name": "Ornith-1.0-9B Q4_K_M",
-      "type": "dense",
+      "id": "MOD-04",
+      "name": "Granite 4.0 H Tiny Q4_K_M",
+      "type": "moe_hybrid",
       "route": "custom_guarded_llamacpp",
-      "repository": "ornith-ai/Ornith-1.0-9B-GGUF",
-      "source_ids": [
-        "SRC-14"
-      ],
+      "repository": "ibm-granite/granite-4.0-h-tiny-GGUF",
+      "source_ids": [],
       "artifacts": [
         {
-          "filename": "ornith-1.0-9b-Q4_K_M.gguf",
+          "filename": "granite-4.0-h-tiny-Q4_K_M.gguf",
           "required": true,
-          "published_size_gb": 5.63,
-          "exact_bytes": 5629108704,
-          "sha256": "5720d1f671b4996481274fffe01868c3c36e87c135cc8538471cc7bd6087b106"
+          "published_size_gb": 4.23,
+          "exact_bytes": 4230976352,
+          "sha256": "5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd"
         }
       ],
       "status": "qualified",
-      "immutable_model_revision": "3296bc7a404871a72ac3f1903f561459c09b5c17",
+      "immutable_model_revision": "240a43d5efe7bdcfa4205b0019bb95e4cc6e5315",
       "measured_decode_tokens_per_second": {
-        "positions": [
-          42.8,
-          44.5,
-          44.2
-        ],
-        "needle_4k": 43.0,
-        "bench_all_layers": 44.7
-      }
+        "short_bench": 129.92,
+        "filled_62061": 92.72,
+        "filled_124061": 72.34
+      },
+      "context_tokens": 131072
     }
   ],
   "requirements": [
@@ -399,6 +396,11 @@
     {
       "id": "DEC-08",
       "text": "The qualified model is registered through the shared controller (8082/19082) with identity-checked NVIDIA telemetry, exposed to OpenCode Desktop as provider strata, and listed by the rebuilt Interfence Engine app. The saved dedicated-VRAM reserve is 512 MiB on this 6 GB card; all other guards are unchanged.",
+      "status": "applied"
+    },
+    {
+      "id": "DEC-09",
+      "text": "Owner made 131072 the only testing context (\"4k is useless\") and asked for the best current MoE at >=44 tok/s. Measured: LFM2.5-8B-A1B best 39.05 tok/s at 64K filled depth (below 44); Granite 4.0 H Tiny 72.34 tok/s at 124,061 filled tokens. Granite is the offered model; Ornith entries were removed from the offered catalog (history and weights retained).",
       "status": "applied"
     }
   ],
@@ -735,6 +737,23 @@
         12.9
       ],
       "status": "removed"
+    },
+    {
+      "id": "MOD-03",
+      "name": "Ornith-1.0-9B Q4_K_M",
+      "removed_on": "2026-12-10",
+      "removed_by": "owner_scope_change",
+      "reason": "Superseded for the offered catalog: the owner made 131072 the only testing context and asked for the best current MoE at >=44 tok/s. Ornith measured 42.8-44.7 at 4K and 33.57 at empty 131072 with host KV; its dense weights stream ~252 GB/s at 44.7 tok/s, near the card ceiling. Granite measured 72.34 tok/s at 124,061 filled tokens. Ornith weights/profile remain on disk as history.",
+      "measured_decode_tokens_per_second": {
+        "positions": [
+          42.8,
+          44.5,
+          44.2
+        ],
+        "needle_4k": 43.0,
+        "bench_all_layers": 44.7
+      },
+      "status": "superseded"
     }
   ]
 }

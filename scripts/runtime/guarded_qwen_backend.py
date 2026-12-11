@@ -958,7 +958,7 @@ class GuardedQwen:
             from agentic9b_models import WORK
 
             self.output_root = WORK / "runtime"
-        if self.plan.get("artifact_kind") == "nvidia-ornith10-v1":
+        if str(self.plan.get("artifact_kind") or "").startswith("nvidia-"):
             # Portable owned output for this guarded route; the historical
             # screen directory is not part of a fresh target install.
             from model_controller import ROOT as CONTROLLER_ROOT

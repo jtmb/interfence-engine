@@ -52,16 +52,19 @@ profile untouched; this is a distinct model.
 
 ## Registered routes (2026-12-10)
 
-- **Runtime root:** `D:\Codex\strata` now holds a minimal `models.json` and two
-  exact Ornith profiles (4K and 131072). Weights stay in `F:\Strata-data\models`.
+- **Runtime root:** `D:\Codex\strata` now holds a minimal `models.json` with the
+  single offered exact profile, Granite 4.0 H Tiny at 131,072 tokens. Weights stay
+  in `F:\Strata-data\models`. The earlier Ornith 4K/131072 profiles remain on disk
+  as history but are no longer listed.
 - **Guarded controller:** port 8082 / private backend 19082 with identity-checked
-  NVIDIA telemetry. Measured through it: 4K complete `391` at 43.13 tok/s;
-  131072 complete `391` at 33.57 tok/s (KV in host RAM).
+  NVIDIA telemetry. Measured through it: Granite complete `391` plus a 503-token
+  answer at 132.01 tok/s short-context; direct filled-depth runs measured
+  92.72 tok/s at 62,061 tokens and 72.34 tok/s at 124,061 tokens.
 - **OpenCode Desktop:** provider `strata` at `http://127.0.0.1:8082/v1`; a real
-  session on `strata/ornith-1.0-9b-q4-k-m-cuda-128k` returned
-  `ORNITH-OPENCODE-OK`.
-- **Interfence Engine:** the rebuilt app lists both Ornith entries from the
-  catalog. `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
+  session on `strata/granite-4.0-h-tiny-q4-k-m-cuda` returned
+  `GRANITE-OPENCODE-OK`.
+- **Interfence Engine:** the rebuilt app lists the Granite entry from the catalog
+  (screenshot `artifacts/nvidia-1660ti/ui/granite-right.png`). `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
   LAN origin and DPAPI key without changing the defaults; only loopback or the
   fixed host is accepted.
 - **Guard setting:** the owner-configurable dedicated VRAM reserve is 512 MiB on
@@ -98,9 +101,8 @@ python -B -m unittest discover -s scripts/checks -p 'test_*.py'
 cargo test --locked --manifest-path scripts/runtime/interfence-engine/Cargo.toml
 ```
 
-Focused suites: 57 tests OK (hardware capabilities 20, device telemetry 15,
-backend variants 11, NVIDIA models 11; the NVIDIA model suite had 10 before the
-removal).
+Focused suites: 64 tests OK (hardware capabilities 20, device telemetry 15,
+backend variants 11, NVIDIA models 18).
 `cargo test --locked official`: 23 passed before the removal, 22 after the
 Inkling launch test was deleted with the model. The package was rebuilt from
 source with `./build.ps1`.
@@ -114,4 +116,5 @@ repository use `https://`; the local artifacts are referenced by path.
 - CUDA vs Vulkan and an MMQ build for GTX 16 were not run (no CUDA toolkit or
   compiler installed); the stock CUDA route already clears 30 tok/s.
 - Optimal or required cold start, and the family's acceptable latency, are the
-  owner's call; the measured Ornith result is 42.8-44.7 tok/s.
+  owner's call; the measured Granite result is 72.34 tok/s at 124,061 filled
+  tokens and 132.28 tok/s short-context decode.
