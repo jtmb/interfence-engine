@@ -68,7 +68,8 @@ struct Draft {
         fallback = int(std::max_element(freq.begin(), freq.end())-freq.begin());
     }
 
-    std::array<int, 7> propose(const Index & past, Tokens & votes) const {
+    std::array<int, 7> propose(const Index & past, Tokens & votes,
+                               std::array<double, 7> * confidence = nullptr) const {
         Tokens context(past.ids.end()-std::min<size_t>(16, past.ids.size()), past.ids.end());
         std::array<int, 7> result{};
         for (int & next : result) {
@@ -104,15 +105,19 @@ struct Draft {
                 retrieve(train, 128, 1);
                 retrieve(past, 64, 8);
             }
-            int best = 0;
+            int best = 0, total = 0;
             next = fallback;
             for (int i = 0; i < count; ++i) {
                 const int id = touched[i];
+                total += votes[id];
                 if (votes[id] > best || (votes[id] == best && id < next)) {
                     next = id;
                     best = votes[id];
                 }
                 votes[id] = 0;
+            }
+            if (confidence) {
+                (*confidence)[&next - result.data()] = total ? double(best)/total : 0.0;
             }
             context.push_back(next);
         }
@@ -126,10 +131,12 @@ long long elapsed(Clock::time_point start) {
 } // namespace
 
 int main(int argc, char ** argv) {
-    const bool all_starts = argc == 2 && std::string_view(argv[1]) == "--all-starts";
+    const bool shares = argc == 2 && std::string_view(argv[1]) == "--shares";
+    const bool all_starts = shares || (argc == 2 && std::string_view(argv[1]) == "--all-starts");
     if (argc != 1 && !all_starts) return 2;
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
+    if (shares) std::cout.precision(17);
     Draft draft;
     auto start = Clock::now();
     draft.fit();
@@ -145,8 +152,12 @@ int main(int argc, char ** argv) {
         tokens += doc.size();
         for (int pos = 0; pos < int(doc.size());) {
             start = Clock::now();
-            const auto proposal = draft.propose(past, votes);
+            std::array<double, 7> confidence{};
+            const auto proposal = draft.propose(past, votes, shares ? &confidence : nullptr);
             auto cost = elapsed(start);
+            if (shares) {
+                for (double fraction : confidence) std::cout << fraction << ' ';
+            }
             int same = 0;
             while (same < 7 && pos+same < int(doc.size()) && proposal[same] == doc[pos+same]) ++same;
             const int advance = std::min(same+1, int(doc.size())-pos);
@@ -154,6 +165,7 @@ int main(int argc, char ** argv) {
                 // Only the offline dispatcher sees this length. Future
                 // proposals still receive exactly the committed prefix.
                 std::cout << advance;
+                if (shares) std::cout << '\n';
                 past.append(doc[pos++], false);
                 continue;
             }
