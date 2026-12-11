@@ -226,6 +226,16 @@ class GuardedPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(m.ContractError, 'unreviewed model file'):
             m.verify_guarded_plan(plan)
 
+    def test_pinned_component_mismatch_refuses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config(directory, 'a' * 64)
+            digest = hashlib.sha256(b'public-fixture-exe').hexdigest()
+            pin = {'fixture-package': {'exe_sha256': digest,
+                                       'dll_sha256': {'llama-server-impl.dll': 'b' * 64}}}
+            config['exe_sha256'] = digest
+            with self.assertRaisesRegex(m.ContractError, 'component differs'):
+                m.guarded_plan(config, 'ornith-fixture', 19082, variant_pins=pin)
+
     def test_reviewed_package_and_model_build_the_plan(self):
         exe = _env_path('INTERFENCE_LLAMA_SERVER_EXE')
         weights = _env_path('INTERFENCE_ORNITH_MODEL')

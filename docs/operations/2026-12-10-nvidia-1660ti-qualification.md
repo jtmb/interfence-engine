@@ -361,7 +361,11 @@ the 300+ prefill target is met on the bench method - while decode stayed
 `96353e93...`, impl `28d2444a...`, ggml-cuda `83f696e7...`), registered as
 variant `b13146-cuda12.4-mmq`, and pointed the Ornith profile at it; through
 the controller it answered `391` with 571 reasoning characters at 131,072
-context. Decode 70 remains unreachable dense (see ceiling above); the MMQ
+context (after that request the guard stopped/retired the backend when
+available RAM fell below the 200 MB floor - the known 128K host-KV pressure,
+not an MMQ defect). The variant pins the launcher and the impl/cuda/common
+DLL hashes, verified in `guarded_plan`. Rebuilds need the CUDA bin directory
+on PATH (nvcc is not on PATH by default) plus `vcvars64`. Decode 70 remains unreachable dense (see ceiling above); the MMQ
 build is the retained prefill improvement. Build directory and installers
 were deleted after copying the install (one build dir, per hygiene); the
 toolchain remains installed for rebuilds. Artifacts: `ornith-mmq-bench.txt`,

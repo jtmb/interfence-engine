@@ -32,12 +32,22 @@ LLAMACPP_VARIANTS = {
     'b13146-cuda12.4': {
         'exe_sha256': '122d8cb015bf735ab2e6b620209a3f1f154a123b52ba615ecfe4b20fa950c15b',
         'toolchain': 'CUDA 12.4',
+        'dll_sha256': {
+            'llama-server-impl.dll': '824f090d9788052feee6cc103a29a84d7e357c31f7c4658c8d3459633b183854',
+            'ggml-cuda.dll': 'a12499bcf66134e4d6a71a0ab66ff59160d2033c929d77b59d762d837d83bf99',
+            'llama-common.dll': '64f369d327f4917c243f9f46d2de19daeb09b775eb83442c9eac149ff0ce60e1',
+        },
     },
     # Local MMQ build (GGML_CUDA_FORCE_MMQ=ON, 61-virtual;80-virtual) from the
     # vendored tree; prefill measured 598.85 vs 166.84 stock tok/s (pp2048).
     'b13146-cuda12.4-mmq': {
         'exe_sha256': '96353e93d77a9f943f17236f6488c18fe283715b02db54b8b967498d0e5b50a4',
         'toolchain': 'CUDA 12.4 MSVC (MMQ)',
+        'dll_sha256': {
+            'llama-server-impl.dll': '28d2444aec657302a267a04476cea16d0e5afc38e2744275c3d8518635f8a3d8',
+            'ggml-cuda.dll': '83f696e743bcffbfe1d770dab52fc18a65a59e2f88f546e80922f1ca6ac7cbcc',
+            'llama-common.dll': 'f941376165949aa4beb0b74746538f228ccddc4a6c8f8a2fc990e2b6b1ac1879',
+        },
     },
 }
 
@@ -365,6 +375,10 @@ def guarded_plan(config, model, port, variant_pins=None):
         raise ContractError('guarded profile executable is not llama-server.exe')
     if config.get('exe_sha256') != pin['exe_sha256'] or digest(exe) != pin['exe_sha256']:
         raise ContractError('guarded profile executable differs from the reviewed package')
+    for filename, expected in (pin.get('dll_sha256') or {}).items():
+        component = exe.parent / filename
+        if not component.is_file() or digest(component) != expected:
+            raise ContractError('guarded profile component differs from the reviewed package: ' + filename)
     args = config.get('args')
     if not isinstance(args, list) or not args or any(not isinstance(a, str) for a in args):
         raise ContractError('guarded profile arguments must be a list of strings')
