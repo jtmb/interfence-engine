@@ -110,3 +110,10 @@ about 35 minutes. The build was stopped: it tested an explanation for
 first-use latency and had no evidence of a material sustained-decode gain.
 No candidate server was produced, loaded or promoted. The 60 tok/s target
 remains unmet.
+
+While compilation was running, the installed controller's telemetry watchdog
+stopped the resident model and confirmed backend retirement. The report records
+`Required telemetry watchdog timeout at unknown`. This establishes the stop
+and its timing, but does not identify the reason telemetry stopped arriving.
+The controller remained reachable; the guard record was preserved and the
+model was not reloaded.
