@@ -4,16 +4,19 @@ Full prior status log (verbatim, through 2026-11-15):
 `../history/history-2026-11-15-status-log.md`. Current goal, evidence and next
 action live in the root `HANDOFF.md`.
 
-## Planning update — 2026-12-10
+## NVIDIA Ornith delivery — 2026-12-10
 
-The owner requested NVIDIA/CUDA support planning for a GTX 1660 Ti / 6 GB,
-5900X, 16 GB DDR4 and SATA machine, running Qwen4 Compact, Inkling 2 Mini
-SQ-10 and Ornith 1.0 9B Q4_K_M one at a time. The
-[plan](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md) and
-[fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
-record the pinned-source findings and pending implementation. This is a
-documentation deliverable; target hardware, runtime activation and model
-performance are unqualified. No current listener or idle state was observed.
+NVIDIA/CUDA support was delivered for a GTX 1660 Ti / 6 GB, 5900X, 16 GB DDR4
+and SATA machine. The offered model is **Ornith 1.0 9B Q4_K_M**, one at a time
+through the guarded llama.cpp CUDA route, at 42.8-44.7 decode tok/s (owner
+threshold: >=30). The owner removed Inkling 2 Mini SQ-10 and Qwen4 Compact after
+they measured 12.9-14.9 and 2.3-6.3 tok/s; their history stays in the
+[qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
+The [plan](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md),
+[handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+and [tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+carry the implementation, test and live-qualification evidence. No current
+listener or idle state was observed after the trials; every model was retired.
 
 ## Previous operational record — 2026-12-06
 

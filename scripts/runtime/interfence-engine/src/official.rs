@@ -24,22 +24,12 @@ struct OfficialComponent {
     model_flags: &'static [&'static str],
 }
 
-const OFFICIAL_COMPONENTS: &[OfficialComponent] = &[
-    OfficialComponent {
-        exe: OFFICIAL_EXE,
-        launcher_prefixes: &["run-qwen4"],
-        context_flags: &["--max-ctx"],
-        model_flags: &["--model"],
-    },
-    // Inkling's component is its own engine (installed beside q4_lite); its
-    // generated launcher and native-pack argument differ from Qwen's.
-    OfficialComponent {
-        exe: "component:strata-inkling",
-        launcher_prefixes: &["run-inkling"],
-        context_flags: &["--max-context"],
-        model_flags: &["--native"],
-    },
-];
+const OFFICIAL_COMPONENTS: &[OfficialComponent] = &[OfficialComponent {
+    exe: OFFICIAL_EXE,
+    launcher_prefixes: &["run-qwen4"],
+    context_flags: &["--max-ctx"],
+    model_flags: &["--model"],
+}];
 
 fn component_for(exe: &str) -> Option<&'static OfficialComponent> {
     OFFICIAL_COMPONENTS
@@ -1421,84 +1411,6 @@ mod tests {
             .unwrap();
         assert_eq!(unmapped["startable"], false);
         assert!(unmapped["unavailable"].as_str().unwrap().contains("binds"));
-
-        fs::remove_dir_all(&root).unwrap();
-    }
-
-    #[test]
-    fn declared_inkling_component_binds_its_own_launcher_and_native_pack() {
-        let root = std::env::temp_dir().join(format!(
-            "interfence-official-inkling-{}",
-            std::process::id()
-        ));
-        let _ = fs::remove_dir_all(&root);
-        let control = root.join("candidate-0.1/control");
-        fs::create_dir_all(&control).unwrap();
-        let config = control.join("strata-inkling-2-mini-sq-10.json");
-        write(
-            &config,
-            &json!({
-                "exe": "component:strata-inkling",
-                "port": 8083,
-                "model_name": "inkling-2-mini-sq-10",
-                "args": ["--native", "Inkling-2-Mini-SQ-10.strata", "--max-context", "4096"]
-            })
-            .to_string(),
-        );
-        let python = control.join("python/python.exe");
-        let server = control.join("serve/server.py");
-        write(&python, "");
-        write(&server, "");
-        let launcher = format!(
-            "@echo off\r\ntitle Strata inkling\r\ncd /d \"{}\"\r\n\"{}\" \"{}\" \"--engine\" \"strata\" \"--config\" \"{}\" \"--port\" \"8083\" \"--open\"\r\nif errorlevel 1 pause\r\n",
-            control.display(), python.display(), server.display(), config.display()
-        );
-        write(&control.join("run-inkling-2-mini-sq-10.bat"), &launcher);
-
-        // A Qwen-family config is not bound by the Inkling launcher.
-        let qwen = control.join("strata-qwen-fixture.json");
-        write(
-            &qwen,
-            &json!({
-                "exe": "component:strata-q4-lite/strata-q4-lite",
-                "port": 8083,
-                "model_name": "qwen-fixture",
-                "args": ["--model", "weights.strata", "--max-ctx", "4096"]
-            })
-            .to_string(),
-        );
-
-        let installed = installed_from(&root);
-        assert_eq!(installed.len(), 2);
-        let inkling = installed
-            .iter()
-            .find(|entry| entry["model"] == "inkling-2-mini-sq-10")
-            .unwrap();
-        assert_eq!(inkling["startable"], true);
-        assert_eq!(inkling["context"], 4096);
-        assert!(inkling["launcher"]
-            .as_str()
-            .unwrap()
-            .contains("run-inkling"));
-        let qwen_row = installed
-            .iter()
-            .find(|entry| entry["model"] == "qwen-fixture")
-            .unwrap();
-        assert_eq!(qwen_row["startable"], false);
-        assert!(qwen_row["unavailable"]
-            .as_str()
-            .unwrap()
-            .contains("launcher"));
-
-        // The exact launcher revalidation carries the native pack identity.
-        let model_arg = verify_launch_target(
-            "inkling-2-mini-sq-10",
-            &config,
-            &control.join("run-inkling-2-mini-sq-10.bat"),
-            &root,
-        )
-        .unwrap();
-        assert_eq!(model_arg, "Inkling-2-Mini-SQ-10.strata");
 
         fs::remove_dir_all(&root).unwrap();
     }

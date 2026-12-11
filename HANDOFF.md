@@ -1,55 +1,51 @@
 # Current handoff  -  interfence-engine (standalone)
 
-Updated 2026-12-10 for the NVIDIA planning handoff. Older operational observations
+Updated 2026-12-10 for the NVIDIA Ornith delivery. Older operational observations
 below retain their original dates and are not live state. This repository is the standalone extraction of
 `libs/interfence-engine` from the private `veyra-monorepo`
 (commit `77dc53c86`, 2026-11-20). Provenance and byte-level inventory:
 `docs/operations/2026-11-24-standalone-extraction.md`.
 
-## Current planning handoff — 2026-12-10
+## Current delivery  -  2026-12-10
 
-The owner requested a plan and PR for his father's GTX 1660 Ti (6 GB), Ryzen
-5900X, 16 GB DDR4 and SATA storage. SSD versus HDD and the target OS are still
-unconfirmed. The selected models are Qwen4 Compact, Inkling 2 Mini SQ-10 and
-Ornith 1.0 9B Q4_K_M, through this app's official Strata and custom llama.cpp
-integrations, with one model loaded at a time.
+The owner requested NVIDIA/CUDA support for his father's GTX 1660 Ti (6 GB),
+Ryzen 5900X, 16 GB DDR4 and SATA machine. The delivered model is **Ornith 1.0 9B
+Q4_K_M through the guarded llama.cpp CUDA route**, one model loaded at a time.
+The owner removed Inkling 2 Mini SQ-10 and Qwen4 Compact after they measured below
+the 30 tok/s threshold; their measurements stay in the qualification record as
+history.
 
-- [Implementation plan and pinned-source audit](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
-- [Fresh-session handoff and first implementation step](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
-- [Requirements and pending work packages](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
-- [Planning validation and unrun hardware gates](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md)
+- [Implementation plan and pinned-source audit](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+- [Structured tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+- [Planning validation](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md)
 
-The audit baseline is `99973fbc315334df80bb4b4acc368c28ff29ef25`. CUDA
-compute code was already vendored; the package selection, NVIDIA guard
-telemetry, exact model/profile contracts and official launch integration are now
-implemented in this working tree (WP-01 to WP-08). The offline
-installation/capability contract (WP-01) was the first slice. This work grants
-no new load, activation or promotion authority.
+The audit baseline is `99973fbc315334df80bb4b4acc368c28ff29ef25`. CUDA compute
+code was already vendored; the package selection, NVIDIA guard telemetry, exact
+model/profile contract and launch integration are implemented (WP-01 to WP-08).
+This work grants no new load, activation or promotion authority.
 
 ### Live target result (2026-12-10, this GTX 1660 Ti machine)
 
-Owner viability threshold: **>=30 decode tok/s on each model** at the fixed
-text-only 4K profile. Measured, with complete correct answers and clean
-retirement:
+Owner viability threshold: **>=30 decode tok/s** at the fixed text-only 4K
+profile. Measured with complete correct answers and clean retirement:
 
 | Model | Decode tok/s | Outcome |
 | --- | --- | --- |
-| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable |
-| Inkling 2 Mini SQ-10 (Strata `inkling2` 0.1.73 CUDA 13, host expert arena) | 12.9-14.9 | measured, below threshold |
-| Qwen4 Compact + Q4 PLE (Strata `q4_lite` 0.1.77 CUDA 13) | 2.3-6.3 | measured, below threshold |
+| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable, delivered |
+| Inkling 2 Mini SQ-10 (removed by owner) | 12.9-14.9 | measured, below threshold |
+| Qwen4 Compact + Q4 PLE (removed by owner) | 2.3-6.3; 4K prefill fails | measured, below threshold |
 
 The full record, package pins and sweep evidence are in
 [the qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
-Inkling pins only 1.38 GiB of experts in VRAM and streams the rest from a
-pageable host arena; Qwen's 23 GiB active state exceeds the 22 GiB of VRAM+RAM.
-Both need more memory (or a different engine placement) to approach 30 tok/s;
-Ornith already clears it.
+Inkling pinned only 1.38 GiB of experts in VRAM; Qwen's 23 GiB active state
+exceeds the 22 GiB of VRAM+RAM. Both would need more memory or a different engine
+placement to approach 30 tok/s; Ornith already clears it.
 
-WP-01 to WP-06 are implemented, independently reviewed and accepted (WP-01,
-WP-02, WP-03, WP-04, WP-05, WP-06 done). WP-07 (live qualification) and WP-08
-(retained optimization) carry the measured results above. PR #1 is merged as
-`01e604cd`; the implementation and this record are committed and pushed so a
-fresh clone contains the same source, tests and evidence.
+WP-01 to WP-08 are implemented, independently reviewed and accepted. PR #1 is
+merged as `01e604cd`; the implementation and this record are committed and
+pushed (`2d44905`, `0b94ab5`) so a fresh clone contains the same source, tests
+and evidence.
 
 ## Previous operational state — recorded 2026-12-06
 

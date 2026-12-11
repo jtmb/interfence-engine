@@ -3,23 +3,21 @@
 Updated 2026-12-10. Dated planning and operational state; evidence lives in the
 records named. Historical checks and idle boundaries are not fresh observations.
 
-## NVIDIA three-model planning — 2026-12-10
+## NVIDIA Ornith delivery — 2026-12-10
 
-The source review and implementation plan are prepared for a documentation PR,
-based on `99973fbc315334df80bb4b4acc368c28ff29ef25`. Target: GTX 1660 Ti
-6 GB, 5900X, 16 GB DDR4 and SATA; drive medium and OS remain unconfirmed.
-Selections: Qwen4 Compact with required Q4 PLE, Inkling 2 Mini SQ-10 and
-Ornith 1.0 9B Q4_K_M. Add CUDA alongside the existing Vulkan/AMD choices;
-preserve guard and lifecycle contracts.
+NVIDIA/CUDA support was delivered for a GTX 1660 Ti 6 GB, 5900X, 16 GB DDR4 and
+SATA machine (Windows 11 Pro, driver 610.88). The offered model is Ornith 1.0 9B
+Q4_K_M through the guarded llama.cpp CUDA route, at 42.8-44.7 decode tok/s on the
+fixed 4K text-only profile. Inkling 2 Mini SQ-10 and Qwen4 Compact were measured
+below the owner's 30 tok/s threshold and removed; their history is preserved.
 
-- [Plan, source findings and acceptance gates](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
-- [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
-- [Structured tracker: WP-01 through WP-08 are pending](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+- [Plan, source findings and acceptance gates](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+- [Structured tracker: WP-01 through WP-08 done](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
 
-No runtime source, catalog, binary or installed configuration changes are part
-of this work. No weights, model loads, service restarts or hardware performance
-tests were performed. First future implementation task: WP-01's offline
-installation/capability records and pure compatibility fixtures.
+Implementation, focused tests and the live qualification are committed on `main`
+(`2d44905`, `0b94ab5`). The complete CPU suite, the Rust official tests and a
+rebuilt release app were run; no Vulkan/AMD default was changed.
 
 ## Closed 2026-12-06
 

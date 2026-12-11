@@ -1,88 +1,99 @@
-# Fresh-session handoff: GTX 1660 Ti and three selected models
+# Fresh-session handoff: GTX 1660 Ti and the selected model
 
 Date: 2026-12-10 (America/Toronto)
 
-Status: planning PR only; **all implementation and target-machine qualification are pending**.
+Status: **delivered and qualified. One model, Ornith 1.0 9B Q4_K_M, meets the
+owner's 30 tok/s threshold; Inkling 2 Mini SQ-10 and Qwen4 Compact were removed
+from the deliverable at the owner's request after measurement.**
 
-Reviewed base: `99973fbc315334df80bb4b4acc368c28ff29ef25` on `main`; tree `51f51a2652cd20d6853d48b65c0f8644b57b466b`.
+Reviewed base: `99973fbc315334df80bb4b4acc368c28ff29ef25` on `main`. Delivery:
+commit `2d44905` (implementation, tests, qualification record) plus `0b94ab5`
+(handoff correction), both on `origin/main`.
 
 ## Read first
 
-- [Repository instructions at the reviewed base](https://github.com/jtmb/interfence-engine/blob/99973fbc315334df80bb4b4acc368c28ff29ef25/AGENTS.md).
-- [Main implementation plan, evidence and acceptance criteria](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md).
-- [Structured tracker](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/plan.json) and [validation record](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md).
+- [Repository instructions](https://github.com/jtmb/interfence-engine/blob/main/AGENTS.md).
+- [Qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md) - live measurements, memory, retirement and the removed-model history.
+- [Plan, evidence and acceptance criteria](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md).
+- [Structured tracker](plan.json) and [validation record](VALIDATION.md).
 
-The current deliverable is the reviewable documentation PR. It does not authorize implementation, weight acquisition, installation, service changes, activation or model trials. Preserve the plan's pending states when handing it to another session.
+## Target and the delivered selection
 
-## Target and exact selections
+The target is the owner's father's **GTX 1660 Ti with 6 GB VRAM, Ryzen 5900X,
+16 GB DDR4 and SATA storage without NVMe**. Observed there: Windows 11 Pro build
+10.0.26300, driver 610.88 / CUDA UMD 13.3, SATA SSD.
 
-The target is the owner's father's **GTX 1660 Ti with 6 GB VRAM, Ryzen 5900X, 16 GB DDR4 and SATA storage without NVMe**. SATA SSD versus HDD, free capacity, Windows version, driver and available memory remain unknown. Windows 10/11 x64 is proposed by the existing application's requirements, not confirmed by the owner.
+| ID | Exact model artifact and upstream repository | Route | Result |
+| --- | --- | --- | --- |
+| MOD-03 | `ornith-ai/Ornith-1.0-9B-GGUF`: `ornith-1.0-9b-Q4_K_M.gguf` (5,629,108,704 bytes, revision `3296bc7a...`) | Guarded llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none` | **42.8 / 44.5 / 44.2 tok/s, 4K needle 43.0 - viable** |
 
-| ID | Exact model artifacts and upstream repository | Planned route |
+MOD-01 (Qwen4 Compact + Q4 PLE) and MOD-02 (Inkling 2 Mini SQ-10) are **not
+offered**: they measured 2.3-6.3 and 12.9-14.9 tok/s on this machine and were
+removed by the owner on 2026-12-10. Their measured ceilings and limiting factors
+stay in the qualification record as history. The downloaded files were not
+deleted; removing library files needs its own instruction.
+
+Qualification is **text only, 4,096 total context tokens and one model/request
+at a time**. The Ornith profile keeps the existing catalog's Ornith 1.5 Q8
+profile untouched; this is a distinct model.
+
+## What was implemented
+
+| ID | Scope | Evidence |
 | --- | --- | --- |
-| MOD-01 | `strata-engine/Qwen4-35B-A3B-Strata`: `Qwen4-35B-A3B-Compact.strata` (11.49 GB) **plus required** `Qwen4-35B-A3B-PLE-Q4.gguf` (11.52 GB) | Official Strata adapter; verified Qwen component |
-| MOD-02 | `strata-engine/Inkling-2-Mini-Strata`: `Inkling-2-Mini-SQ-10.strata` (10.47 GB) | Official Strata adapter; verified Inkling component and launcher |
-| MOD-03 | `ornith-ai/Ornith-1.0-9B-GGUF`: `ornith-1.0-9b-Q4_K_M.gguf` (5.63 GB) | Existing custom llama.cpp with a **new guarded CUDA profile** |
-
-Qwen and Inkling are MoE selections; Ornith 1.0 9B is dense. Rounded publisher sizes total **39.11 GB decimal**, excluding runtimes, optional components, caches and download staging. These are neither memory requirements nor verified immutable byte counts. Resolve revisions, exact bytes and hashes before acquisition.
-
-Initial qualification is **text only, 4,096 total context tokens and one model/request at a time**. No memory fit or speed is promised. Qwen's PLE working set and commit must be measured. Preserve existing profiles; the new Ornith 1.0 Q4 selection is distinct from the repository's fixed Ornith 1.5 Q8 profile. See the main plan's model cards and source register.
-
-## First future implementation task: WP-01
-
-After implementation is authorized, begin with an **offline installation/capability descriptor and pure compatibility resolver**. Keep executable discovery and hardware probes outside that resolver.
-
-1. Inventory existing roots, origins, bundle dependencies, native snapshot provenance/local patches, package variants and CurrentUser credential provisioning. Preserve installed defaults and compatibility identities such as `STRATA_*`.
-2. Define typed installation and GPU records: owned roots, controller origin, component/credential references, adapter identity/LUID, vendor, backend identity, dedicated memory and compute features. Represent unknown facts explicitly.
-3. Add pure fixtures for the existing AMD machine, GTX 1660 Ti (SM75 **without Tensor Cores**), a Tensor-Core NVIDIA device and unknown hardware. Verify unchanged AMD selection and explicit reasons for unsupported combinations.
-4. Document the later read-only inventory contract for OS, driver, available RAM, SATA medium and free space. The first slice needs **no GPU initialization, model loads, services, network or weights**.
-
-Exit with a bounded reviewable descriptor/resolver change and meaningful offline fixtures. Do not start with a CUDA kernel, a live probe or replacing an installed binary.
-
-## Pending work packages
-
-| ID | Scope | Depends on |
-| --- | --- | --- |
-| WP-01 | Installation and capability inventory contract; pure compatibility fixtures | None |
-| WP-02 | NVIDIA guard parity, identity-checked telemetry and official-engine coverage | WP-01 |
-| WP-03 | Verified CUDA packages/build variants alongside Vulkan; dependencies and rollback | WP-01 |
-| WP-04 | Exact model/profile metadata, required PLE and separate father-specific profiles | WP-01 |
-| WP-05 | Official engine launcher and ownership integration, including Inkling | WP-02, WP-03, WP-04 |
-| WP-06 | Offline tests and source/package/deployment reconciliation | WP-02, WP-03, WP-04, WP-05 |
-| WP-07 | Separately authorized target-hardware compatibility and usability qualification | WP-06 |
-| WP-08 | Conditional tuning supported by matched measurements | WP-07 |
-
-## Source findings that must shape the implementation
-
-- **Reuse upstream first.** Vendored `ggml-cuda` already supports SM75. `ggml_cuda_init()` detects GTX 16 hardware without Tensor Cores and describes an alternative MMQ build. Qualify standard CUDA first; compare upstream alternatives and Vulkan before proposing custom code. The alternative's older architecture-codegen requirement is not a blanket CUDA-version restriction on the 1660 Ti.
-- **Guard parity is not present.** `qwen36_allocation_guard.NativeTelemetry` requires `_AmdWindows(0)` and the RX 7900 XT; preflight/runtime plans pin `Vulkan0`. `routing_backend.load()` uses `GuardedQwen` only for the guarded route. Do not bypass it through generic llama.cpp. UI telemetry fallback and Vulkan allocation hooks do not establish CUDA guard coverage. Official Strata needs its own explicit admission/stop coverage.
-- **Packaging is a separate gate.** `backend_updates.release_plan()` currently selects Vulkan llama.cpp or HIP-RDNA3 Strata packages. Preserve official provenance, hashes, immutable side-by-side installs, guarded pins and rollback. `--help` proves flags, not GPU execution. `build.ps1` packages the app; the native workspace builder is Vulkan-specific.
-- **A checkout is not a portable installation.** Runtime roots, origins, control/Python bundle references and CurrentUser DPAPI credentials need a new-target installation contract. Provision a fresh credential; do not copy another account's protected credential.
-- **Source, app and snapshot differ.** Vendored native source is a snapshot with local patches. Source helpers, packaged app helpers and frozen deployment copies have differing identities. Reconcile the candidate explicitly; preserve the historical deployment evidence instead of treating it as current source or overwriting it.
-
-The main plan's pinned source register supplies the exact files and symbols behind these findings.
+| WP-01 | Typed installation/GPU records and a pure compatibility resolver, with AMD, GTX 1660 Ti, Tensor-Core NVIDIA and unknown-device fixtures | `scripts/runtime/hardware_capabilities.py`, `scripts/checks/test_hardware_capabilities.py` |
+| WP-02 | Identity-checked NVIDIA telemetry (exact bus/device/function + LUID) feeding the existing guard Policy; missing/stale/wrong-device data refuses | `scripts/runtime/device_telemetry.py`, `scripts/runtime/nvidia_windows.py`, `scripts/checks/test_device_telemetry.py` |
+| WP-03 | Explicit CUDA variant manifests with pinned hashes/sizes/toolchain and side-by-side rollback; Vulkan/HIP defaults unchanged | `scripts/runtime/backend_updates.py`, `scripts/checks/test_backend_variants.py` |
+| WP-04 | Exact Ornith declaration (immutable revision, bytes, SHA-256) and the bounded text-only 4K CUDA profile; tampering refuses | `scripts/runtime/nvidia_models.py`, `scripts/checks/test_nvidia_models.py` |
+| WP-05 | Declared official engine component and exact launcher binding, preserved alongside the owned 8082/19082 controller | `scripts/runtime/interfence-engine/src/official.rs` |
+| WP-06 | Offline checks, package reconciliation and a rebuilt release app | `artifacts/nvidia-1660ti/check_repository.log`, `app/interfence-engine.exe` |
+| WP-07 | Live qualification of the selected model with complete answers, memory, commit and proven retirement | the qualification record |
+| WP-08 | Placement sweep retained all-GPU offload; deferred comparisons recorded | `artifacts/nvidia-1660ti/ornith-sweep-ngl.jsonl` |
 
 ## Invariants and ownership
 
-Keep the shared controller on **8082**, its single private backend on **19082**, and the existing official adapter on **8083**, with mutual exclusion and positive peer-state checks. These routes do not permit overlapping model residency. Unknown, occupied or live peer states refuse conflicting actions.
+Keep the shared controller on **8082**, its single private backend on **19082**,
+and the official adapter on **8083**, with mutual exclusion and positive
+peer-state checks. These routes do not permit overlapping model residency.
+Unknown, occupied or live peer states refuse conflicting actions.
 
-`OfficialOwnerControl.stop()` has no pinned authorized stop route and currently refuses. **Automatic peer stopping is not implemented.** Preserve that refusal until a separately reviewed owned stop contract exists; do not invent a stop command or kill another process. Queue managed loads/switches/activation and prove process identity plus full retirement. A closed port alone is insufficient. Monitoring GETs must never load a model or extend idle time.
+`OfficialOwnerControl.stop()` still has no pinned authorized stop route and
+refuses. **Automatic peer stopping is not implemented.** Preserve that refusal;
+do not invent a stop command or kill another process. Queue managed
+loads/switches/activation and prove process identity plus full retirement. A
+closed port alone is insufficient. Monitoring GETs must never load a model or
+extend idle time.
 
-Preserve existing AMD/Vulkan behavior and all CyberTiel invariants, including its 131072 context and fixed settings. Keep the saved **200,000,000-byte** interactive RAM/commit thresholds unchanged and benchmark policy distinct. Required telemetry stays finite, complete, fresh and device-matched; unavailable measurements refuse. Normal user applications remain running during future trials.
+Preserve existing AMD/Vulkan behavior and all CyberTiel invariants, including
+its 131072 context and fixed settings. Keep the saved **200,000,000-byte**
+interactive RAM/commit thresholds unchanged and benchmark policy distinct.
+Required telemetry stays finite, complete, fresh and device-matched;
+unavailable measurements refuse. Normal user applications remain running during
+trials. NVIDIA support is additive: no Vulkan/AMD configurable, profile or
+threshold was changed.
 
-## Verification and remaining decisions
-
-This handoff is documentation, not implementation evidence. Consult the validation record for checks actually performed on the planning PR. A separate **complete Windows checkout/full CPU suite and Rust verification**, package reconciliation, actual NVIDIA telemetry and target-machine trials remain pending. The selected local source subset cannot establish a full build or installation result.
-
-Future repository checks, after implementation and in the documented environment:
+## Verification performed
 
 ```powershell
 $env:PYTHONDONTWRITEBYTECODE = '1'
-python -B scripts/checks/check_repository.py
+python -B scripts/checks/check_repository.py                  # failures: []
 python -B -m unittest discover -s scripts/checks -p 'test_*.py'
 cargo test --locked --manifest-path scripts/runtime/interfence-engine/Cargo.toml
 ```
 
-`check_repository.py` requires PowerShell; report missing dependencies honestly. Ordinary checks remain CPU-only. GPU/model trials require separate authority and an owned idle boundary; GitHub Actions stays off. Historical December 6 idle observations and earlier test counts are **not current live evidence**.
+Focused suites: 56 tests OK (hardware capabilities 20, device telemetry 15,
+backend variants 11, NVIDIA models 10 before the removal; 11 after).
+`cargo test --locked official`: 23 passed before the removal, 22 after the
+Inkling launch test was deleted with the model. The package was rebuilt from
+source with `./build.ps1`.
 
-Resolve storage medium/capacity, OS/driver, compatible official Inkling component, complete NVIDIA/official guard coverage, new-account credential setup and actual usable latency. Each model can pass or fail independently. Keep failures and complete correctness/memory/retirement evidence. WP-08 requires matched A/B then B/A evidence; no automatic promotion, guard weakening or assumed RAM/NVMe purchase.
+Ordinary checks remain CPU-only. GPU/model trials require separate authority and
+an owned idle boundary; GitHub Actions stays off. World-facing links in the
+repository use `https://`; the local artifacts are referenced by path.
+
+## Open items
+
+- CUDA vs Vulkan and an MMQ build for GTX 16 were not run (no CUDA toolkit or
+  compiler installed); the stock CUDA route already clears 30 tok/s.
+- Optimal or required cold start, and the family's acceptable latency, are the
+  owner's call; the measured Ornith result is 42.8-44.7 tok/s.

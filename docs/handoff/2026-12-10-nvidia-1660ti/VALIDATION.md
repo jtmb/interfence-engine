@@ -2,6 +2,12 @@
 
 Status: **documentation integrity and independent technical review passed**.
 
+> Post-delivery note (2026-12-10): this record validates the planning commit
+> only. Implementation, the live qualification and the owner's removal of
+> Inkling/Qwen are recorded in
+> [the qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md);
+> the delivered scope is Ornith 1.0 9B Q4_K_M alone.
+
 Reviewed repository commit: `99973fbc315334df80bb4b4acc368c28ff29ef25`
 
 Reviewed repository tree: `51f51a2652cd20d6853d48b65c0f8644b57b466b`

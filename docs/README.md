@@ -1,9 +1,10 @@
 # Documentation
 
-New planning work (2026-12-10):
+Delivered NVIDIA/CUDA work (2026-12-10):
 
-- [GTX 1660 Ti NVIDIA/CUDA three-model implementation plan](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
-- [Fresh-session handoff and pending work tracker](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+- [GTX 1660 Ti NVIDIA/CUDA plan, scoped to Ornith after owner removal of Inkling/Qwen](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Ornith qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md)
+- [Fresh-session handoff and delivered tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
 
 Start with [usage](operations/usage.md) and [status](operations/status.md).
 Current operational guides are:

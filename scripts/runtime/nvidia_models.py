@@ -1,10 +1,10 @@
-"""Exact model/profile contracts for the three selected GTX 1660 Ti models.
+"""Exact model/profile contract for the selected GTX 1660 Ti model.
 
-Nothing here downloads, loads or selects a model automatically. Each
+Nothing here downloads, loads or selects a model automatically. The
 declaration pins the upstream repository, immutable revision, exact byte count
-and SHA-256 of every required file, and the profile that the qualification
-target is allowed to run (text only, one model, 4,096 total context tokens).
-Existing catalog identities are not referenced or modified.
+and SHA-256 of the required file, and the profile the qualification target is
+allowed to run (text only, one model, 4,096 total context tokens). Existing
+catalog identities are not referenced or modified.
 
 Importing the module does no I/O.
 """
@@ -17,8 +17,6 @@ from pathlib import Path
 SCHEMA = 1
 QUALIFICATION_CONTEXT_TOKENS = 4096
 QUANTIZATIONS = {
-    'MOD-01': ('Q4', 'Q4_K_M'),   # Pack precision plus the required PLE Q4 table.
-    'MOD-02': ('SQ-10',),
     'MOD-03': ('Q4_K_M',),
 }
 ENGINES = {'official_strata', 'custom_guarded_llamacpp'}
@@ -105,36 +103,6 @@ class ModelDeclaration:
 
 
 MODELS = (
-    ModelDeclaration(
-        id='MOD-01',
-        name='Qwen4-35B-A3B Compact + Q4 PLE',
-        repository='strata-engine/Qwen4-35B-A3B-Strata',
-        revision='7075570aadec5c33168c9295521d032bc2b83c48',
-        route='official_strata',
-        quantization='Q4',
-        artifacts=(
-            Artifact('Qwen4-35B-A3B-Compact.strata', 11489329152,
-                     '57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829'),
-            Artifact('Qwen4-35B-A3B-PLE-Q4.gguf', 11520226288,
-                     '2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60'),
-        ),
-        # The PLE lookup table is mandatory for this model; a pack alone refuses.
-        sidecars=('Qwen4-35B-A3B-PLE-Q4.gguf',),
-    ),    ModelDeclaration(
-        id='MOD-02',
-        name='Inkling 2 Mini SQ-10',
-        repository='strata-engine/Inkling-2-Mini-Strata',
-        revision='5623ceb47d7a01db827460ce1c23e7818a75661b',
-        route='official_strata',
-        quantization='SQ-10',
-        artifacts=(
-            Artifact('Inkling-2-Mini-SQ-10.strata', 10471526400,
-                     'ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934'),
-        ),
-        # The only placement that serves on this SATA/16 GB host; the setup
-        # default (--ssd-experts) never completes here (measured, WP-07).
-        engine_args=('--ram-experts-gb', '9'),
-    ),
     ModelDeclaration(
         id='MOD-03',
         name='Ornith 1.0 9B Q4_K_M',

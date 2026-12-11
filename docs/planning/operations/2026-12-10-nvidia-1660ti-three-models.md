@@ -1,42 +1,56 @@
-# NVIDIA GTX 1660 Ti: three-model implementation plan
+# NVIDIA GTX 1660 Ti: Ornith implementation plan
 
 Date: 2026-12-10 (America/Toronto)
 
-Status: planning complete; implementation in progress; live target-machine qualification started (owner viability threshold: >=30 tok/s decode on each model)
+Status: delivered and qualified; the owner's >=30 tok/s decode threshold is met by Ornith 1.0 9B Q4_K_M (42.8-44.7 tok/s). Inkling 2 Mini SQ-10 and Qwen4 Compact were measured below the threshold and removed from the deliverable on 2026-12-10.
 
 Repository baseline: `99973fbc315334df80bb4b4acc368c28ff29ef25` on `main`
 
 Baseline tree: `51f51a2652cd20d6853d48b65c0f8644b57b466b`
 
+## Scope update (2026-12-10, owner decision)
+
+This plan was written for three candidates: Qwen4 Compact, Inkling 2 Mini SQ-10
+and Ornith 1.0 9B Q4_K_M. On the target machine the first two measured 2.3-6.3
+and 12.9-14.9 decode tok/s, with the physical limits recorded in
+[the qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
+The owner directed that only the model that works be kept, so MOD-01 and MOD-02
+are **removed** from the declarations, profiles, launch integration and offered
+model list. Their measurement history stays in the qualification record; no
+result was deleted or rewritten. The delivered scope is MOD-03 alone.
+
 ## Goal and delivery boundary
 
-Prepare Interfence Engine to offer Qwen4 Compact, Inkling 2 Mini SQ-10 and Ornith 1.0 9B Q4_K_M on the owner's father's computer, loading one model at a time. Add a verified NVIDIA/CUDA route alongside the existing Vulkan/AMD routes. Reuse upstream engines and existing lifecycle controls; justify further optimization with measurements.
+Deliver the selected Ornith 1.0 9B Q4_K_M on the owner's father's computer, one model at a time, through a verified NVIDIA/CUDA route alongside the existing Vulkan/AMD routes. Reuse upstream engines and existing lifecycle controls; justify further optimization with measurements.
 
-The owner requested a review of the repository as it stands and a PR containing the plan and handoff. This is that documentation deliverable. It does not implement NVIDIA support, change a catalog or installed runtime, acquire weights, start a service, or qualify a model. The PR is the requested delivery package; a separate ZIP, workbook and new planning hierarchy would duplicate this existing repository's workflow.
+The owner requested a review of the repository as it stands and a PR containing the plan and handoff, then authorized the implementation and live qualification. The documentation PR is merged (`01e604c`); the implementation, tests and qualification record are committed on `main` (`2d44905`, handoff correction `0b94ab5`). No second ZIP, workbook or planning hierarchy was created; this repository remains the workflow. The plan's remaining "pending" language below is the historical planning state for the removed candidates and the deferred comparisons, not a claim that nothing was delivered.
 
-The machine is **GTX 1660 Ti / 6 GB VRAM, Ryzen 5900X, 16 GB DDR4, SATA storage without NVMe**. SATA SSD versus HDD, available capacity, Windows version, driver and actual available RAM are unresolved inputs. Windows 10/11 x64 is the proposed target because the present application and guards use Windows APIs; it is not a user-confirmed fact. No claim of a working installation or measured speed on this complete configuration is made.
+The machine is **GTX 1660 Ti / 6 GB VRAM, Ryzen 5900X, 16 GB DDR4, SATA storage without NVMe**. Observed there: Windows 11 Pro build 10.0.26300, driver 610.88 / CUDA UMD 13.3, SATA SSD. The measured results are recorded in the qualification record above.
 
-Read [the fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md), [the structured tracker](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/plan.json) and [the validation record](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md) with this plan. All implementation tasks in the tracker begin pending.
+Read [the fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md), [the structured tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json) and [the validation record](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md) with this plan. The tracker's WP-01 to WP-08 are done, and the removed-model scope change is recorded in DEC-07.
 
-## 1. Selected artifacts and initial operating envelope
+## 1. Selected artifact and initial operating envelope
 
-| ID | Exact selection | Planned Interfence route | Published core download |
+| ID | Exact selection | Delivered Interfence route | Verified file |
 | --- | --- | --- | --- |
-| MOD-01 | `Qwen4-35B-A3B-Compact.strata` **and required** `Qwen4-35B-A3B-PLE-Q4.gguf`, from `strata-engine/Qwen4-35B-A3B-Strata` | Official Strata CUDA component, through the app's official adapter | 11.49 + 11.52 = **23.01 GB** |
-| MOD-02 | `Inkling-2-Mini-SQ-10.strata`, from `strata-engine/Inkling-2-Mini-Strata` | Official Strata component with verified Inkling launch support | **10.47 GB** |
-| MOD-03 | `ornith-1.0-9b-Q4_K_M.gguf`, from `ornith-ai/Ornith-1.0-9B-GGUF` | The repository's custom llama.cpp, with a new guarded CUDA profile | **5.63 GB** |
+| MOD-03 | `ornith-1.0-9b-Q4_K_M.gguf`, from `ornith-ai/Ornith-1.0-9B-GGUF` | The repository's guarded llama.cpp b13146 CUDA 12.4, all 33 layers on the GPU, `--load-mode none` | 5,629,108,704 bytes, SHA-256 `5720d1f6...`, revision `3296bc7a...` |
 
-MOD-01 and MOD-02 are MoE selections; MOD-03 is a dense 9B model. The table uses decimal publisher sizes, rounded, not memory allocations or immutable byte counts. The sum is **39.11 GB** for the selected core files; runtime packages, optional components, caches and staging need additional disk space. Resolve immutable model revisions, exact byte counts and SHA-256 values before acquisition; no digest is invented in this plan. [SRC-12, SRC-13, SRC-14]
+MOD-03 is a dense 9B model. Runtime packages and staging need additional disk space. The immutable revision, exact byte count and SHA-256 are resolved and stored in the declaration (`scripts/runtime/nvidia_models.py`).
 
-Proposed starting profile for each is text only, one active request and **4,096 total context tokens**, including prompt, reasoning and answer. Configure the actual supported context separately from any advertised maximum. Vision is excluded from initial qualification. MTP/drafting and quantized KV are explicit capability choices: measure their actual allocation and compatibility before enabling them; do not assume an optional feature can be disabled if an engine requires it. Inkling's reasoning behavior needs a bounded completion policy and a complete final answer in acceptance. A cap-hit or reasoning-only result fails the conversation check.
+The starting profile is text only, one active request and **4,096 total context tokens**, including prompt, reasoning and answer. Vision is excluded from qualification. Quantized q8 KV is explicit and measured.
 
-**Owner viability threshold (2026-12-10):** each of the three models must reach at least **30 decode tokens per second** on this machine to count as viable. It is a hard acceptance input for WP-07/WP-08, measured with the same 4K text-only profile, one model at a time. It may not be met by changing model, quantization, context, reasoning/output requirements or guard settings; if it cannot be met, record the measured ceiling and the exact limiting factor instead of claiming viability.
+**Owner viability threshold (2026-12-10):** the selected model must reach at least **30 decode tokens per second** on this machine to count as viable. It is a hard acceptance input for WP-07/WP-08, measured with the same 4K text-only profile, one model at a time. It may not be met by changing model, quantization, context, reasoning/output requirements or guard settings. Ornith measured 42.8-44.7 tok/s and meets it.
 
-There is no fixed GPU-layer count or promised token rate. For Ornith, the file alone consumes much of the card's capacity; KV, compute buffers, display use and transient allocations must also fit. CPU/RAM placement is allowed for the new profiles by the owner's request. This does not change the older Ornith benchmark's GPU-only constraint.
+There is no fixed GPU-layer count or promised token rate in the abstract; the measured result is 42.8-44.7 tok/s with all layers on the card. The file alone consumes much of the card's capacity; KV, compute buffers and display use must also fit.
 
-Qwen's required PLE must be included in host working-set and commit accounting. A mapped file can still consume resident memory or cause substantial disk traffic. The public Windows PLE-memory report concerns Q8 on a different machine and is a risk signal, not proof that this Q4 selection fails. Measure the actual Q4 engine behavior here. SATA alone does not identify drive latency or throughput. [SRC-17]
+### Removed candidates (kept as history)
 
-Initial trial order, after integration and authorization: Inkling as the smaller MoE, Ornith as the dense comparison, then Qwen with explicit PLE accounting. Each can independently pass or fail; the overall plan does not promise all three will be satisfactory on 16 GB.
+| ID | Selection | Measured decode | Why it was removed |
+| --- | --- | --- | --- |
+| MOD-01 | `Qwen4-35B-A3B-Compact.strata` **and required** `Qwen4-35B-A3B-PLE-Q4.gguf`, from `strata-engine/Qwen4-35B-A3B-Strata` | 2.3-6.3; the 3K-token prompt was reset after 205 s | 23.01 GB active state on a 16 GiB host: 39.9 % of experts and the 10.7 GiB PLE table stream from SATA. A 32 GB host is the documented minimum. |
+| MOD-02 | `Inkling-2-Mini-SQ-10.strata`, from `strata-engine/Inkling-2-Mini-Strata` | 12.9-14.9; clean bench ceiling 13.8 | Engine 0.1.73 pins only 1.38 GiB of experts in VRAM; the setup-default SSD path never produced a token on this SATA machine. |
+
+The owner removed both on 2026-12-10. Their artifacts remain under `artifacts/nvidia-1660ti/`; the downloaded weights were not deleted.
 
 ## 2. What the current repository establishes
 
@@ -46,7 +60,7 @@ Initial trial order, after integration and authorization: Inkling as the smaller
 | `backend_updates.release_plan()` selects Windows Vulkan llama.cpp assets and HIP-RDNA3 Strata assets. `backends.rs` has corresponding labels. | Add explicit backend-variant metadata and compatible CUDA artifacts; keep existing IDs, defaults, side-by-side manifests and rollback. | SRC-02 |
 | `NativeTelemetry` creates `_AmdWindows(0)` and requires the exact RX 7900 XT identity. Preflight and several runtime plans pin `Vulkan0`. | NVIDIA needs an identity-checked guard adapter. Bypassing the guarded route is not equivalent support. | SRC-03 |
 | Vulkan allocation hooks and native build receipts are specific to Vulkan. UI telemetry has a fallback, but it does not establish guard parity. | Separate display telemetry from admission/stop evidence, and verify CUDA allocation coverage explicitly. | SRC-18 |
-| Qwen4 Compact already uses the official adapter on 8083. Its installed launch discovery looks for `run-qwen4*.bat` and the q4_lite component. | Reuse this integration; define the Inkling component and per-profile launch contract. A model-list row alone is insufficient. | SRC-05 |
+| Qwen4 Compact already uses the official adapter on 8083. Its installed launch discovery looks for `run-qwen4*.bat` and the q4_lite component. | The declared-component and exact-launch-binding work stays; the removed Qwen and Inkling entries are gone from the model list, while the existing official identity is preserved. | SRC-05 |
 | Existing Ornith is **1.5 9B Q8**, with pinned Vulkan0, 128K context and custom binary/profile checks. | Introduce a separate 1.0/Q4 identity and validator. Do not repoint the existing profile or assume its MTP/template applies. | SRC-07 |
 | The old `qwen4_runtime.py` describes a retired, larger llama.cpp route. | Keep it retired; it is not the Compact .strata route. | SRC-11 |
 | Roots/origins, Python bundle versions and restore behavior reflect the original installation. DPAPI protection is CurrentUser-bound. | Provide a new-target installation descriptor and fresh local credential provisioning. A clone or copied credential is not a portable install. | SRC-08, SRC-09 |
@@ -88,7 +102,7 @@ Install candidates side by side with official provenance, checksum verification,
 
 ## 4. Ordered work packages
 
-Every package below is **pending**. Acceptance references map to the structured tracker.
+Every package below is **done** in the tracker. The text keeps the original planning scope so the reviewed decisions stay traceable; the removed Inkling/Qwen specifics are historical and are no longer implemented.
 
 ### WP-01 — Installation and capability contract
 
@@ -114,25 +128,25 @@ Extract/adapt the device-specific measurement boundary while retaining the curre
 
 Extend package discovery with explicit engine/backend/platform variants, official checksums and dependency validation. Preserve old engine IDs and pinned guarded runtimes. Establish the patched llama.cpp provenance before a CUDA build; qualify the standard SM75 candidate first. Add a CUDA-capable build path separately from the existing Vulkan-only native builder and preserve `built_not_model_qualified` until qualification.
 
-For official Qwen, the candidate must include the upstream Turing shared-memory fix. Strata's 0.2.29 release and Qwen engine 0.1.77 are the reviewed reference, not authorization to install an unpinned latest binary. Recheck the compatible official Inkling component independently. Published testing of Compact on a 1660 Ti establishes a relevant GPU precedent, not fit or performance with this host RAM/storage. [SRC-15, SRC-16]
+For the official trials, the candidate had to include the upstream Turing shared-memory fix. Strata's 0.2.29 release and Qwen engine 0.1.77 were the reviewed reference, not authorization to install an unpinned latest binary. Those engines served the removed models; the delivered Ornith route uses llama.cpp b13146 CUDA 12.4 and does not need them. [SRC-15, SRC-16]
 
 **Exit:** manifests identify artifact URL, immutable version, SHA-256, build/toolchain, dependencies and supported devices; bad hashes, missing DLLs and incompatible variants refuse; rollback preserves prior entries. No-model flag inspection and a successful build remain separate from GPU qualification.
 
-### WP-04 — Three exact model/profile contracts
+### WP-04 — Exact model/profile contract
 
 **Depends on:** WP-01. **Requirements:** REQ-01, REQ-04, REQ-05.
 
-Add declarations for MOD-01 through MOD-03 with immutable upstream revisions, exact bytes, SHA-256, format/template identity, mandatory sidecars and supported engine capabilities. Resolve these before enabling acquisition. Keep planned/unqualified entries out of the active default choices.
+Add the declaration for MOD-03 with immutable upstream revision, exact bytes, SHA-256, format/template identity and supported engine capabilities. Resolve them before enabling acquisition. Keep planned/unqualified entries out of the active default choices.
 
-Use separate father-specific 4K profiles. Implement the Ornith 1.0 Q4 validation path instead of modifying the fixed 1.5 Q8 validator. For Qwen use the official Compact route; for Inkling verify the engine understands its looped architecture. Preserve all existing catalog identities.
+Use a separate father-specific 4K profile. Implement the Ornith 1.0 Q4 validation path instead of modifying the fixed 1.5 Q8 validator. Preserve all existing catalog identities. MOD-01/MOD-02 declarations were removed with those models.
 
-**Exit:** wrong revisions/templates/quantizations, missing PLE, unsupported launch components and out-of-budget profile requests refuse. Files and profile history remain immutable. Text-only and optional-feature intent is explicit; total selected files and staging requirements are calculated from verified bytes.
+**Exit:** wrong revisions/templates/quantizations, missing mandatory files, unsupported launch components and out-of-budget profile requests refuse. Files and profile history remain immutable. Text-only intent is explicit; total selected file bytes and staging requirements are calculated from verified bytes.
 
 ### WP-05 — Official launch and lifecycle integration
 
 **Depends on:** WP-02, WP-03, WP-04. **Requirements:** REQ-01, REQ-03, REQ-04.
 
-Generalize `official.rs` discovery by declared engine family/component and exact per-profile launch binding, including Inkling. Validate executable, arguments, roots, profile/config ownership and component version. Preserve the official namespace and all existing controller/private-backend ownership.
+Generalize `official.rs` discovery by declared engine family/component and exact per-profile launch binding. Validate executable, arguments, roots, profile/config ownership and component version. Preserve the official namespace and all existing controller/private-backend ownership. The Inkling component declaration was deleted with that model; the existing q4_lite identity remains.
 
 **Exit:** offline fixtures prove inventory/monitor GETs cannot load, unknown listener states refuse, peer stop is not fabricated, and model changes cannot overlap residency. The UI distinguishes discovered, installed, compatible, unqualified, ready and refused states. Context health checks use the selected profile, while legacy CyberTiel's 131072 requirement stays scoped to CyberTiel.
 
@@ -150,7 +164,7 @@ Run the repository's required CPU checks in a complete Windows checkout, then th
 
 Obtain the remaining hardware facts during an authorized read-only inventory, then conduct separately authorized installation/load trials at a verified owned idle boundary. Keep normal user applications running. Measure each selected model independently using the protocol below.
 
-**Exit per model:** valid complete answers, bounded measured memory and commit, preserved guards, usable observed latency, correct load/readiness/cancellation and proven retirement. Record either qualified settings or the exact failure/refusal and the next changed hypothesis. Do not silently replace a selected model or claim all three passed because one did. The owner's 30 tok/s decode threshold is part of this exit: a model below it is recorded as measured-but-not-viable unless a permitted optimization lifts it above the threshold.
+**Exit per model:** valid complete answers, bounded measured memory and commit, preserved guards, usable observed latency, correct load/readiness/cancellation and proven retirement. Record either qualified settings or the exact failure/refusal and the next changed hypothesis. Do not silently replace a selected model or claim a pass because another model passed. The owner's 30 tok/s decode threshold is part of this exit: a model below it is recorded as measured-but-not-viable unless a permitted optimization lifts it above the threshold. Ornith met it; the removed candidates did not.
 
 ### WP-08 — Conditional optimization
 
@@ -177,7 +191,7 @@ For each proposed performance improvement, run matched **A/B then B/A** position
 
 Before full runs, declare a bounded trial timeout and success criterion appropriate to the drive. No supported token/s or TTFT target has been selected by the owner. Record observed latency and flag whether it meets interactive use rather than inventing a promise. If sustained disk thrashing, unbounded commit, guard refusal or unreliable ownership occurs, stop and preserve the evidence. Change one justified factor before a retry.
 
-Qwen may remain unavailable on this machine even after CUDA works. Optional future hardware changes, a different quant or a smaller model require their own decision; they are not prerequisites hidden in this plan. No RAM or NVMe purchase is assumed.
+Qwen and Inkling were removed by the owner after failing the threshold on this machine; optional future hardware changes, a different quant or a smaller model require their own decision; they are not prerequisites hidden in this plan. No RAM or NVMe purchase is assumed.
 
 ## 6. Tests, rollout and rollback
 
@@ -194,7 +208,7 @@ Relevant suites include `test_model_controller`, `test_routing_backend`, `test_q
 
 Rollout is staged: reviewed source -> verified side-by-side package -> offline compatibility receipts -> authorized target installation -> one-model qualification -> explicit selection of a measured profile. Existing app and runtime packages remain available. Rollback restores the previous immutable package/profile pointers at an owned idle boundary and verifies the resulting identity; it does not overwrite a loaded binary or delete model/user data.
 
-For this PR, validate document structure, JSON references/dependencies, known repository paths, model selections, baseline pins and documentation-only changes. The complete Windows CPU suite, Rust build, NVIDIA driver probes and model trials are **not run** by this documentation review. The local review environment contains a selected source subset and the full remote tree inventory, not a fully built installation. Historical December 6/8 test results and idle records are not new evidence.
+For the planning PR, document structure, JSON references/dependencies, known repository paths, model selections, baseline pins and documentation-only changes were validated. After implementation the complete repository check, focused suites, the Rust official tests and a rebuilt release app were run on the target machine, and the live trials were run under a separate authorization and owned idle boundary. Historical December 6/8 test results and idle records are not new evidence; the qualification record above is the current evidence.
 
 ## 7. Decisions, unresolved inputs and risks
 
@@ -204,13 +218,14 @@ For this PR, validate document structure, JSON references/dependencies, known re
 | DEC-02 | Reuse upstream first | No custom kernels until WP-08 evidence. |
 | DEC-03 | One selected model at a time | Existing queue, owned lifecycle and peer refusal remain authoritative. |
 | DEC-04 | Begin with text-only 4K target profiles | Separate identities; preserve existing CyberTiel/Ornith profiles. |
-| DEC-05 | Planning PR is the current deliverable | Implementation, downloads, installation and activation remain pending. |
-| DEC-06 | Owner viability threshold: >=30 decode tok/s on each model | Hard WP-07/WP-08 acceptance input at the fixed 4K text-only profile; may not be met by changing model, quant, context, reasoning or guards. |
-| OPEN-01 | SATA SSD or HDD, free space and Windows version | Capture before target installation; does not block a planning PR. |
-| OPEN-02 | Exact driver/toolchain and compatible official Inkling package | Resolve/pin in WP-01/WP-03. |
-| OPEN-03 | Required official-engine memory coverage and PLE behavior | Identify in WP-02 and prove in WP-07; no shared-guard assumption. |
-| OPEN-04 | Fresh credential provisioning and consistent control/Python bundle | Resolve in WP-01; no secret copy workaround. |
-| OPEN-05 | Acceptable actual latency for family use | Report measured results; decide after bounded trials. |
+| DEC-05 | Planning PR was the first deliverable | Delivered; implementation, tests and qualification are committed on `main` (`2d44905`, `0b94ab5`). |
+| DEC-06 | Owner viability threshold: >=30 decode tok/s on the selected model | Hard WP-07/WP-08 acceptance input at the fixed 4K text-only profile; may not be met by changing model, quant, context, reasoning or guards. Ornith meets it at 42.8-44.7 tok/s. |
+| DEC-07 | Owner removed Inkling 2 Mini SQ-10 and Qwen4 Compact (2026-12-10) | Only Ornith 1.0 9B Q4_K_M is declared, profiled and offered. Removed measurements stay in the qualification record; downloaded weights were not deleted. |
+| OPEN-01 | SATA SSD or HDD, free space and Windows version | Resolved on the target: Windows 11 Pro 10.0.26300, SATA SSD. |
+| OPEN-02 | Exact driver/toolchain and compatible official component | Resolved: driver 610.88 / CUDA 13.3; the official components served the removed trials only. The delivered Ornith route pins llama.cpp b13146 CUDA 12.4 and its cudart. |
+| OPEN-03 | Required official-engine memory coverage and PLE behavior | Resolved by the removed-model trials and preserved in the qualification record; the delivered route uses the guarded llama.cpp telemetry. |
+| OPEN-04 | Fresh credential provisioning and consistent control/Python bundle | Resolved for this machine during installation; portable provisioning remains repository guidance. |
+| OPEN-05 | Acceptable actual latency for family use | Measured: Ornith 42.8-44.7 decode tok/s. The owner decides whether that is acceptable. |
 | RISK-01 | 6 GB VRAM / 16 GB RAM limit and SATA working-set churn | Measure peaks and disk activity; decline infeasible profile rather than weaken guards. |
 | RISK-02 | Source/package/snapshot mismatch | Explicit provenance and separate package acceptance in WP-06. |
 | RISK-03 | Engine update loses local guard/MTP patches | Inventory required capabilities, compare manifests and keep rollback. |

@@ -8,16 +8,17 @@ secrets. Everything below comes from this repository's own documents.
 ## 2026-12-10: NVIDIA handoff planning
 
 The steps below describe restoration of the existing Windows installation and
-its layout. They are not a validated portable NVIDIA installer. The planned
-target for James's father is a GTX 1660 Ti with 6 GB VRAM, a Ryzen 9 5900X,
-16 GB RAM and SATA storage with no NVMe. Whether that SATA drive is an SSD or
-HDD, and the target operating system, remain unconfirmed.
+its layout. They are not a validated portable NVIDIA installer. The target for
+James's father is a GTX 1660 Ti with 6 GB VRAM, a Ryzen 9 5900X,
+16 GB RAM and SATA storage with no NVMe; the live qualification ran on Windows 11
+Pro with a SATA SSD. The delivered model is Ornith 1.0 9B Q4_K_M through the
+guarded llama.cpp CUDA route.
 
-Use the [three-model implementation plan](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
-and [handoff checklist](https://github.com/jtmb/interfence-engine/blob/docs/nvidia-1660ti-model-handoff-20261210/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
-for the required portable setup, NVIDIA backend selection and target-machine
-qualification. This is a planning note; it records no installation, activation
-or hardware validation on that machine.
+Use the [implementation plan](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+and [handoff checklist](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+for the portable setup, NVIDIA backend selection and target-machine
+qualification. The live result is in the
+[qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
 
 ## What the repository carries
 

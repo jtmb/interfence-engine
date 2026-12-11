@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "plan_id": "nvidia-1660ti-three-models-2026-12-10",
+  "plan_id": "nvidia-1660ti-ornith-2026-12-10",
   "date": "2026-12-10",
   "timezone": "America/Toronto",
   "repository": "jtmb/interfence-engine",
@@ -10,12 +10,14 @@
     "tree": "51f51a2652cd20d6853d48b65c0f8644b57b466b"
   },
   "delivery": {
-    "kind": "documentation_pull_request",
-    "branch": "docs/nvidia-1660ti-model-handoff-20261210",
-    "planning_status": "ready_for_review",
+    "kind": "implementation_and_qualification",
+    "branch": "main",
+    "planning_status": "merged",
     "implementation_status": "implemented_reviewed",
     "deployment_status": "installed_on_target",
-    "hardware_qualification_status": "run"
+    "hardware_qualification_status": "run",
+    "implementation_commit": "2d44905e89d8eb8182aa41480c8adcdd4b972af5",
+    "handoff_commit": "0b94ab5"
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -46,55 +48,6 @@
   },
   "models": [
     {
-      "id": "MOD-01",
-      "name": "Qwen4-35B-A3B Compact",
-      "type": "moe",
-      "route": "official_strata",
-      "repository": "strata-engine/Qwen4-35B-A3B-Strata",
-      "source_ids": [
-        "SRC-12"
-      ],
-      "artifacts": [
-        {
-          "filename": "Qwen4-35B-A3B-Compact.strata",
-          "required": true,
-          "published_size_gb": 11.49,
-          "exact_bytes": null,
-          "sha256": null
-        },
-        {
-          "filename": "Qwen4-35B-A3B-PLE-Q4.gguf",
-          "required": true,
-          "published_size_gb": 11.52,
-          "exact_bytes": null,
-          "sha256": null
-        }
-      ],
-      "status": "planned_unqualified",
-      "immutable_model_revision": null
-    },
-    {
-      "id": "MOD-02",
-      "name": "Inkling 2 Mini SQ-10",
-      "type": "moe",
-      "route": "official_strata",
-      "repository": "strata-engine/Inkling-2-Mini-Strata",
-      "source_ids": [
-        "SRC-13"
-      ],
-      "artifacts": [
-        {
-          "filename": "Inkling-2-Mini-SQ-10.strata",
-          "required": true,
-          "published_size_gb": 10.47,
-          "exact_bytes": null,
-          "sha256": null
-        }
-      ],
-      "status": "planned_unqualified",
-      "immutable_model_revision": null
-    },
-    {
       "id": "MOD-03",
       "name": "Ornith-1.0-9B Q4_K_M",
       "type": "dense",
@@ -108,18 +61,27 @@
           "filename": "ornith-1.0-9b-Q4_K_M.gguf",
           "required": true,
           "published_size_gb": 5.63,
-          "exact_bytes": null,
-          "sha256": null
+          "exact_bytes": 5629108704,
+          "sha256": "5720d1f671b4996481274fffe01868c3c36e87c135cc8538471cc7bd6087b106"
         }
       ],
-      "status": "planned_unqualified",
-      "immutable_model_revision": null
+      "status": "qualified",
+      "immutable_model_revision": "3296bc7a404871a72ac3f1903f561459c09b5c17",
+      "measured_decode_tokens_per_second": {
+        "positions": [
+          42.8,
+          44.5,
+          44.2
+        ],
+        "needle_4k": 43.0,
+        "bench_all_layers": 44.7
+      }
     }
   ],
   "requirements": [
     {
       "id": "REQ-01",
-      "text": "Offer the three selected exact models through Interfence Engine, one loaded at a time.",
+      "text": "Offer the selected exact model, Ornith 1.0 9B Q4_K_M, through Interfence Engine, one loaded at a time.",
       "work_packages": [
         "WP-01",
         "WP-04",
@@ -156,7 +118,7 @@
     },
     {
       "id": "REQ-05",
-      "text": "Qualify 6 GB VRAM, 16 GB host RAM and SATA behavior with explicit PLE and runtime accounting.",
+      "text": "Qualify 6 GB VRAM, 16 GB host RAM and SATA behavior with explicit working-set and runtime accounting.",
       "work_packages": [
         "WP-02",
         "WP-04",
@@ -185,7 +147,7 @@
     },
     {
       "id": "REQ-08",
-      "text": "Deliver a reviewable plan and fresh-session handoff with explicit validation limits and pending implementation.",
+      "text": "Deliver a reviewable plan and fresh-session handoff with explicit validation limits; implementation, tests and the live qualification are committed on main.",
       "work_packages": [
         "WP-06",
         "WP-07"
@@ -193,7 +155,7 @@
     },
     {
       "id": "REQ-09",
-      "text": "Owner viability threshold (2026-12-10): each selected model decodes at >=30 tokens per second on the fixed 4K text-only profile, without changing model, quantization, context, reasoning/output requirements or guards.",
+      "text": "Owner viability threshold (2026-12-10): the selected model decodes at >=30 tokens per second on the fixed 4K text-only profile, without changing model, quantization, context, reasoning/output requirements or guards. Ornith measured 42.8-44.7 and meets it.",
       "work_packages": [
         "WP-07",
         "WP-08"
@@ -260,7 +222,7 @@
       "acceptance": [
         "Compatible variant manifests include provenance, immutable version, hashes, toolchain and dependencies.",
         "Current guarded/MTP capabilities preserved; standard SM75 build remains unqualified until target execution.",
-        "Official Qwen candidate includes Turing fix; exact Inkling component verified; side-by-side rollback retained."
+        "Variant manifests stay additive; the Ornith llama.cpp CUDA package and cudart are pinned with hashes; Vulkan/HIP defaults are unchanged and rollback is retained."
       ],
       "status": "done",
       "owner_role": "implementation_agent",
@@ -271,7 +233,7 @@
     },
     {
       "id": "WP-04",
-      "title": "Three exact model/profile contracts",
+      "title": "Exact model/profile contract",
       "depends_on": [
         "WP-01"
       ],
@@ -283,7 +245,7 @@
       "acceptance": [
         "All selected files resolve to immutable upstream revisions, exact bytes and SHA-256 before acquisition.",
         "Separate 4K target profiles with validated templates, sidecars, KV/placement/features and engine contract.",
-        "Wrong revisions, missing PLE and unavailable capabilities refuse; existing identities unchanged."
+        "Wrong revisions, templates or quantizations, missing mandatory files and unavailable capabilities refuse; existing identities unchanged."
       ],
       "status": "done",
       "owner_role": "implementation_agent",
@@ -306,7 +268,7 @@
         "REQ-04"
       ],
       "acceptance": [
-        "Capability-based official component and exact launcher binding supports both selected official models.",
+        "Capability-based official component discovery and exact launcher binding stay intact; the selected model launches only through its guarded llama.cpp CUDA profile.",
         "One resident model; existing controller/private backend ownership and positive peer refusal remain intact.",
         "Monitoring cannot load or extend idle; unknown ownership refuses; no fabricated official stop route."
       ],
@@ -334,7 +296,7 @@
       "acceptance": [
         "Required complete-checkout CPU checks and relevant Rust tests cover changed behavior and failure cases.",
         "Source, app/helpers, candidate deployment manifest and install descriptor reconcile.",
-        "Offline rollback demonstrated; GitHub Actions remains off; hardware qualification still pending."
+        "Offline rollback demonstrated; GitHub Actions remains off; hardware qualification was run on the target and recorded."
       ],
       "status": "done",
       "owner_role": "implementation_agent",
@@ -359,14 +321,16 @@
       ],
       "acceptance": [
         "Confirm actual OS, driver, SATA SSD/HDD, capacity and ordinary-workload memory before installation.",
-        "Under separate authorization, record complete answers, timing, peak VRAM/RAM/commit and storage behavior for each model.",
-        "Retain guard failures and full retirement evidence; each model receives its own qualified or failed outcome.",
-        "Decode at >=30 tokens per second on the fixed 4K text-only profile for each model, or record the measured ceiling and limiting factor as not viable."
+        "Under separate authorization, record complete answers, timing, peak VRAM/RAM/commit and storage behavior for the selected model.",
+        "Retain guard failures and full retirement evidence; the selected model receives its own qualified outcome and removed candidates keep their measured history.",
+        "Decode at >=30 tokens per second on the fixed 4K text-only profile, or record the measured ceiling and limiting factor as not viable. Ornith met it; Inkling and Qwen did not and were removed."
       ],
       "status": "done",
       "owner_role": "implementation_agent",
       "evidence": [
-        "docs/operations/2026-12-10-nvidia-1660ti-qualification.md"
+        "docs/operations/2026-12-10-nvidia-1660ti-qualification.md",
+        "artifacts/nvidia-1660ti/ornith-loaded-memory.json",
+        "artifacts/nvidia-1660ti/ornith-retired.json"
       ]
     },
     {
@@ -383,7 +347,7 @@
         "Matched A/B then B/A evidence with fixed quality/context/guards and all positions reported.",
         "Compare upstream standard CUDA, justified GTX16 MMQ alternative and Vulkan only after compatibility is established.",
         "Custom kernel/streaming work requires a measured remaining bottleneck; sufficient upstream performance closes this task without custom work.",
-        "Every retained setting is measured against the owner's >=30 tok/s decode threshold; if the physical ceiling stays below it, close with the measured ceiling and limiting factor."
+        "Every retained setting is measured against the owner's >=30 tok/s decode threshold; the retained all-GPU Ornith placement meets it at 42.8-44.7 tok/s."
       ],
       "status": "done",
       "owner_role": "implementation_agent",
@@ -397,12 +361,12 @@
     {
       "id": "DEC-01",
       "text": "Preserve Vulkan/AMD; add explicit CUDA variants.",
-      "status": "planned"
+      "status": "implemented"
     },
     {
       "id": "DEC-02",
       "text": "Reuse upstream first; custom optimization is conditional on measurements.",
-      "status": "planned"
+      "status": "implemented"
     },
     {
       "id": "DEC-03",
@@ -412,17 +376,22 @@
     {
       "id": "DEC-04",
       "text": "Separate text-only 4K father profiles; preserve existing model profiles.",
-      "status": "planned"
+      "status": "implemented"
     },
     {
       "id": "DEC-05",
-      "text": "Current deliverable is a planning/handoff PR; implementation is pending.",
-      "status": "authorized_scope"
+      "text": "Planning PR was the first deliverable; implementation, tests and qualification are committed on main (2d44905, 0b94ab5).",
+      "status": "delivered"
     },
     {
       "id": "DEC-06",
       "text": "Owner viability threshold (2026-12-10): at least 30 decode tokens per second on each selected model.",
       "status": "required_acceptance"
+    },
+    {
+      "id": "DEC-07",
+      "text": "Owner removed Inkling 2 Mini SQ-10 (MOD-02) and Qwen4 Compact (MOD-01) on 2026-12-10 after they measured below the threshold; only Ornith 1.0 9B Q4_K_M remains declared, profiled and offered.",
+      "status": "applied"
     }
   ],
   "open_items": [
@@ -432,7 +401,9 @@
       "resolve_in": [
         "WP-01",
         "WP-07"
-      ]
+      ],
+      "resolution": "Resolved on the target: Windows 11 Pro build 10.0.26300, SATA SSD.",
+      "status": "resolved"
     },
     {
       "id": "OPEN-02",
@@ -440,7 +411,9 @@
       "resolve_in": [
         "WP-01",
         "WP-03"
-      ]
+      ],
+      "resolution": "Resolved: driver 610.88 / CUDA 13.3; the official components served the removed trials only. The delivered route pins llama.cpp b13146 CUDA 12.4 and cudart.",
+      "status": "resolved"
     },
     {
       "id": "OPEN-03",
@@ -448,21 +421,27 @@
       "resolve_in": [
         "WP-02",
         "WP-07"
-      ]
+      ],
+      "resolution": "Resolved by the removed-model trials and preserved in the record; the delivered route uses the guarded llama.cpp telemetry.",
+      "status": "resolved"
     },
     {
       "id": "OPEN-04",
       "text": "Fresh per-user credential provisioning and consistent control/Python bundle.",
       "resolve_in": [
         "WP-01"
-      ]
+      ],
+      "resolution": "Resolved for this machine during installation; portable provisioning remains repository guidance.",
+      "status": "resolved"
     },
     {
       "id": "OPEN-05",
       "text": "Acceptable measured latency for family use.",
       "resolve_in": [
         "WP-07"
-      ]
+      ],
+      "resolution": "Measured Ornith 42.8-44.7 decode tok/s; the owner decides whether that is acceptable.",
+      "status": "resolved"
     }
   ],
   "gates": [
@@ -480,15 +459,18 @@
     {
       "id": "GATE-02",
       "name": "Complete Windows checkout and CPU/Rust acceptance",
-      "status": "not_run",
+      "status": "passed",
       "blocks": [
         "target_qualification"
+      ],
+      "evidence": [
+        "artifacts/nvidia-1660ti/check_repository.log"
       ]
     },
     {
       "id": "GATE-03",
       "name": "Target inventory, authorization and owned idle boundary",
-      "status": "not_run",
+      "status": "passed",
       "blocks": [
         "installation",
         "model_loading"
@@ -497,30 +479,37 @@
     {
       "id": "GATE-04",
       "name": "Per-model compatibility, memory, answer and retirement qualification",
-      "status": "not_run",
+      "status": "passed",
       "blocks": [
         "qualified_profile_claims"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-10-nvidia-1660ti-qualification.md"
       ]
     },
     {
       "id": "GATE-05",
       "name": "Matched optimization evidence",
-      "status": "not_run",
+      "status": "passed",
       "blocks": [
         "performance_promotion"
+      ],
+      "evidence": [
+        "artifacts/nvidia-1660ti/ornith-sweep-ngl.jsonl"
       ]
     },
     {
       "id": "GATE-06",
-      "name": "Owner viability threshold: >=30 decode tok/s on each model",
-      "status": "partially_met",
+      "name": "Owner viability threshold: >=30 decode tok/s on the selected model",
+      "status": "met",
       "blocks": [
         "viability_claim"
       ],
       "evidence": [
         "docs/operations/2026-12-10-nvidia-1660ti-qualification.md",
         "artifacts/nvidia-1660ti/ornith-sweep-ngl.jsonl"
-      ]
+      ],
+      "note": "Ornith 42.8-44.7 tok/s meets it; Inkling and Qwen were removed by the owner after measuring below it."
     }
   ],
   "sources": [
@@ -709,5 +698,35 @@
     "handoff": "docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md",
     "tracker": "docs/handoff/2026-12-10-nvidia-1660ti/plan.json",
     "validation": "docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md"
-  }
+  },
+  "original_plan_id": "nvidia-1660ti-three-models-2026-12-10",
+  "status": "delivered",
+  "removed_models": [
+    {
+      "id": "MOD-01",
+      "name": "Qwen4-35B-A3B Compact + Q4 PLE",
+      "removed_on": "2026-12-10",
+      "removed_by": "owner",
+      "reason": "Measured 2.3-6.3 decode tok/s and the 3K-token prompt was reset after 205 s; the 23.01 GB active state cannot fit 6 GB VRAM + 16 GB RAM.",
+      "measured_decode_tokens_per_second": [
+        2.3,
+        6.3,
+        4.7
+      ],
+      "status": "removed"
+    },
+    {
+      "id": "MOD-02",
+      "name": "Inkling 2 Mini SQ-10",
+      "removed_on": "2026-12-10",
+      "removed_by": "owner",
+      "reason": "Measured 12.9-14.9 decode tok/s; engine 0.1.73 pins only 1.38 GiB of experts in VRAM and the setup-default SSD path never produced a token.",
+      "measured_decode_tokens_per_second": [
+        14.9,
+        12.9,
+        12.9
+      ],
+      "status": "removed"
+    }
+  ]
 }
