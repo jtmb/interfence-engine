@@ -297,6 +297,19 @@ thinking model through the controller. Artifacts: `qwen4-128k-result.json`,
 again the only offered model. Qwen weights and the original F: control bundle
 were not deleted, and the MOD-01 contract remains as failed history.
 
+**Target sweep (owner: achieve 30 tok/s decode + 100 tok/s prefill).** Four
+official-engine configurations at 4,096 context (96-token generations):
+base 2.6 prefill / 4.1 decode; low reserves (`--vram-reserve-mib 768`,
+`--ram-reserve-mib 512`) identical 2.6 / 4.1 (the server raises VRAM reserve
+to its 1536 MiB floor and RAM-tier pinning caps at 5,959 MiB); Q4 KV 2.7 / 3.8;
+Q4 KV + MTP drafting 2.7 / 3.8. Placement in every run: 916-955 experts in
+VRAM (~1 GiB), ~7 GiB attempted pinned RAM (tier shrinks to 5,959 MiB), 4,085
+experts (39.9 %) streamed from the model file through a pinned ring, and the
+10.7 GiB PLE table on drive (needs more than the 9.6 GiB RAM budget left).
+The targets are unreachable on this 6 GB VRAM + 16 GB RAM + SATA host: the
+streamed expert/PLE traffic, not kernel flags, is the limiter. Artifacts:
+`qwen4-sweep-results.json`, `qwen4-sweep-*.err`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
