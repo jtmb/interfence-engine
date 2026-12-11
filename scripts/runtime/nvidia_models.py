@@ -199,6 +199,66 @@ def digest(path):
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
+def _hash_cache_file():
+    override = os.environ.get('INTERFENCE_MODEL_HASH_CACHE')
+    if override:
+        return Path(override)
+    local = os.environ.get('LOCALAPPDATA')
+    base = Path(local) if local else Path.home() / '.cache'
+    return base / 'interfence-engine' / 'model-hashes.json'
+
+
+def _load_hash_cache():
+    if os.environ.get('INTERFENCE_DISABLE_HASH_CACHE'):
+        return {}
+    try:
+        data = json.loads(_hash_cache_file().read_text(encoding='utf-8'))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _store_hash_cache(cache):
+    if os.environ.get('INTERFENCE_DISABLE_HASH_CACHE'):
+        return
+    target = _hash_cache_file()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix('.json.tmp')
+        tmp.write_text(json.dumps(cache, indent=1, sort_keys=True), encoding='utf-8')
+        tmp.replace(target)
+    except OSError:
+        pass
+
+
+def verified_digest(path, expected_sha256):
+    """SHA-256 of a file, reusing a prior verified hash when size+mtime match.
+
+    Hashing a multi-GB weights file from cold disk dominates load latency
+    (~96 s for 5.6 GB here), and loads verified the same file twice. A cache
+    entry is reused only when the path's size and mtime_ns are unchanged and
+    the cached digest equals the expected pin; any change re-hashes. The
+    cache file is a local optimization only - pins in code remain the truth.
+    """
+    path = Path(path)
+    stat = path.stat()
+    key = str(path.resolve())
+    cache = _load_hash_cache()
+    entry = cache.get(key)
+    if entry and entry.get('size') == stat.st_size \
+            and entry.get('mtime_ns') == stat.st_mtime_ns \
+            and entry.get('sha256') == expected_sha256:
+        return expected_sha256
+    actual = digest(path)
+    if actual == expected_sha256:
+        cache[key] = {'size': stat.st_size, 'mtime_ns': stat.st_mtime_ns, 'sha256': actual}
+        _store_hash_cache(cache)
+    elif key in cache:
+        del cache[key]
+        _store_hash_cache(cache)
+    return actual
+
+
 def verify_artifact(model, artifact, path):
     """Verify one artifact by exact name, bytes and SHA-256."""
     path = Path(path)
@@ -208,7 +268,7 @@ def verify_artifact(model, artifact, path):
         raise ContractError('artifact is missing: ' + artifact.filename)
     if path.stat().st_size != artifact.bytes:
         raise ContractError('artifact bytes differ for ' + artifact.filename)
-    if digest(path) != artifact.sha256:
+    if verified_digest(path, artifact.sha256) != artifact.sha256:
         raise ContractError('artifact SHA-256 differs for ' + artifact.filename)
     return path
 
@@ -373,11 +433,11 @@ def guarded_plan(config, model, port, variant_pins=None):
     exe = Path(str(config.get('exe') or ''))
     if exe.name != 'llama-server.exe' or not exe.is_file():
         raise ContractError('guarded profile executable is not llama-server.exe')
-    if config.get('exe_sha256') != pin['exe_sha256'] or digest(exe) != pin['exe_sha256']:
+    if config.get('exe_sha256') != pin['exe_sha256'] or verified_digest(exe, pin['exe_sha256']) != pin['exe_sha256']:
         raise ContractError('guarded profile executable differs from the reviewed package')
     for filename, expected in (pin.get('dll_sha256') or {}).items():
         component = exe.parent / filename
-        if not component.is_file() or digest(component) != expected:
+        if not component.is_file() or verified_digest(component, expected) != expected:
             raise ContractError('guarded profile component differs from the reviewed package: ' + filename)
     args = config.get('args')
     if not isinstance(args, list) or not args or any(not isinstance(a, str) for a in args):

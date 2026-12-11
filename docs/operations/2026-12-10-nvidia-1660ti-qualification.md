@@ -372,6 +372,29 @@ toolchain remains installed for rebuilds. Artifacts: `ornith-mmq-bench.txt`,
 `ornith-mmq-bench2.txt`, `ornith-mmq-server-result.json`,
 `controller-chat-ornith-mmq.json`.
 
+**First-response latency fix (owner bug report, 2026-12-11).** A plain "hi" in
+OpenCode took over a minute. Backend log diagnosis: cold load + a ~16-20k-token
+agent prompt prefill (the typed message is a tiny fraction; system/tools/skills/
+instructions dominate). Three compounding costs were measured and fixed:
+(1) every load hashed the 5.6 GB model file twice (~96 s per pass from cold
+disk; controller load measured 217.12 s) - `verified_digest` in
+`nvidia_models.py` now caches by path+size+mtime_ns (second verification
+0.01 s; controller load 9.51 s); (2) the 512 MiB dedicated-VRAM reserve made
+128K loads trigger residency waits on every request - reserve set to 64 MiB
+via the owner guard settings (warm-repeat elapsed 20.66 s -> 8.31 s);
+(3) MMQ server prefill measured 151.81 tok/s on a 20,378-token prompt vs
+86.64 stock (the bench pp2048 method, 598 vs 166, does not transfer directly
+to server prompt processing). Measured MMQ first-response cases through the
+controller: cold 20,378-token prompt 142.41 s elapsed (prefill bound);
+identical repeat cache-hit 8.31 s (20,374 cached tokens, decode-bound at
+20k depth); small "hi" after load 8.41 s for 205 tokens, and 2.71 s for a
+64-token reply. Catalog idle timeout raised 300 -> 3600 s so the model and
+slot cache survive between sessions. Honest floor: a first-ever session in a
+workspace still pays full prefill of the ~16-20k harness prompt
+(142 s measured MMQ / 243 s stock at 20k tokens); sub-15 s first response
+requires a cache hit or a smaller harness prompt. Artifacts:
+`first-response-results.json`, `first-response-hi-after-fix.json`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
