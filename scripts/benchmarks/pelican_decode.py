@@ -27,6 +27,8 @@ GPU_FIELDS = (
     "pcie.link.width.current"
 )
 SVG = "{http://www.w3.org/2000/svg}"
+SHORT_TOKEN_LIMIT = 128
+FULL_TOKEN_LIMIT = 8192
 
 
 def toronto_now():
@@ -120,16 +122,24 @@ def measure(key, body, run_dir, label):
                             content.append(text)
     except Exception as exc:
         error = exc
-        result["error"] = str(exc)
     elapsed = time.perf_counter() - began
     answer = "".join(content)
     thought = "".join(reasoning)
     markup = verified_svg(answer)
+    if error is None:
+        if not timing or not result.get("response_id") or not result["finish_reason"]:
+            error = RuntimeError(f"Incomplete benchmark evidence for {label}")
+        elif body["max_tokens"] == FULL_TOKEN_LIMIT and (
+            result["finish_reason"] != "stop" or markup is None
+        ):
+            error = RuntimeError(f"{label} did not produce a naturally stopped, well-formed SVG")
     result.update({
         "elapsed_s": elapsed, "timings": timing, "content": answer, "reasoning": thought,
         "svg_well_formed": markup is not None,
-        "completed_svg": markup is not None and result["finish_reason"] == "stop",
+        "completed_svg": error is None and markup is not None and result["finish_reason"] == "stop",
     })
+    if error is not None:
+        result["error"] = str(error)
     if markup is not None:
         # Only extract the original markup from model-written Markdown fencing.
         svg = markup.encode("utf-8")
@@ -145,8 +155,6 @@ def measure(key, body, run_dir, label):
     print(json.dumps({"position": label, **summary}), flush=True)
     if error is not None:
         raise error
-    if not timing or not result.get("response_id") or not result["finish_reason"]:
-        raise RuntimeError(f"Incomplete benchmark evidence for {label}")
 
 
 def main():
@@ -169,8 +177,8 @@ def main():
     run_dir.mkdir(parents=True)
     (run_dir / "before.json").write_text(json.dumps(before, indent=2), encoding="utf-8")
     print(f"Evidence: {run_dir}", flush=True)
-    cases = [("short-stream", True, 128), ("full-stream", True, 8192),
-             ("full-nonstream", False, 8192)]
+    cases = [("short-stream", True, SHORT_TOKEN_LIMIT), ("full-stream", True, FULL_TOKEN_LIMIT),
+             ("full-nonstream", False, FULL_TOKEN_LIMIT)]
     if args.order == "reverse":
         cases.reverse()
     try:
