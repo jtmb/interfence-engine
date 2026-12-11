@@ -17,6 +17,20 @@ MMVQ code in either executable.
 |2|Native|10.7316 / 10.4668|10.64930 / 10.54410|
 |3|PTX|24.8876 / 10.4556|10.65935 / 10.55100|
 
+The first warm forward call spiked in **all four processes**. This
+pair follows the initial full-bank restoration check. It remains in
+each eight-pair median. Three of four inverse calls also spiked:
+
+| Position | Image | First warm forward / inverse ms |
+|---|---|---:|
+|0|PTX|156.0588 / 83.0966|
+|1|Native|156.7129 / 157.9534|
+|2|Native|155.3093 / 10.5566|
+|3|PTX|155.8495 / 84.9381|
+
+The cause is unresolved. The native image did not remove the forward
+spike, so the roughly 10.8 ms first use is not a latency bound.
+
 Native first conversion saved 20.6123 and 14.1560 ms against adjacent
 PTX controls. Warm forward time increased 0.00315 ms in the first pair
 and decreased 0.01005 ms in the second. Retain native isolation for
@@ -30,7 +44,9 @@ the 875,642,880-byte tail, after restoring it and after the warm rounds.
 All twelve comparisons passed. Free GPU memory before / minimum / after
 release was 5134 / 3380 / 5134 MiB in each process, above the 1024 MiB
 floor. Generated source reproduced. Controller unloaded, context 131072,
-watchdog digest unchanged at every process boundary. No model load.
+watchdog digest unchanged before and after the complete comparison.
+The retained results do not record separate snapshots for each process.
+No model load.
 
 - CUDA SHA-256 `813971db787f87fdbe0c600b1788510265f0f51972d92d4d0a00da9b9205b80c`
 - Results SHA-256 `07e2912435e851064b93a0a80b9dfec556919617023f978f6bc2d8f7b2958810`
