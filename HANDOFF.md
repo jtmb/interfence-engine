@@ -9,12 +9,13 @@ below retain their original dates and are not live state. This repository is the
 ## Current delivery  -  2026-12-10
 
 The owner requested NVIDIA/CUDA support for his father's GTX 1660 Ti (6 GB),
-Ryzen 5900X, 16 GB DDR4 and SATA machine. The offered model is now **Granite 4.0
-H Tiny Q4_K_M at 131,072 tokens through the guarded llama.cpp CUDA route**, one
-model loaded at a time; Ornith 1.0 9B Q4_K_M (42.8-44.7 tok/s at 4K) is kept as
-history after the owner made 128K the only testing context. The owner removed
-Inkling 2 Mini SQ-10 and Qwen4 Compact after they measured below the 30 tok/s
-threshold; their measurements stay in the qualification record as history.
+Ryzen 5900X, 16 GB DDR4 and SATA machine. The offered model is **Ornith 1.0 9B
+Q4_K_M at 131,072 tokens through the guarded llama.cpp CUDA route** (a thinking
+model), one model loaded at a time. Granite 4.0 H Tiny was removed at the
+owner's request because it has no thinking/reasoning channel; its measurements
+stay in the qualification record as history. The owner removed Inkling 2 Mini
+SQ-10 and Qwen4 Compact after they measured below the 30 tok/s threshold; their
+measurements stay in the qualification record as history.
 
 - [Implementation plan and pinned-source audit](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
 - [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
@@ -33,8 +34,9 @@ profile. Measured with complete correct answers and clean retirement:
 
 | Model | Decode tok/s | Outcome |
 | --- | --- | --- |
-| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7** | viable at 4K, superseded for 128K |
-| Granite 4.0 H Tiny Q4_K_M (131,072 context, Q8 KV) | **72.34 at 124,061 filled tokens; 92.72 at 62,061** | **offered model** |
+| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`) | **42.8-44.7 at 4K; 33.57 at empty 131,072** | **offered model (thinking)** |
+| Granite 4.0 H Tiny Q4_K_M (131,072 context, Q8 KV) | **72.34 at 124,061 filled tokens; 92.72 at 62,061** | removed by owner (no thinking) |
+| Qwen4-35B-A3B Compact + Q4 PLE (official Strata, 131,072 ctx) | **2.1 decode / 2.2 prefill short** | re-added at owner request; measured ceiling, not usable at speed here |
 | Inkling 2 Mini SQ-10 (removed by owner) | 12.9-14.9 | measured, below threshold |
 | Qwen4 Compact + Q4 PLE (removed by owner) | 2.3-6.3; 4K prefill fails | measured, below threshold |
 

@@ -27,7 +27,7 @@ def _env_path(name):
 
 class DeclarationTests(unittest.TestCase):
     def test_only_ornith_is_declared_and_pinned(self):
-        self.assertEqual([model.id for model in m.MODELS], ['MOD-03', 'MOD-04'])
+        self.assertEqual([model.id for model in m.MODELS], ['MOD-03', 'MOD-04', 'MOD-01'])
         ornith = m.declaration('MOD-03')
         self.assertEqual(ornith.total_bytes, 5629108704)
         self.assertEqual(ornith.revision, '3296bc7a404871a72ac3f1903f561459c09b5c17')
@@ -43,14 +43,21 @@ class DeclarationTests(unittest.TestCase):
                          '5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd')
         self.assertEqual(granite.status, 'qualified')
         self.assertEqual(granite.route, 'custom_guarded_llamacpp')
+        qwen = m.declaration('MOD-01')
+        self.assertEqual(qwen.total_bytes, 11489329152 + 11520226288)
+        self.assertEqual(qwen.sidecars, ('Qwen4-35B-A3B-PLE-Q4.gguf',))
+        self.assertEqual(qwen.quantization, 'Q4')
+        self.assertEqual(qwen.route, 'official_strata')
+        self.assertEqual(qwen.status, 'failed')
 
     def test_removed_models_are_not_offered(self):
-        for removed in ('MOD-01', 'MOD-02'):
+        for removed in ('MOD-02',):
             with self.assertRaises(m.ContractError):
                 m.declaration(removed)
         text = m.dump_catalog()
-        for removed in ('Qwen4-35B-A3B', 'Inkling-2-Mini'):
+        for removed in ('Inkling-2-Mini',):
             self.assertNotIn(removed, text)
+        self.assertIn('Qwen4-35B-A3B', text)
 
     def test_wrong_selection_refuses(self):
         with self.assertRaises(m.ContractError):

@@ -21,9 +21,13 @@
     "removal_commit": "202c7888ef71547875b7a6ca875146cec271d09c",
     "controller_route": "installed_and_tested",
     "opencode_provider": "registered_and_tested",
-    "offered_model": "granite-4.0-h-tiny-q4-k-m-cuda",
+    "offered_model": "ornith-1.0-9b-q4-k-m-cuda-128k",
     "offered_context_tokens": 131072,
-    "opencode_provider_id": "interfence-engine"
+    "opencode_provider_id": "interfence-engine",
+    "offered_models": [
+      "ornith-1.0-9b-q4-k-m-cuda-128k",
+      "qwen4-35b-a3b-compact (official :8083)"
+    ]
   },
   "target": {
     "gpu": "NVIDIA GeForce GTX 1660 Ti",
@@ -54,27 +58,44 @@
   },
   "models": [
     {
-      "id": "MOD-04",
-      "name": "Granite 4.0 H Tiny Q4_K_M",
-      "type": "moe_hybrid",
-      "route": "custom_guarded_llamacpp",
-      "repository": "ibm-granite/granite-4.0-h-tiny-GGUF",
+      "id": "MOD-03",
+      "name": "Ornith-1.0-9B Q4_K_M",
+      "status": "qualified",
+      "context_tokens": 131072
+    },
+    {
+      "id": "MOD-01",
+      "name": "Qwen4-35B-A3B Compact + Q4 PLE",
+      "type": "moe",
+      "route": "official_strata",
+      "repository": "strata-engine/Qwen4-35B-A3B-Strata",
       "source_ids": [],
       "artifacts": [
         {
-          "filename": "granite-4.0-h-tiny-Q4_K_M.gguf",
+          "filename": "Qwen4-35B-A3B-Compact.strata",
           "required": true,
-          "published_size_gb": 4.23,
-          "exact_bytes": 4230976352,
-          "sha256": "5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd"
+          "published_size_gb": 11.49,
+          "exact_bytes": 11489329152,
+          "sha256": "57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829"
+        },
+        {
+          "filename": "Qwen4-35B-A3B-PLE-Q4.gguf",
+          "required": true,
+          "published_size_gb": 11.52,
+          "exact_bytes": 11520226288,
+          "sha256": "2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60"
         }
       ],
-      "status": "qualified",
-      "immutable_model_revision": "240a43d5efe7bdcfa4205b0019bb95e4cc6e5315",
+      "status": "failed",
+      "immutable_model_revision": "7075570aadec5c33168c9295521d032bc2b83c48",
       "measured_decode_tokens_per_second": {
-        "short_bench": 129.92,
-        "filled_62061": 92.72,
-        "filled_124061": 72.34
+        "short_128k_ctx": 2.1,
+        "prefill_short": 2.2,
+        "earlier_4k_cases": [
+          2.3,
+          6.3,
+          4.7
+        ]
       },
       "context_tokens": 131072
     }
@@ -408,6 +429,16 @@
       "id": "DEC-10",
       "text": "Owner (2026-12-10): the OpenCode provider is named interfence-engine, not strata. The local provider id was renamed to interfence-engine (model interfence-engine/granite-4.0-h-tiny-q4-k-m-cuda); historical strata/ references for the old AMD machine remain unchanged.",
       "status": "applied"
+    },
+    {
+      "id": "DEC-11",
+      "text": "Owner (2026-12-11): restore Ornith as the offered thinking model and remove Granite. Ornith 1.0 9B at 131072 is again the only offered entry in the catalog and the interfence-engine provider; Granite is removed from the offered surface (history retained).",
+      "status": "applied"
+    },
+    {
+      "id": "DEC-12",
+      "text": "Owner (2026-12-11) asked to add Qwen4-35B-A3B back after the MindStudio Strata article. It loads at 131072 context on this 6 GB card (198.5 s load, VRAM 4,262 MiB, complete 391) but measured 2.1 tok/s decode / 2.2 tok/s prefill here, so it is registered via the official engine (provider interfence-engine-qwen) with that measured ceiling recorded; Ornith remains the usable thinking model.",
+      "status": "applied"
     }
   ],
   "open_items": [
@@ -719,19 +750,6 @@
   "status": "delivered",
   "removed_models": [
     {
-      "id": "MOD-01",
-      "name": "Qwen4-35B-A3B Compact + Q4 PLE",
-      "removed_on": "2026-12-10",
-      "removed_by": "owner",
-      "reason": "Measured 2.3-6.3 decode tok/s and the 3K-token prompt was reset after 205 s; the 23.01 GB active state cannot fit 6 GB VRAM + 16 GB RAM.",
-      "measured_decode_tokens_per_second": [
-        2.3,
-        6.3,
-        4.7
-      ],
-      "status": "removed"
-    },
-    {
       "id": "MOD-02",
       "name": "Inkling 2 Mini SQ-10",
       "removed_on": "2026-12-10",
@@ -745,21 +763,21 @@
       "status": "removed"
     },
     {
-      "id": "MOD-03",
-      "name": "Ornith-1.0-9B Q4_K_M",
-      "removed_on": "2026-12-10",
-      "removed_by": "owner_scope_change",
-      "reason": "Superseded for the offered catalog: the owner made 131072 the only testing context and asked for the best current MoE at >=44 tok/s. Ornith measured 42.8-44.7 at 4K and 33.57 at empty 131072 with host KV; its dense weights stream ~252 GB/s at 44.7 tok/s, near the card ceiling. Granite measured 72.34 tok/s at 124,061 filled tokens. Ornith weights/profile remain on disk as history.",
+      "id": "MOD-04",
+      "name": "Granite 4.0 H Tiny Q4_K_M",
+      "removed_on": "2026-12-11",
+      "removed_by": "owner",
+      "reason": "Removed at the owner request because Granite has no thinking/reasoning channel (chat template has no think tokens; responses carry no reasoning_content). Measured 72.34 tok/s at 124,061 filled tokens remains in the record as history; weights/profile were deleted at the owner request on 2026-12-11 (4,230,976,352-byte GGUF and D: profile).",
       "measured_decode_tokens_per_second": {
-        "positions": [
-          42.8,
-          44.5,
-          44.2
-        ],
-        "needle_4k": 43.0,
-        "bench_all_layers": 44.7
+        "short_bench": 129.92,
+        "filled_62061": 92.72,
+        "filled_124061": 72.34
       },
-      "status": "superseded"
+      "status": "removed",
+      "files_deleted": [
+        "F:/Strata-data/models/ibm-granite/granite-4.0-h-tiny-GGUF/granite-4.0-h-tiny-Q4_K_M.gguf (4230976352 bytes)",
+        "D:/Codex/strata/profiles/granite-4.0-h-tiny-q4-k-m-cuda.json"
+      ]
     }
   ]
 }

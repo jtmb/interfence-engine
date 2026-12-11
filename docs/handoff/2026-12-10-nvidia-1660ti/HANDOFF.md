@@ -2,10 +2,10 @@
 
 Date: 2026-12-10 (America/Toronto)
 
-Status: **delivered and qualified at 131,072 tokens. The offered model is Granite
-4.0 H Tiny Q4_K_M (72.34 tok/s at 124,061 filled tokens). Ornith 1.0 9B Q4_K_M
-qualified at 4K (42.8-44.7 tok/s) and is historical after the owner made 128K
-the only testing context; Inkling 2 Mini SQ-10 and Qwen4 Compact were removed
+Status: **delivered and qualified at 131,072 tokens. The offered model is Ornith
+1.0 9B Q4_K_M (thinking model; 42.8-44.7 tok/s at 4K, 33.57 at empty 131,072).
+Granite 4.0 H Tiny was removed at the owner's request because it has no
+thinking/reasoning channel; Inkling 2 Mini SQ-10 and Qwen4 Compact were removed
 from the deliverable at the owner's request after measurement.**
 
 Reviewed base: `99973fbc315334df80bb4b4acc368c28ff29ef25` on `main`. Delivery:
@@ -27,8 +27,8 @@ The target is the owner's father's **GTX 1660 Ti with 6 GB VRAM, Ryzen 5900X,
 
 | ID | Exact model artifact and upstream repository | Route | Result |
 | --- | --- | --- | --- |
-| MOD-04 | `ibm-granite/granite-4.0-h-tiny-GGUF`: `granite-4.0-h-tiny-Q4_K_M.gguf` (4,230,976,352 bytes, revision `240a43d5...`) | Guarded llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`, 131,072 context | **72.34 tok/s at 124,061 filled tokens; 92.72 at 62,061 - offered** |
-| MOD-03 | `ornith-ai/Ornith-1.0-9B-GGUF`: `ornith-1.0-9b-Q4_K_M.gguf` (5,629,108,704 bytes, revision `3296bc7a...`) | Historical guarded profile (removed from the offered catalog) | 42.8 / 44.5 / 44.2 tok/s at 4K, 4K needle 43.0 |
+| MOD-03 | `ornith-ai/Ornith-1.0-9B-GGUF`: `ornith-1.0-9b-Q4_K_M.gguf` (5,629,108,704 bytes, revision `3296bc7a...`) | Guarded llama.cpp b13146 CUDA 12.4, all layers on GPU, `--load-mode none`, 131,072 context | **offered (thinking); 42.8-44.7 tok/s at 4K, 33.57 at empty 131,072** |
+| MOD-04 | `ibm-granite/granite-4.0-h-tiny-GGUF`: `granite-4.0-h-tiny-Q4_K_M.gguf` (4,230,976,352 bytes, revision `240a43d5...`) | Historical (removed from the offered catalog by the owner: no thinking channel) | 72.34 tok/s at 124,061 filled tokens (history) |
 
 MOD-01 (Qwen4 Compact + Q4 PLE) and MOD-02 (Inkling 2 Mini SQ-10) are **not
 offered**: they measured 2.3-6.3 and 12.9-14.9 tok/s on this machine and were
@@ -56,19 +56,18 @@ profile untouched; Granite and Ornith are distinct models.
 ## Registered routes (2026-12-10)
 
 - **Runtime root:** `D:\Codex\strata` now holds a minimal `models.json` with the
-  single offered exact profile, Granite 4.0 H Tiny at 131,072 tokens. Weights stay
-  in `F:\Strata-data\models`. The earlier Ornith 4K/131072 profiles remain on disk
-  as history but are no longer listed.
+  single offered exact profile, Ornith 1.0 9B at 131,072 tokens. Weights stay
+  in `F:\Strata-data\models`. The Granite profile/weights were deleted at the
+  owner's request on 2026-12-11; the Ornith-4K profile remains on disk as history
+  but are no longer listed.
 - **Guarded controller:** port 8082 / private backend 19082 with identity-checked
-  NVIDIA telemetry. Measured through it: Granite complete `391` plus a 503-token
-  answer at 132.01 tok/s short-context; direct filled-depth runs measured
-  92.72 tok/s at 62,061 tokens and 72.34 tok/s at 124,061 tokens.
-- **OpenCode Desktop:** provider `interfence-engine` at `http://127.0.0.1:8082/v1`; a real
-  session on `interfence-engine/granite-4.0-h-tiny-q4-k-m-cuda` returned
-  `GRANITE-OPENCODE-OK`. The controller auto-loads on first request and unloads
-  after 300 s idle by default (user-settable via `POST /v1/idle`).
-- **Interfence Engine:** the rebuilt app lists the Granite entry from the catalog
-  (screenshot `artifacts/nvidia-1660ti/ui/granite-right.png`). `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
+  NVIDIA telemetry. Measured through it: Ornith complete `391` with 642 reasoning
+  characters after restoration; earlier 131072 controller answer 33.57 tok/s.
+- **OpenCode Desktop:** provider `interfence-engine` at `http://127.0.0.1:8082/v1`; the
+  offered model is `interfence-engine/ornith-1.0-9b-q4-k-m-cuda-128k`. The controller
+  auto-loads on first request and unloads after 300 s idle by default (user-settable
+  via `POST /v1/idle`).
+- **Interfence Engine:** the rebuilt app lists the Ornith entry from the catalog. `STRATA_CONTROLLER_ORIGIN` and `STRATA_API_KEY` override the fixed
   LAN origin and DPAPI key without changing the defaults; only loopback or the
   fixed host is accepted.
 - **Guard setting:** the owner-configurable dedicated VRAM reserve is 512 MiB on
@@ -120,5 +119,6 @@ repository use `https://`; the local artifacts are referenced by path.
 - CUDA vs Vulkan and an MMQ build for GTX 16 were not run (no CUDA toolkit or
   compiler installed); the stock CUDA route already clears 30 tok/s.
 - Optimal or required cold start, and the family's acceptable latency, are the
-  owner's call; the measured Granite result is 72.34 tok/s at 124,061 filled
-  tokens and 132.28 tok/s short-context decode.
+  owner's call; the offered Ornith thinking result is warm 33.57 tok/s at empty
+  131,072 (slower filled), and Granite's no-thinking 72.34 tok/s at 124,061
+  filled tokens is preserved as history.

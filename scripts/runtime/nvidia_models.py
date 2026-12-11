@@ -18,6 +18,7 @@ SCHEMA = 1
 QUALIFICATION_CONTEXT_TOKENS = 4096
 EXTENDED_CONTEXT_TOKENS = 131072
 QUANTIZATIONS = {
+    'MOD-01': ('Q4', 'Q4_K_M'),   # Pack precision plus the required PLE Q4 table.
     'MOD-03': ('Q4_K_M',),
     'MOD-04': ('Q4_K_M',),
 }
@@ -140,6 +141,26 @@ MODELS = (
                      '5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd'),
         ),
         status='qualified',
+    ),
+    ModelDeclaration(
+        id='MOD-01',
+        name='Qwen4-35B-A3B Compact + Q4 PLE',
+        repository='strata-engine/Qwen4-35B-A3B-Strata',
+        revision='7075570aadec5c33168c9295521d032bc2b83c48',
+        route='official_strata',
+        quantization='Q4',
+        artifacts=(
+            Artifact('Qwen4-35B-A3B-Compact.strata', 11489329152,
+                     '57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829'),
+            Artifact('Qwen4-35B-A3B-PLE-Q4.gguf', 11520226288,
+                     '2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60'),
+        ),
+        # The PLE lookup table is mandatory for this model; a pack alone refuses.
+        sidecars=('Qwen4-35B-A3B-PLE-Q4.gguf',),
+        # Measured on this 6 GB / 16 GB machine: starts and answers short
+        # prompts (2.3-6.3 tok/s) but is not viable at the owner's threshold;
+        # see the qualification record. Listed failed, never qualified.
+        status='failed',
     ),
 )
 BY_ID = {model.id: model for model in MODELS}

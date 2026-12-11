@@ -258,6 +258,38 @@ runs finished with `stop`, and every run retired VRAM to the 730-951 MiB
 baseline with no process or listener left. Artifacts: `granite-tune2-*.txt`,
 `granite-server-*.json`, `granite-server-tune-results.json`.
 
+**Ornith restored, Granite removed (owner, 2026-12-11).** The owner asked for a
+usable model with thinking and then directed "remove granite": Granite has no
+reasoning channel (its chat template contains no think/reasoning tokens and its
+responses carry no `reasoning_content`). The offered catalog and the OpenCode
+`interfence-engine` provider again list only
+`ornith-1.0-9b-q4-k-m-cuda-128k`; Granite's files were deleted at the owner's
+request on 2026-12-11 (4,230,976,352-byte GGUF under `F:\Strata-data\models\ibm-granite`
+and its D: profile), while
+its measurements above stay as history. Verified after restoration through the
+controller: complete `391` with 642 reasoning characters (`stop`), i.e. thinking
+present. One guard fence was archived and cleared after the Granite backend was
+verified retired (`stale-granite-watchdog-admission.json`); no process remained
+before the Ornith load.
+
+**Qwen4-35B-A3B re-added (owner, 2026-12-11).** After the MindStudio article on
+Strata quants, the owner directed adding Qwen4-35B-A3B back. The article's
+Compact pack (11.49 GB) plus the mandatory Q4 lookup/PLE table (11.52 GB) is
+the same 23.01 GB working set measured here before; its "6 GB" figure is a
+start floor (12 GB recommended for Compact), with experts streaming from
+RAM/disk. Measured at a 131,072-token context through the official
+`q4_lite` engine: load 198.5 s, health `max_context: 131072`, VRAM 4,262 MiB;
+short prompt complete `391` with prefill 2.2 tok/s and decode 2.1 tok/s
+(17 tokens); clean retirement to 600 MiB. It therefore starts on 6 GB as the
+article states, but is not usable at speed on this 16 GB host (a filled
+context prefill would take hours). Registered at the owner's request via the
+official engine: provider `interfence-engine-qwen` ->
+`http://127.0.0.1:8083/v1` (the official engine must be started first, via the
+app's official-engine start or the candidate launcher copied to
+`D:\Codex\strata\candidate-0.1.77\control`); Ornith remains the usable
+thinking model through the controller. Artifacts: `qwen4-128k-result.json`,
+`qwen4-128k-chat.json`, `qwen4-128k-serve.err`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
