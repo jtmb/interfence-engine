@@ -36,10 +36,12 @@ and 0.321%. Both passed the probe's 2% bound, but they were not
 bit-identical. This is an arithmetic warning for full-model
 greedy exactness, not evidence of a changed model output.
 
-At the best measured whole-model control of 26.435 tok/s, applying
-each measured width-9 ratio to the whole step and charging zero
-proposal or rollback time would require roughly 90.0% or 79.8%
-conditional acceptance at every draft position to project 60 tok/s.
+Using the best observed whole-model result, 26.435 tok/s with opt-in
+GPU sampling (the matched default-sampler control was 20.276 tok/s),
+the measured width-9/width-1 step ratios of 2.703× and 1.897× would
+require 90.04% or 79.84% conditional acceptance at every draft
+position to project 60 tok/s if applied to the whole step with zero
+proposal or rollback time.
 These are two illustrations under a constant-acceptance assumption,
 not lower or upper bounds on whole-model throughput: the fractions of
 time spent in those shapes, recurrent replay, KV access, target
@@ -51,10 +53,11 @@ Using the same pinned DLL, two fresh processes used an isolated CUDA
 cache directory: empty for the first process and reused for the
 second. Each ran a small `add` control first, then an isolated
 top-k/gather/sort/softmax/cumulative-sum graph over one deterministic
-248,320-entry logit vector (top 40). Both graphs matched an independent
-CPU reference in both processes. First calls and medians over the next
-20 synchronized calls are wall times. No server or scheduler was in
-the probe.
+248,320-entry logit vector (top 40). In each process, the output after
+the final timed call of each graph matched an independent CPU
+reference. The first-call output was not checked separately. First
+calls and medians over the next 20 synchronized calls are wall times.
+No model server or model scheduler was in the probe.
 
 | Graph | Empty cache first / warm (ms) | Reused cache first / warm (ms) |
 | --- | ---: | ---: |
