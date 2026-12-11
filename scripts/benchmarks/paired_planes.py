@@ -51,7 +51,11 @@ __global__ void quantize_slices(const float * x, Slice * dst) {
 """
 
 
-def generate(fixture, *, fused=False):
+def generate(fixture, *, fused=False, original=False, balanced=False):
+    if balanced and not original:
+        raise ValueError("Balanced diagnostic requires original weights")
+    if original and not fused:
+        raise ValueError("Original-layout comparison requires the fused arm")
     src = pinned(fixture, "8472f190213357d57264cd2c19ee22d7454e540a5c8a85d4d57a7748dc85b7f5")
     main = pinned(Path(__file__).with_name("paired_projection.inc"),
                   "70f085c49783fc33fa0f33a1abd0bb640530d6f71786486d3ae99678560559e3")
@@ -120,4 +124,27 @@ def generate(fixture, *, fused=False):
                                 q4_probe::project<cols,true><<<rows/4,dim3(32,4),0,st>>>(
                                     (const block_q4_K*)w4,slices,z,rows,meta,words);
 """ + main[end:]
+    if original:
+        # Both custom arms use the same unsplit projector. No weight
+        # conversion, duplicate bank, or pre-timing setup kernel.
+        start = main.index("    constexpr int blocks=12288*D/256;")
+        end = main.index('    std::printf("admission', start)
+        main = main[:start] + """    auto before=memory();
+    auto slices=device<q4_probe::Slice>(2*12288/8);
+    auto available=memory();
+    const double setup=0;
+""" + main[end:]
+        main = main.replace("project<cols,true>", "project<cols,false>")
+        main = main.replace("rows,meta,words);", "rows,nullptr,nullptr);")
+        if main.count("project<cols,false>") != 1 or "q4_probe::split" in main:
+            raise ValueError("Unexpected original-layout dispatch")
+    if balanced:
+        start = main.index("    for(int order=0;order<2;order++)")
+        end = main.index("            const int width=", start)
+        main = main[:start] + """    constexpr int schedule[4][4]={{0,1,3,2},{1,2,0,3},{2,3,1,0},{3,0,2,1}};
+    for(int trial=0;trial<=8;trial++)for(int order=0;order<4;order++){
+        for(int slot=0;slot<4;slot++){
+            const int arm=schedule[order][slot];
+""" + main[end:]
+        main = main.replace("trial == 16", "trial == 8")
     return "".join(lines[:61]) + kernel + body + main
