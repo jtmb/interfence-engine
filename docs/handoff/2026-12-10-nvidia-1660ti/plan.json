@@ -407,6 +407,11 @@
       "id": "DEC-13",
       "text": "Owner (2026-12-11): Qwen4 at 2.1 tok/s decode / 2.2 tok/s prefill is \"not acceptable\"; achieve 30 tok/s decode and 100+ tok/s prefill or record the ceiling. Sweep best was 4.1 decode / 2.7 prefill (4096 ctx); direct engine-native --vram-reserve reached 10.5 decode / 14.9 prefill (4096 ctx, reserve 0) - still ~3x/~7x short. Targets unreachable on this hardware (39.9% experts streamed from disk at floored reserves, PLE 10.7 GiB on drive, RAM pinning cap 5959 MiB). Qwen removed from the offered surface again; Ornith 128K remains the only offered model.",
       "status": "applied"
+    },
+    {
+      "id": "DEC-14",
+      "text": "Owner (2026-12-11) asked to improve Ornith to 70 tok/s decode and 300+ tok/s prefill, tuning the engine if needed. Best-effort sweep: flags flat (prefill 161-167, decode ~42 bench / 41.6-44.2 server), backend-sampling +6%, ngram +4%, draft-simple speculation worse (17.8). Dense Q4_K_M decode ceiling is ~51 tok/s theoretical (288 GB/s / 5.63 GB); prefill ~173 tok/s stock. Targets unreachable without a lower-bit artifact or an MMQ build toolchain (not installed). Offered profile unchanged.",
+      "status": "applied"
     }
   ],
   "open_items": [

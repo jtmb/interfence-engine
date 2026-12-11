@@ -321,6 +321,29 @@ MTP drafting never engaged (`draft_n: 0` in all runs). Artifacts:
 `qwen4-vram768case-result.json`, `qwen4-vram256case-result.json`,
 `qwen4-vram768-result.json` (0-reserve run).
 
+**Ornith tuning toward 70 decode / 300 prefill (owner, 2026-12-11).** Best
+effort exhausted; targets unreachable with this artifact on this card:
+
+| Lever | Prefill tok/s | Decode tok/s |
+| --- | --- | --- |
+| Bench base (ub256) | 166.84 | 42.32 |
+| ub512 / ub1024 / ub2048 | 161.41 / 163.65 / 147.12 | 41.89 / 42.26 / 42.20 |
+| threads 24 / poll 100 / no-host / repack 0 | 166.83 / 161.23 / 167.41 / 166.96 | 42.26 / 41.89 / 42.07 / 41.86 |
+| Server base (direct, 512 tok) | - | 41.61 |
+| Server `--backend-sampling` | - | 44.17 |
+| Server `--spec-type ngram-simple` | - | 43.48 |
+| Server draft-simple (Qwen3.5-0.8B draft, 47% accepted) | 3.39 | 17.79 (rejected, file deleted) |
+
+Decode ceiling is bandwidth: 5.63 GB streamed per token at the measured
+44.7 tok/s is ~252 GB/s of the card's 288 GB/s peak; even 100% efficiency
+caps dense Q4_K_M decode at ~51 tok/s, so 70 requires speculation (tested,
+worse) or a lower-bit artifact (quality tradeoff, not adopted silently).
+Prefill is compute-bound at ~165-173 tok/s on this stock CUDA build; the
+remaining lever is a GTX16 MMQ build, which needs a CUDA toolkit + MSVC
+toolchain that is not installed on this machine. The offered profile is
+unchanged (base flags won every comparison). Artifacts:
+`ornith-tune-*.txt`, `ornith-server-tune-results.json`, `ornith-draft-result.json`.
+
 ## Measured memory and retirement
 
 Captured while loaded and again after each process was stopped
