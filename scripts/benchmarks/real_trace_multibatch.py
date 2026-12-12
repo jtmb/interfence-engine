@@ -14,11 +14,12 @@ def load(batch):
             for p in sorted(batch.glob('trace-*.json'), key=lambda p: int(p.stem.split('-')[1]))]
 
 
-primary = load(batches[0])
-extra = [t for batch in batches[1:] for t in load(batch)]
+loaded = [(batch.name, t) for batch in batches for t in load(batch)]
+assert len({(name, t['index']) for name, t in loaded}) == len(loaded)
+primary = [t for name, t in loaded if name == batches[0].name]
+extra = [t for name, t in loaded if name != batches[0].name]
 assert [t['index'] for t in primary] == list(range(len(primary)))
 assert all(t['settings'] == primary[0]['settings'] for t in primary + extra)
-assert len({(id(t['settings']), t['index']) for t in primary + extra}) == len(primary) + len(extra)
 holdout = {1, 4}
 held_prompts = {t['prompt'] for t in primary if t['index'] in holdout}
 assert not held_prompts & {t['prompt'] for t in extra}, "Extra batch repeats a held-out prompt"
