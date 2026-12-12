@@ -481,7 +481,12 @@ class Controller:
             profile = Path(entry["profile"])
             if file_hash(profile) != entry["profile_sha256"]:
                 return False
-            return profile_in_library(json.loads(profile.read_text("utf-8-sig")), root)
+            extra = self.catalog.get("model_library_extra_roots") or []
+            if not isinstance(extra, list):
+                return False
+            return profile_in_library(
+                json.loads(profile.read_text("utf-8-sig")), root, extra
+            )
         except (OSError, ValueError, KeyError):
             return False
 

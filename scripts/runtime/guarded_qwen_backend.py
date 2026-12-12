@@ -747,6 +747,16 @@ class GuardedQwen:
         self.parent_owner = parent_owner
         self.environment = os.environ.copy()
         self.environment["LLAMA_API_KEY"] = key
+        mapped_host = (self.plan.get("allocation_policy") or {}).get("adapter")
+        if mapped_host == "llamacpp-dio-mapped-host-v1":
+            from allocation_adapters import ADAPTERS
+
+            # only the adapter's exact reviewed variables, nothing inherited or extra
+            if self.plan.get("environment_overrides") != ADAPTERS[mapped_host].environment:
+                raise guard.GuardError("Unreviewed mapped-host process environment")
+            self.environment.update(ADAPTERS[mapped_host].environment)
+        else:
+            self.environment.pop("LLAMA_DIO_MAP_HOST", None)
         if screen9b or ornith9b:
             from agentic9b_runtime import environment_for_plan
 

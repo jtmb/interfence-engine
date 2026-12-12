@@ -65,6 +65,18 @@ LLAMACPP_VARIANTS = {
             'llama.dll': 'e3e7a9f0839cc6f617c4ded9c46bd22e85391253ed431e974d2dfdeec6ba1e0d',
         },
     },
+    # The same build plus the opt-in llamacpp-b13171-dio-map-host.patch (LLAMA_DIO_MAP_HOST=1:
+    # direct I/O for device weights, file-mapped host weights); only llama.dll differs.
+    'b13171-cuda12.4-sm75-maphost': {
+        'exe_sha256': 'e88a53c7fd8918710e64d28aedd8535408ff1e2d98ca0cc14ccd03c5f3236c6a',
+        'toolchain': 'CUDA 12.4 MSVC (sm_75 SASS, MMQ, mapped host weights)',
+        'dll_sha256': {
+            'llama-server-impl.dll': '93e444ef1862e45ff5954016742d9b8873cd9ce9319c41de94d790c8d88532ea',
+            'ggml-cuda.dll': '531bbec77480aeefdf0d345052ce4f1c4cb7e9deb2d43443da5f32e636082561',
+            'llama-common.dll': '63f3756b762a99fc575ac65256a668ef2467acb7531a27f06ae16934903df44e',
+            'llama.dll': '7999b8a8c506102489d9f00349a1ba1447f14ee428e26c905e2d880185ae4f50',
+        },
+    },
 }
 
 
@@ -107,6 +119,8 @@ class ModelDeclaration:
     sidecars: tuple[str, ...] = ()
     engine_args: tuple[str, ...] = ()
     status: str = 'planned_unqualified'
+    # reviewed interactive allocation adapter (allocation_adapters.py); None keeps the saved allocation
+    host_allocation: str | None = None
 
     def __post_init__(self):
         if self.id not in QUANTIZATIONS:
@@ -144,7 +158,7 @@ class ModelDeclaration:
                 'quantization': self.quantization,
                 'artifacts': [artifact.to_json() for artifact in self.artifacts],
                 'sidecars': list(self.sidecars), 'engine_args': list(self.engine_args),
-                'status': self.status}
+                'status': self.status, 'host_allocation': self.host_allocation}
 
 
 MODELS = (
@@ -210,12 +224,15 @@ MODELS = (
         # Shard 2 holds the per-layer embedding table; llama.cpp reads it lazily from the file.
         sidecars=('Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf',),
         # Placement measured on the 6 GB / 16 GB host (IHM Phase 2): the first 28 expert
-        # layers in pageable host RAM, the rest and the q4_0 128K KV on the GPU; direct-I/O
-        # load keeps GPU-bound tensors out of the working set; ubatch 128 bounds prefill RAM.
-        engine_args=('--n-cpu-moe', '28', '--load-mode', 'dio', '--no-host', '--fit', 'off',
-                     '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '128',
+        # layers on the host, the rest and the q4_0 128K KV on the GPU; direct-I/O load keeps
+        # GPU-bound tensors out of the working set; ubatch 128 bounds prefill RAM. Host expert
+        # weights are file-mapped (host_allocation) so residency adapts to free RAM; the model
+        # files live on an SSD (owner exception, 2026-12-12) because pages are re-read on demand.
+        engine_args=('--n-cpu-moe', '28', '--load-mode', 'dio', '--no-host', '--no-op-offload',
+                     '--fit', 'off', '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '128',
                      '--cache-type-k', 'q4_0', '--cache-type-v', 'q4_0'),
         status='planned_unqualified',
+        host_allocation='llamacpp-dio-mapped-host-v1',
     ),
 )
 BY_ID = {model.id: model for model in MODELS}
@@ -548,7 +565,14 @@ def guarded_plan(config, model, port, variant_pins=None):
             if other.filename in shard_paths:
                 shard_argv += ['--shard', str(location)]
     load_mode = rest[rest.index('--load-mode') + 1] if '--load-mode' in rest else 'auto'
+    allocation = {}
+    if model_declaration.host_allocation:
+        # applied by allocation_adapters.prepare_interactive_allocation for interactive loads only
+        allocation['allocation_capabilities'] = {
+            'adapter': model_declaration.host_allocation, 'interactive_default': 'file-backed',
+            'physical_residency_adapter': 'windows-pageable-working-set-v1'}
     return {
+        **allocation,
         'artifact_kind': GUARDED_KINDS[model_declaration.id],
         'model_contract_id': model_declaration.id,
         'runtime_package': variant,

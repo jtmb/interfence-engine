@@ -140,14 +140,16 @@ seek.
   dirs"). It decoded at 36.73 / 35.23 tok/s, prefilled at 128.5 tok/s, and the
   recall answer was correct.
 
-The adopted layout follows from this:
+The layout adopted at the end of Phase 2 kept the primary `-m` shard in the
+owned library and only the lazily read PLE shard on the SSD.
 
-- The primary `-m` shard stays in the owned library, which satisfies the
-  controller's `profile_in_library` check.
-- Only the lazily read PLE shard lives on the SSD at
-  `D:\Codex\strata\models-ssd\unsloth-Qwen4-35B-A3B-GGUF-3260a77d\`.
-- The redundant copies (the PLE shard on F: and the primary shard on D:) were
-  deleted.
+**Superseded by owner decision (2026-12-12, after Phase 2).** Both Qwen4 shards
+live on an SSD at
+`D:\Interfence-data\models\unsloth-Qwen4-35B-A3B-GGUF-3260a77d\`, as a
+documented exception to the F: library rule. The reason: dynamic residency
+re-reads expert pages from the file when RAM is tight, which runs at 3.1 tok/s
+from the HDD against 9.49 tok/s from the SSD (`172851`, `173930`). The F:
+copies were deleted.
 
 Verification of the `--shard` path at launch is part of the controller
 integration (MOD-05, `scripts/runtime/nvidia_models.py`), committed
