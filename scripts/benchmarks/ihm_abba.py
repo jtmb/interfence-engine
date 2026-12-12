@@ -43,6 +43,8 @@ def analyse(positions, target=30.0):
             "rows": [{k: r.get(k) for k in ("prompt", "repeat", "finish", "correct", "prompt_n", "prefill_tps",
                                             "predicted_n", "decode_tps")} for r in rows],
             "load_s": report.get("load_s"), "min_available_mib": (report.get("min_available_bytes") or 0) // 2**20,
+            "admission_available_mib": (report.get("admission_available_bytes") or 0) // 2**20,
+            "residency_adjustments": (report.get("residency") or {}).get("verified_adjustments"),
         })
     for arm in ("A", "B"):
         mine = [p for p in out["positions"] if p["arm"] == arm]
@@ -85,6 +87,8 @@ def main(argv=None):
     p.add_argument("--recall-tokens", type=int, default=4000)
     p.add_argument("--wait-quiet-minutes", type=float, default=90)
     p.add_argument("--admit-ram-mib", type=int, default=6500)
+    p.add_argument("--residency", action="store_true",
+                   help="attach the saved-policy owned working-set control to every position (both arms)")
     p.add_argument("server_args", nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
     exes = {"A": a.exe_a, "B": a.exe_b}
@@ -93,7 +97,8 @@ def main(argv=None):
         args = ["--name", f"{a.name}-p{index + 1}-{arm}", "--exe", str(exes[arm]), "--model", str(a.model),
                 "--ctx", "131072", "--prompts", "arith,code", "--recall-tokens", str(a.recall_tokens),
                 "--repeat", str(a.repeat), "--wait-quiet-minutes", str(a.wait_quiet_minutes),
-                "--admit-ram-mib", str(a.admit_ram_mib), "--request-timeout", "1800", *a.server_args]
+                "--admit-ram-mib", str(a.admit_ram_mib), "--request-timeout", "1800",
+                *(["--residency"] if a.residency else []), *a.server_args]
         try:
             report = ihm_screen.main(args)
         except SystemExit as exc:
@@ -103,7 +108,8 @@ def main(argv=None):
     print(json.dumps({"arms": result["arms"], "paired_geometric_ratio_b_over_a": result["paired_geometric_ratio_b_over_a"],
                       "decision": result["decision"],
                       "positions": [{k: p[k] for k in ("position", "arm", "run_id", "stopped", "all_correct",
-                                                       "pooled_decode_tps")} for p in result["positions"]]}, indent=2))
+                                                       "pooled_decode_tps", "admission_available_mib",
+                                                       "residency_adjustments")} for p in result["positions"]]}, indent=2))
     return result
 
 

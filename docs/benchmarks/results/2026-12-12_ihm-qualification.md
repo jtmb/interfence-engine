@@ -49,6 +49,39 @@ catalog entry `qwen4-35b-a3b-ud-iq1s-ihm-128k`. It must answer correctly
 through the controller and through OpenCode's `interfence-engine` provider,
 then unload and retire.
 
+## Amendment 1 (2026-12-12, committed before any qualification position ran)
+
+Owner decisions on 2026-12-12 changed what ships, so the candidate changes
+before the first position runs. The original predeclaration above stays as
+written.
+
+- **No quiet-window wait.** The owner rejected waiting for free RAM. Each
+  position is admitted immediately with at least 2,048 MiB available, the saved
+  physical-residency headroom target. The 200 MiB floor and the saved commit
+  stop are unchanged. Available RAM at admission is reported for every
+  position.
+- **Candidate (B):** the shipped MOD-05 configuration. This is build
+  `b13171-cuda12.4-sm75-maphost` (`llama-server.exe` `e88a53c7...`, `llama.dll`
+  `7999b8a8...`) with the reviewed adapter `llamacpp-dio-mapped-host-v1`
+  environment (`LLAMA_DIO_MAP_HOST=1`, `GGML_CUDA_REGISTER_HOST=0`). Host expert
+  weights are file-mapped, and the saved-policy owned working-set control is
+  attached (`--residency`).
+- **Control (A):** the upstream `b13171` CUDA 12.4 release (`llama-server.exe`
+  `8f3d4c00...`). It uses the identical environment, arguments and residency
+  control. Upstream does not read `LLAMA_DIO_MAP_HOST`, so its host experts
+  stay private copies.
+- **Model files:** both shards are on the D: SSD at
+  `D:\Interfence-data\models\unsloth-Qwen4-35B-A3B-GGUF-3260a77d\`, under the
+  owner's exception. `--shard` is no longer needed because the shards are
+  co-located.
+- **Profile:** the canonical MOD-05 arguments now include `--no-op-offload`.
+  Both arms run with it.
+- **Decision rule unchanged.** It applies to "when RAM allows", as the owner
+  defined it: qualification needs every candidate position at ≥30 tok/s,
+  correct, and not stopped. A candidate position below 30 tok/s because RAM
+  fell short of full residency does not qualify, and is reported with its
+  available RAM.
+
 ## Results
 
 Pending.
