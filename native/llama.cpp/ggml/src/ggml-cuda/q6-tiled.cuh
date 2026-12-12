@@ -4,29 +4,26 @@
 //
 // A converted tensor keeps one resident copy. Each 64-block tile is 13440
 // bytes: ql (8192), qh (4096), scales (1024), half factors (128).
+// Conversion runs only when q6_tiled_convert is called, and a reader must
+// select the tiled dot for the same tensor.
 
 #include "common.cuh"
 
 #include <mutex>
 #include <unordered_set>
 
-static std::mutex & q6_tiled_mutex() {
-    static std::mutex value;
-    return value;
-}
-
-static std::unordered_set<const void *> & q6_tiled_registry() {
-    static std::unordered_set<const void *> value;
-    return value;
-}
+// Inline variables keep one registry per program, not one per TU.
+inline std::mutex q6_tiled_mutex;
+inline std::unordered_set<const void *> q6_tiled_registry;
 
 static bool q6_tiled_contains(const void * data) {
-    std::lock_guard<std::mutex> lock(q6_tiled_mutex());
-    return q6_tiled_registry().count(data) != 0;
+    std::lock_guard<std::mutex> lock(q6_tiled_mutex);
+    return q6_tiled_registry.count(data) != 0;
 }
 
 // One CTA owns one complete tile. No cross-CTA reads.
 static __global__ void q6_k_transpose_tiles(unsigned short * data) {
+    static_assert(sizeof(block_q6_K) == 210, "Q6_K tile layout assumes 210-byte blocks");
     constexpr int words = 64*105;
     __shared__ unsigned short tile[words];
     data += blockIdx.x*words;
@@ -43,9 +40,12 @@ static __global__ void q6_k_transpose_tiles(unsigned short * data) {
     }
 }
 
-// Convert a weight tensor once the loader delivered it whole.
+// Convert a weight tensor once the loader delivered it whole. The caller
+// must order the stream before any reader runs, and must route every
+// reader of this tensor through the tiled dot.
 static bool q6_tiled_convert(const ggml_tensor * tensor, size_t offset, size_t size, cudaStream_t stream) {
-    if (tensor->type != GGML_TYPE_Q6_K || offset != 0 || size != ggml_nbytes(tensor)) {
+    if (tensor->type != GGML_TYPE_Q6_K || tensor->view_src != nullptr ||
+        offset != 0 || size != ggml_nbytes(tensor)) {
         return false;
     }
     if (tensor->buffer == nullptr ||
@@ -56,9 +56,16 @@ static bool q6_tiled_convert(const ggml_tensor * tensor, size_t offset, size_t s
     if (blocks == 0 || blocks % 64 != 0) {
         return false;
     }
+    {
+        std::lock_guard<std::mutex> lock(q6_tiled_mutex);
+        if (q6_tiled_registry.count(tensor->data) != 0) {
+            return false;
+        }
+    }
     q6_k_transpose_tiles<<<blocks/64, 256, 0, stream>>>((unsigned short *) tensor->data);
     CUDA_CHECK(cudaGetLastError());
-    std::lock_guard<std::mutex> lock(q6_tiled_mutex());
-    q6_tiled_registry().insert(tensor->data);
+    CUDA_CHECK(cudaStreamSynchronize(stream));
+    std::lock_guard<std::mutex> lock(q6_tiled_mutex);
+    q6_tiled_registry.insert(tensor->data);
     return true;
 }
