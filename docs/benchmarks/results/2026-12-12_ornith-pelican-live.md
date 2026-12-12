@@ -43,6 +43,27 @@ other shapes, and reported no console errors. A screenshot was shown
 to the user. The raw answers, JSON and timing files stay in the private
 artifact directory `artifacts/nvidia-1660ti/2026-12-12_pelican-live/`.
 
+## Long-context recall
+
+A needle (`ZX-4471-QK`) was placed at 85% depth in a synthetic log
+haystack and the prompt asked for just the code.
+
+| Prompt tokens | Context | Result |
+|---:|---|---|
+|28,741 (128,133 chars)|32K prompt|Reasoning found ZX-4471-QK, but 256 output tokens ran out before the answer|
+|28,741, 28,737 cached|same prompt again|Answered `ZX-4471-QK`, finish stop, 189 completion tokens, 39.375 s|
+
+So recall works at 28.7K prompt tokens with the needle at 85% depth,
+and KV prefix reuse works (only 4 prompt tokens uncached).
+
+Near-filled 128K recall cannot complete through the current
+controller. A 440,169-character prompt prefill ran at about 100 tok/s
+and was cancelled after 59,904 of its tokens by the proxy's fixed
+600 s backend timeout (`model_controller.py` proxy request). A
+near-filled 128K prefill needs roughly 1100 s. Raising that timeout,
+or reaching over about 183 tok/s prefill, is required before the 128K
+acceptance check can run.
+
 ## Limits
 
 One request per condition, no repeats, no near-filled 128K recall
