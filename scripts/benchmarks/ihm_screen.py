@@ -71,7 +71,7 @@ def performance_info():
 
 
 def saved_residency_policy():
-    """The saved interactive guard values (read-only), as used by the controller's residency control."""
+    """The saved interactive guard values (read-only); documented defaults when none are saved."""
     import interactive_guard_settings
     return interactive_guard_settings.load()["values"]
 
@@ -106,9 +106,9 @@ def recall_prompt(tokens_target):
 
 
 class Watchdog(threading.Thread):
-    def __init__(self, process, floor_bytes, residency_policy=None):
+    def __init__(self, process, floor_bytes, residency_policy=None, commit_floor_bytes=0):
         super().__init__(daemon=True)
-        self.process, self.floor = process, floor_bytes
+        self.process, self.floor, self.commit_floor = process, floor_bytes, commit_floor_bytes
         self.residency = None
         self.residency_error = None
         if residency_policy is not None:
@@ -153,10 +153,17 @@ class Watchdog(threading.Thread):
                     self.residency.observe(sample, {"wset": rss}, now)
                 except Exception as exc:  # report, keep the RAM stop guard running
                     self.residency_error = repr(exc)
+            reason = None
             if now - last >= 1.0:
                 self.timeline.append((round(now, 1), available // MIB, (private or 0) // MIB, (rss or 0) // MIB))
                 last = now
+                if listening(CONTROLLER_BACKEND_PORT):
+                    reason = "controller_backend_started"  # one model server at a time
             if available < self.floor:
+                reason = "ram_floor"
+            elif perf and self.commit_floor and (perf["CommitLimit"] - perf["CommitTotal"]) * MIB < self.commit_floor:
+                reason = "commit_floor"
+            if reason:
                 self.process.kill()
                 holders = []
                 for other in psutil.process_iter(["pid", "name"]):
@@ -166,7 +173,9 @@ class Watchdog(threading.Thread):
                         continue
                     if held > 400 * MIB:
                         holders.append((other.info["pid"], other.info["name"], held // MIB))
-                self.tripped = {"available_bytes": available, "at_s": round(time.time() - self.start_time, 1),
+                self.tripped = {"reason": reason, "available_bytes": available,
+                                "commit_headroom_mib": (perf["CommitLimit"] - perf["CommitTotal"]) if perf else None,
+                                "at_s": round(time.time() - self.start_time, 1),
                                 "last_10s": list(self.ring),
                                 "server_private_mib": (private or 0) // MIB,
                                 "large_private_holders_mib": sorted(holders, key=lambda h: -h[2])[:8]}
@@ -211,11 +220,23 @@ def main(argv=None):
     a = p.parse_args(argv)
     server_args = [x for x in a.server_args if x != "--"]
 
+    saved = saved_residency_policy()
+    if a.floor_ram_mib * MIB < saved["ram_stop_bytes"]:
+        raise SystemExit("--floor-ram-mib is below the saved interactive RAM stop; guards are never weakened")
+    if a.admit_ram_mib < a.floor_ram_mib:
+        raise SystemExit("--admit-ram-mib must be at least the RAM floor")
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     out = require_owned(ensure_owned_root() / "ihm-phase2" / f"{stamp}_{a.name}")
     out.mkdir(parents=True)
     report = {"name": a.name, "run_id": out.name, "exe": str(a.exe), "model": str(a.model), "ctx": a.ctx,
-              "server_args": server_args, "prompts": [], "stopped_by_guard": None}
+              "server_args": server_args, "prompts": [], "stopped_by_guard": None,
+              "guards": {"ram_floor_bytes": a.floor_ram_mib * MIB, "admission_bytes": a.admit_ram_mib * MIB,
+                         "commit_floor_bytes": saved["commit_stop_bytes"],
+                         "saved_ram_stop_bytes": saved["ram_stop_bytes"],
+                         "controller_backend_port_watched": CONTROLLER_BACKEND_PORT,
+                         "wait_quiet_minutes": a.wait_quiet_minutes, "residency": a.residency},
+              "environment": {k: os.environ.get(k) for k in ("LLAMA_LAZY_RELEASE", "CUDA_CACHE_MAXSIZE")},
+              "correctness_check": "regex on the final answer (code is not executed)"}
 
     if listening(CONTROLLER_BACKEND_PORT) or listening(a.port):
         report["refused"] = "a model server port is already listening"
@@ -251,12 +272,12 @@ def main(argv=None):
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     policy = None
     if a.residency:
-        policy = saved_residency_policy()
+        policy = saved
         report["residency_policy"] = {k: policy[k] for k in (
             "ram_stop_bytes", "commit_stop_bytes", "pressure_headroom_margin_bytes", "pressure_settle_seconds",
             "physical_residency_headroom_bytes", "physical_residency_minimum_working_set_bytes")}
         report["residency_note"] = "paging counters not sampled (pages_input/output passed as 0)"
-    dog = Watchdog(proc, a.floor_ram_mib * MIB, policy)
+    dog = Watchdog(proc, a.floor_ram_mib * MIB, policy, commit_floor_bytes=saved["commit_stop_bytes"])
     dog.start()
     try:
         while True:

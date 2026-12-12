@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'benchmarks'))
 import ihm_screen  # noqa: E402
@@ -35,6 +36,35 @@ class WatchdogTests(unittest.TestCase):
         finally:
             if child.poll() is None:
                 child.kill()
+
+    def test_stop_reasons_ram_commit_and_controller_backend(self):
+        cases = [dict(floor_bytes=2**62, expect='ram_floor'),
+                 dict(floor_bytes=1, commit_floor_bytes=2**62, expect='commit_floor')]
+        for case in cases:
+            expect = case.pop('expect')
+            child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+            try:
+                dog = ihm_screen.Watchdog(child, **case)
+                dog.start()
+                dog.join(10)
+                self.assertEqual(dog.tripped['reason'], expect)
+                self.assertIsNotNone(child.wait(10))
+            finally:
+                if child.poll() is None:
+                    child.kill()
+        with socket.socket() as backend:
+            backend.bind(('127.0.0.1', 0))
+            backend.listen(1)
+            child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+            try:
+                with unittest.mock.patch.object(ihm_screen, 'CONTROLLER_BACKEND_PORT', backend.getsockname()[1]):
+                    dog = ihm_screen.Watchdog(child, floor_bytes=1)
+                    dog.start()
+                    dog.join(10)
+                self.assertEqual(dog.tripped['reason'], 'controller_backend_started')
+            finally:
+                if child.poll() is None:
+                    child.kill()
 
     def test_records_timeline_without_tripping_above_floor(self):
         child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(3)'])
@@ -87,6 +117,12 @@ class AdmissionTests(unittest.TestCase):
                     os.environ.pop('INTERFENCE_ARTIFACT_ROOT')
                 else:
                     os.environ['INTERFENCE_ARTIFACT_ROOT'] = old
+
+    def test_refuses_a_floor_below_the_saved_ram_stop(self):
+        with self.assertRaises(SystemExit) as caught:
+            ihm_screen.main(['--name', 'refusal', '--exe', 'missing.exe', '--model', 'missing.gguf',
+                             '--floor-ram-mib', '1'])
+        self.assertIn('never weakened', str(caught.exception))
 
     def test_refuses_below_admission_ram(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get('STRATA_TEST_TMP')) as root:

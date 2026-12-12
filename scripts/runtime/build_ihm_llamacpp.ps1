@@ -5,11 +5,21 @@
 param(
     [string]$Tag = 'b13171',
     [string]$Commit = '88405c1afe4557e6e90e078650d94d61a3a568aa',
-    [string]$InstallRoot = 'F:\Strata-data\install',
+    # where reviewed engine packages are installed, e.g. <your-drive>\Strata-data\install
+    [string]$InstallRoot = $env:INTERFENCE_INSTALL_ROOT,
     [string]$CudaArch = '75-real',
     [int]$Jobs = 3
 )
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($InstallRoot)) { throw 'Pass -InstallRoot or set INTERFENCE_INSTALL_ROOT' }
+
+# git's stderr must not become a terminating error (Windows PowerShell 5.1); only the exit code decides
+function Invoke-GitQuiet([string[]]$GitArgs) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & git @GitArgs 2>&1 | Out-Null; return $LASTEXITCODE } finally { $ErrorActionPreference = $previous }
+}
+
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $artifacts = if ($env:INTERFENCE_ARTIFACT_ROOT) { $env:INTERFENCE_ARTIFACT_ROOT } else { Join-Path $repo 'artifacts' }
 $work = Join-Path $artifacts "build-llamacpp-$Tag-sm75"
@@ -26,11 +36,9 @@ if ($head -ne $Commit) { throw "source commit $head is not the pinned $Commit" }
 # IHM patches: opt-in at runtime (environment variables), default behaviour unchanged
 $patches = @(Get-ChildItem (Join-Path $PSScriptRoot 'patches') -Filter "llamacpp-$Tag-*.patch" -ErrorAction SilentlyContinue)
 foreach ($patch in $patches) {
-    git -C $src apply --reverse --check $patch.FullName 2>$null
-    if ($LASTEXITCODE -eq 0) { continue }  # already applied
-    git -C $src apply --check $patch.FullName
-    if ($LASTEXITCODE) { throw "patch does not apply: $($patch.Name)" }
-    git -C $src apply $patch.FullName
+    if ((Invoke-GitQuiet @('-C', $src, 'apply', '--reverse', '--check', $patch.FullName)) -eq 0) { continue }  # already applied
+    if ((Invoke-GitQuiet @('-C', $src, 'apply', '--check', $patch.FullName)) -ne 0) { throw "patch does not apply: $($patch.Name)" }
+    if ((Invoke-GitQuiet @('-C', $src, 'apply', $patch.FullName)) -ne 0) { throw "patch failed: $($patch.Name)" }
 }
 
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -latest -property installationPath
