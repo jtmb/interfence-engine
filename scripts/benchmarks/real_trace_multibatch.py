@@ -10,13 +10,18 @@ batches = [Path(p) for p in sys.argv[1:]]
 
 
 def load(batch):
-    return [json.loads(p.read_text(encoding='utf-8')) for p in sorted(batch.glob('trace-*.json'))]
+    return [json.loads(p.read_text(encoding='utf-8'))
+            for p in sorted(batch.glob('trace-*.json'), key=lambda p: int(p.stem.split('-')[1]))]
 
 
 primary = load(batches[0])
 extra = [t for batch in batches[1:] for t in load(batch)]
-assert [t['index'] for t in primary] == list(range(6))
+assert [t['index'] for t in primary] == list(range(len(primary)))
+assert all(t['settings'] == primary[0]['settings'] for t in primary + extra)
+assert len({(id(t['settings']), t['index']) for t in primary + extra}) == len(primary) + len(extra)
 holdout = {1, 4}
+held_prompts = {t['prompt'] for t in primary if t['index'] in holdout}
+assert not held_prompts & {t['prompt'] for t in extra}, "Extra batch repeats a held-out prompt"
 train = [t for t in primary if t['index'] not in holdout] + extra
 test = [t for t in primary if t['index'] in holdout]
 
