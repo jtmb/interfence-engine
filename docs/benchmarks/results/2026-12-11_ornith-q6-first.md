@@ -60,21 +60,22 @@ archived outputs and matched every guard endpoint.
 |3|O|423.4140 / 433.1313|25.9682 / 35.5918|
 
 A populated cache removes most of the first-call cost for both arms.
-It does not help T: both test pairings put T 10.5488 ms behind at the
-prompt boundary and 9.4435 ms behind at decode, against the same
-binary and identical inputs. This is consistent with conversion
-taking about 10.7 ms while the first tiled projections recover only
-a fraction of a millisecond. The T penalty is therefore not JIT
-attributable, and no startup gain is established. Retain this result;
-a conversion can only pay back if it overlaps data loading or is
-amortized over many decode steps.
+It does not help T: in both test pairings T was behind at the prompt
+boundary (9.5863 ms for T1/O0, 10.5488 ms for T2/O3) and at decode
+(8.6032 and 9.4435 ms), against the same binary and identical inputs.
+This is consistent with conversion taking about 10.7 ms while the
+first tiled projections recover only a fraction of a millisecond.
+The T penalty is therefore not JIT attributable, and no startup gain
+is established. Retain this result; a conversion can only pay back
+if it overlaps data loading or is amortized over many decode steps.
 
 ## Checks
 
 Both O and T produced the archived selected-prompt hash
 `cd7c6127...dd5db7` (3,529,216 floats) and decode hash `24c8844d...31c64`
 (416,256 floats). Full-bank checks passed after each process; minimum
-free GPU memory was 3270 MiB (1024 floor). Controller unloaded with
+free GPU memory observed was 3262 MiB, and 3270 MiB was the post-bank
+value (1024 floor). Controller unloaded with
 131072 configuration and unchanged watchdog digest at every boundary.
 
 - CUDA SHA-256 `9890c16d08976273515680b1825b1d6025046de05347bfe4e0258a01b82fcb44`
