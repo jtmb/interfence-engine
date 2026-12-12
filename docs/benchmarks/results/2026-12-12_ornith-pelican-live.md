@@ -60,9 +60,17 @@ Near-filled 128K recall cannot complete through the current
 controller. A 440,169-character prompt prefill ran at about 100 tok/s
 and was cancelled after 59,904 of its tokens by the proxy's fixed
 600 s backend timeout (`model_controller.py` proxy request). A
-near-filled 128K prefill needs roughly 1100 s. Raising that timeout,
-or reaching over about 183 tok/s prefill, is required before the 128K
-acceptance check can run.
+near-filled 128K prefill needs roughly 1100 s.
+
+Chunked prefilling, using the server's KV prefix cache, got further:
+32,901 prompt tokens in 250.156 s, then 65,787 (32,641 cached) in
+467.125 s, then a final request that the 600 s proxy timeout cancelled
+at 96,247 of about 98K tokens, with prefill down to 50.6 tok/s at that
+depth. A retry immediately after was stopped by the allocation guard's
+physical RAM early-stop limit; that stop retired through the supported
+resource path and the marker is gone. Raising the proxy timeout, or a
+faster prefill, is required before the 128K acceptance check can run.
+The guard stops are preserved in the runtime session logs.
 
 ## Limits
 
