@@ -118,11 +118,38 @@ class AdmissionTests(unittest.TestCase):
                 else:
                     os.environ['INTERFENCE_ARTIFACT_ROOT'] = old
 
+    SAVED = {'ram_stop_bytes': 200_000_000, 'commit_stop_bytes': 200_000_000}
+
     def test_refuses_a_floor_below_the_saved_ram_stop(self):
+        with unittest.mock.patch.object(ihm_screen, 'saved_residency_policy', return_value=dict(self.SAVED)):
+            with self.assertRaises(SystemExit) as caught:
+                ihm_screen.main(['--name', 'refusal', '--exe', 'missing.exe', '--model', 'missing.gguf',
+                                 '--floor-ram-mib', '1'])
+        self.assertIn('never weakened', str(caught.exception))
+
+    def test_refuses_the_controller_backend_port(self):
         with self.assertRaises(SystemExit) as caught:
             ihm_screen.main(['--name', 'refusal', '--exe', 'missing.exe', '--model', 'missing.gguf',
-                             '--floor-ram-mib', '1'])
-        self.assertIn('never weakened', str(caught.exception))
+                             '--port', str(ihm_screen.CONTROLLER_BACKEND_PORT)])
+        self.assertIn('private backend port', str(caught.exception))
+
+    def test_refuses_when_commit_headroom_is_below_the_saved_stop(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get('STRATA_TEST_TMP')) as root:
+            old = os.environ.get('INTERFENCE_ARTIFACT_ROOT')
+            os.environ['INTERFENCE_ARTIFACT_ROOT'] = root
+            try:
+                saved = dict(self.SAVED, commit_stop_bytes=2**62)
+                with unittest.mock.patch.object(ihm_screen, 'saved_residency_policy', return_value=saved), \
+                        unittest.mock.patch.object(ihm_screen, 'listening', return_value=False):
+                    with self.assertRaises(SystemExit) as caught:
+                        ihm_screen.main(['--name', 'refusal', '--exe', 'missing.exe', '--model', 'missing.gguf',
+                                         '--port', '1'])
+                self.assertIn('commit headroom', str(caught.exception))
+            finally:
+                if old is None:
+                    os.environ.pop('INTERFENCE_ARTIFACT_ROOT')
+                else:
+                    os.environ['INTERFENCE_ARTIFACT_ROOT'] = old
 
     def test_refuses_below_admission_ram(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get('STRATA_TEST_TMP')) as root:

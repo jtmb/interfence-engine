@@ -16,7 +16,7 @@ the answers. Every run, including every failure, is listed in
 | Model storage | Screening used the D: SSD for both shards. The final layout is in [Storage](#storage). |
 | Engine A | Upstream llama.cpp `b13171` Windows CUDA 12.4 release. Hash-verified (`eeb76673...`, cudart `8c79a9b2...`). |
 | Engine B | The same pinned source (`88405c1a`), built by [`build_ihm_llamacpp.ps1`](../../../scripts/runtime/build_ihm_llamacpp.ps1). Native `75-real` SASS, `GGML_CUDA_FORCE_MMQ=ON`, plus the opt-in [lazy-release patch](../../../scripts/runtime/patches/llamacpp-b13171-lazy-release.patch). Executable `e88a53c7...`. The patch was applied to the source before `llama.dll` was compiled. That build ran before the script gained its patch step, so `build-manifest.json` records the patch afterwards, with its SHA-256 and the `LLAMA_LAZY_RELEASE` string found in `llama.dll` `e3e7a9f0...`. |
-| Runner | [`ihm_screen.py`](../../../scripts/benchmarks/ihm_screen.py). Isolated port 18082. Refuses if 19082 or 18082 is already serving, and stops its server if 19082 starts serving mid-run. Admission check. Watchdog stops the server below the RAM floor (default 200 MiB; refused if below the saved interactive `ram_stop_bytes`) or the saved commit stop. Records a 10 s ring of system memory counters. Optional quiet-window admission. Optional saved-policy working-set control. Runs made with the runner as revised after review also record the effective guards and `LLAMA_LAZY_RELEASE` / `CUDA_CACHE_MAXSIZE` in `result.json`. Every run listed here predates that revision and records neither; for these the release setting is stated in the run name and in this record (off unless the name says `release`). |
+| Runner | [`ihm_screen.py`](../../../scripts/benchmarks/ihm_screen.py). Isolated port 18082; refuses 19082 as its own port. Refuses if 19082 or 18082 is already serving, and stops its server if 19082 starts serving mid-run (checked once per second). Refuses admission when commit headroom is below the saved commit stop. Admission check. Watchdog stops the server below the RAM floor (default 200 MiB; refused if below the saved interactive `ram_stop_bytes`) or the saved commit stop. Records a 10 s ring of system memory counters. Optional quiet-window admission. Optional saved-policy working-set control. Runs made with the runner as revised after review also record the effective guards and `LLAMA_LAZY_RELEASE` / `CUDA_CACHE_MAXSIZE` in `result.json`. Every run listed here predates that revision and records neither; for these the release setting is stated in the run name and in this record (off unless the name says `release`). |
 | Requests | Temperature 0, top-k 1, seed 42, thinking on, reasoning budget 1536. Frozen prompts: arithmetic (`391`), `is_prime` code, and a synthetic log haystack with the code `ZX-4471-QK` at 70% depth. Correctness is a regex on the final answer: the exact number, the needle, or a `def is_prime(n` signature. The code is not executed. |
 
 ## Findings, in the order they were found
@@ -82,6 +82,7 @@ shard is on the F: HDD. VRAM in use, including the desktop:
 
 | Configuration | VRAM in use (MiB) |
 |---|---:|
+| Engine A, split 28 at 8K | 5,031 |
 | Engine A, split 23 at 8K | 5,719-5,745 |
 | Engine A at 131,072 | 5,795 |
 | Engine B at 131,072 | 5,795-5,822 |
@@ -113,8 +114,10 @@ spikes outside the engine:
 - **`120015`** (32K): ran on the runner before it had the ring buffer, so it
   has no fast samples. Its attribution to an external spike is inferred from
   the same timing (server working set flat, then a sudden drop).
-- **`122224`** (64K, quiet-window admission): commit rose about 0.6 GiB in 1 s
-  at 18,445 prompt tokens. `SearchFilterHost.exe` held 702 MiB at the trip.
+- **`122224`** (64K, quiet-window admission): commit rose about 0.9 GiB in 1 s
+  (30,198 MiB at 194.77 s, 31,146 MiB at 195.77 s) and about 1.5 GiB over
+  3.8 s, at 18,445 prompt tokens. `SearchFilterHost.exe` held 702 MiB at the
+  trip.
 
 The same 32K configuration passed in `121122` once no spike coincided. The
 failure mode is coincidence with other workloads on a 16 GB machine, not the
@@ -161,7 +164,8 @@ requirement.
 - **Short to 32K depth: met in screening.** At 131,072 configured context,
   decode is at least 30 tok/s at every depth that completed, with correct
   answers:
-  - 35.2-41.5 tok/s up to 4.9K tokens.
+  - 33.9-41.5 tok/s up to 4.9K tokens. The low end is two short arithmetic
+    answers: 33.94 in `114435` and 35.04 in `110134`.
   - 32.4 tok/s at 19.3K tokens.
   - 31.6 tok/s at 31.9K tokens.
 

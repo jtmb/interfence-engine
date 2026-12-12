@@ -220,6 +220,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     server_args = [x for x in a.server_args if x != "--"]
 
+    if a.port == CONTROLLER_BACKEND_PORT:
+        raise SystemExit("--port must not be the controller's private backend port")
     saved = saved_residency_policy()
     if a.floor_ram_mib * MIB < saved["ram_stop_bytes"]:
         raise SystemExit("--floor-ram-mib is below the saved interactive RAM stop; guards are never weakened")
@@ -258,6 +260,12 @@ def main(argv=None):
     available = psutil.virtual_memory().available
     report["admission_available_bytes"] = available
     report["vram_before_mib"] = vram_used_mib()
+    perf = performance_info()
+    report["admission_commit_headroom_mib"] = (perf["CommitLimit"] - perf["CommitTotal"]) if perf else None
+    if perf and (perf["CommitLimit"] - perf["CommitTotal"]) * MIB < saved["commit_stop_bytes"]:
+        report["refused"] = "commit headroom below the saved commit stop"
+        (out / "result.json").write_text(json.dumps(report, indent=2))
+        raise SystemExit(report["refused"])
     if available < a.admit_ram_mib * MIB:
         report["refused"] = "available RAM below admission"
         (out / "result.json").write_text(json.dumps(report, indent=2))
