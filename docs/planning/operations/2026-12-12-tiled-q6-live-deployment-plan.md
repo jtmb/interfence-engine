@@ -1,72 +1,106 @@
 # Plan: qualify the exact tiled Q6_K reader live
 
-Subtask `mxkh87xe-13r-ppwzpc`. This is a plan, not a result. It exists
-so the only remaining path to a live gain has a reviewed sequence
-before any installed runtime is touched.
+Subtask `mxkh87xe-13r-ppwzpc`. A plan, not a result. An independent review
+of the first version requested changes; this version resolves them. No
+installed runtime has been touched.
 
-## Why
+## What is actually established
 
-The tiled Q6_K MMVQ reader is byte-exact against serial width-one calls
-and the original layout in every synthetic test, including the
-serial-exact four-warp width-eight configuration (13.805% and 13.814%
-faster) and the combined projection/attention/GDN fixture (exact, no
-timing gain versus aligned planes). None of it has ever run in the
-installed server. Live decode is about 19-20 tok/s on long generations,
-and telemetry shows the GPU fully occupied at 4% memory utilization,
-so exact arithmetic savings are the only lever left inside the base
-model's constraints.
+- The tiled Q6_K MMVQ dot is byte-exact against the original layout on
+  one quantized matrix at width one, two and eight, and at width eight it
+  was also exact against eight serial width-one calls under the generic
+  four-warp table (`2026-12-11_ornith-q6-w8.md`,
+  `2026-12-11_ornith-q6-w8-generic.md`).
+- A tiled MMQ loader matched dense MMQ bytes in 72 calls, slightly
+  faster at width 20 and 0.009%/0.331% slower at width 64
+  (`2026-12-11_ornith-q6-prefill.md`).
+- In the combined projection/attention/GDN fixture the tiled reader was
+  exact against the serial oracle but showed no timing gain versus
+  aligned planes (`2026-12-11_ornith-q6-stack-tiled.md`).
+- A selected-output mixed run was rejected: reverse medians rose 0.13%
+  and 0.96% (`2026-12-11_ornith-q6-selected.md`).
 
-## Pieces
+So the exact change that passed every matched gate is the width-one and
+width-eight synthetic projection screen, not the whole stack.
 
-1. **Native port.** Add the tiled Q6_K dot beside `vec_dot_q6_K_q8_1`
-   in the vendored CUDA source, selected by a runtime flag, with the
-   original path byte-identical when the flag is off. Reuse the
-   verified mapping: ql at `local*128`, qh at `8192 + local*64`,
-   scales at `12288 + local*16`, factor at `13312 + 2*local`, tile
-   13,440 bytes per 64 blocks.
-2. **Conversion at upload.** Convert Q6_K blocks in place when the
-   loader copies them to the device (`ggml_backend_cuda_set_tensor_async`
-   and the synchronous `set_tensor` path), only for whole owned tiles and
-   only after all bytes arrive. No second resident bank. Preserve the
-   original GGUF file bytes; the mapping is reversible.
-3. **Consumer exclusions.** GET_ROWS (the embedding table) and any
-   cuBLAS fallback or non-MMVQ Q6_K consumer must keep the original
-   layout. Convert only tensors whose readers are all tiled-aware.
-4. **Prefill.** Widths above eight use MMQ, which reads the original
-   layout. Either keep those tensors unconverted or convert around the
-   MMQ call; the earlier prefill screens found no gain for tiled MMQ, so
-   the simplest exact choice is to convert only for MMVQ widths and
-   restore before MMQ. This decision needs its own measurement.
-5. **Build and package.** Build the CUDA backend for sm_75 with PTX
-   fallback, install it as a new backend version, and record hashes.
-   This is a deployment artifact and needs owner approval.
-6. **Activation and acceptance.** Activate through the controller's
-   supported backend-update path with rollback available. Then run the
-   matched Pelican benchmark: same prompt, seed 42, default sampler,
-   byte-identical output required, median of at least three resident
-   samples compared with the current 18.94-20.13 tok/s baseline. Any
-   regression, any output difference or any guard stop means rollback and
-   no promotion.
+## Expected size, honestly bounded
 
-## Expected size
+At width one the tiled reader saved 0.1911 ms of a 7.3130 ms Q6_K pass.
+Q6_K is about 7.7 ms of 21.7 ms projection time, and a token at 20 tok/s
+takes about 50 ms, so the saving is under 1% of projection time and about
+0.4% end to end. At width eight the batch saving was about 1.0 ms per
+eight tokens, about 0.13 ms per token if every token were verified.
+Realistic bound: at most 1%, and possibly no measurable change. The goal
+is exact coexistence and measurement, not a large gain.
 
-The Q6_K projections are about 7.5 ms of roughly 21.6 ms of width-one
-projection time, and the tiled reader saved 2.61% of that stack at width
-one, so the end-to-end gain is expected to be a few percent at most. It
-will not reach 60 tok/s. It is the only exact change that has passed
-every matched gate so far.
+Telemetry shows the card fully occupied during a 28.7K-token prefill at
+4% memory utilization, while an earlier decode sample read 44% memory
+utilization. At 20 tok/s decode streams about 5.5 GB per token, roughly
+110 GB/s or 38% of nominal bandwidth. So arithmetic is a plausible
+lever, not the proven only lever, and this plan does not claim it is.
+
+## Design
+
+1. **Per-tensor selection, not one flag.** Each device tensor carries a
+   layout attribute (original or tiled). The MMVQ launch reads it for its
+   exact tensor. Converted and unconverted tensors coexist safely. A
+   tensor is converted only when its block count is a multiple of 64 and
+   its data pointer is tile aligned; a view with a non-aligned offset is
+   left original. There is no mixed tensor: either all its blocks are
+   converted or none are.
+2. **All Q6_K consumers of a converted tensor must be tiled-aware.**
+   MMVQ is (proven). MMQ's Q6_K loader is made tiled-aware too, since
+   prefill above width eight uses it; the earlier 72-call screen showed
+   exact bytes with a small width-64 cost. GET_ROWS (the embedding
+   table) and any cuBLAS dequant path stay on original-layout tensors
+   only. The output head, which MMQ and MMVQ both read, is converted
+   only if both readers are tiled-aware in the same build.
+3. **Upload hooks.** Conversion happens when the loader delivers weights,
+   covering `ggml_backend_cuda_set_tensor_async`
+   (`ggml-cuda.cu:2652`), the synchronous buffer `set_tensor`, the
+   `_2d` variants, device-to-device `cpy_tensor` paths, and the pinned
+   host buffer type registered at `ggml-cuda.cu:5650`. Only
+   `GGML_BACKEND_BUFFER_USAGE_WEIGHTS` tensors are eligible, with
+   per-tensor completion tracking, stream ordering, idempotence if a
+   tensor is set twice, and no conversion before all chunks arrive. The
+   original GGUF file is never modified.
+4. **No per-request toggling.** Conversion is a one-time load-time step.
+   CUDA graphs and concurrent slots therefore keep working, and there is
+   no race around shared weights.
+5. **Launch-table re-verification.** A native sm_75 build selects the
+   Turing table (two warps at width eight), but the 13.8% width-eight
+   result was measured while forcing the generic four-warp table. Before
+   any live test, the standalone width-eight fixture must be rerun with
+   the Turing table for both host and device, requiring byte equality
+   with serial width-one output and recording whatever gain remains.
+6. **Startup self-check.** After load, compare one MMVQ and one MMQ call
+   from a converted tensor against the original layout in a scratch
+   buffer, and refuse to serve on any mismatch. This guards the
+   silent-wrong-output failure, which is worse than a crash.
+7. **Build, package, activate.** Build the CUDA backend for sm_75 with
+   PTX fallback, install it as a new backend version, activate through
+   the controller's supported update path with rollback available.
+   Owner approval is required before this step.
+8. **Acceptance.** Matched AB/BA Pelican requests with seed 42 and the
+   default sampler, at least eight samples per arm, byte-identical output
+   required, and a pre-registered minimum effect of 1% on the median
+   decode rate. Guard stops are attributed to the arm that caused them
+   before any rollback decision; an unrelated stop, such as the known
+   telemetry watchdog marker, is preserved and reported, not counted
+   against the change. Rollback on any output difference or a measured
+   regression.
 
 ## Risks
 
-- Modifying the installed runtime. Mitigate with a new backend version,
-  rollback, and the unchanged guard and profile.
-- Conversion errors would corrupt weights. Mitigate with byte checks
-  before and after every conversion in testing, and by keeping the
-  original GGUF untouched.
-- Idle-timeout and memory-pressure stops. Preserve markers as already
-  documented.
+- Silent wrong output if a consumer misses the layout. Mitigated by the
+  reader allowlist, the startup self-check and the byte-identical gate.
+- Load-time conversion cost: the measured first conversion was
+  227.96 ms for 105 MiB, so the model's Q6_K share adds seconds to load.
+- Memory: one resident bank only, converted in place.
+- Installed-runtime modification: new backend version with rollback,
+  unchanged profile and guard.
 
 ## Status
 
-Nothing is built or activated. Steps 1-3 are unstarted. Owner approval is
-required before step 5.
+Nothing is built or activated. Steps 1-6 are unstarted. Owner approval is
+required before step 7.
