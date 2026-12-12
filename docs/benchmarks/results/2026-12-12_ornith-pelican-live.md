@@ -112,6 +112,26 @@ measured 26.435 pooled and reported an 8.6 s first-use prefill and
 but the one-time costs remain possible and are not excluded here. This
 is still far below 60 tok/s.
 
+## Correction: the GPU-sampling gain did not reproduce
+
+The 27-30% above came from one ordered pair of requests with no
+alternating control. Later matched runs contradict it:
+
+- Six prompts at 512 tokens, each run under both arms: all twelve
+  outputs byte-identical per prompt; median 30.572 tok/s default and
+  30.617 GPU, i.e. no difference.
+- One ABBA at 2048 tokens on the Pelican prompt, seed 42: default
+  31.910, GPU 32.743 (+2.6%). The second GPU sample was stopped by the
+  allocation guard's RAM early-stop limit, and the final default sample
+  (9.78 tok/s) included a reload and is excluded.
+- Short-prompt rates of 30-37 tok/s are well above the 19-26 tok/s seen
+  in long Pelican generations, consistent with attention cost growing
+  with context.
+
+So the GPU sampler is at most a small gain, and the earlier 26.435
+pooled screen is not reproduced by this session's matched evidence.
+The +27% entry stands only as a historical single-pair observation.
+
 ## Limits
 
 One request per condition, no repeats, no near-filled 128K recall
