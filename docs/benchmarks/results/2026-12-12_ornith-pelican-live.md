@@ -132,6 +132,24 @@ So the GPU sampler is at most a small gain, and the earlier 26.435
 pooled screen is not reproduced by this session's matched evidence.
 The +27% entry stands only as a historical single-pair observation.
 
+## Where the remaining gap is
+
+Steady-state telemetry during a 28.7K-token prefill (1 Hz samples over
+12 s): GPU utilization 100%, memory utilization 4%, SM clock
+1995-2010 MHz, power 82-92 W against a roughly 120 W limit. The card is
+fully occupied but not memory- or power-limited, so the exact DP4A
+arithmetic is the binding cost, consistent with the earlier 44% memory
+reading and with width-eight MMQ being 2.4-3.3x faster while changing
+arithmetic.
+
+Re-pricing width-eight speculation with the reviewed combined verifier
+costs (130.9146 ms per eight-token batch, 414.7581 ms serial) shows
+60 tok/s needs about 7.85 new tokens per batch, i.e. 85% per-position
+acceptance. The best real-ID draft reaches about 20%. Single-stream
+decode is bounded near 51 tok/s by 288 GB/s weight traffic only if the
+engine were bandwidth-bound; at 4% memory utilization it is not. These
+figures explain why none of the screened exact changes approaches 60.
+
 ## Limits
 
 One request per condition, no repeats, no near-filled 128K recall
