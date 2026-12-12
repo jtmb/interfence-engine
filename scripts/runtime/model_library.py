@@ -49,18 +49,29 @@ def profile_in_library(config,root,extra_roots=()):
         if not path.is_file():
             return False
         resolved=path.resolve(strict=True)
+        legacy=Path(str(LEGACY_ROOT)).resolve(strict=False)
     except (OSError,ValueError):
         return False
+    if _inside(resolved,legacy):
+        return False  # LM Studio's library is never owned, whatever root or link reaches it
     for candidate in roots:
         if isinstance(candidate,os.PathLike):
             candidate=os.fspath(candidate)
-        if not isinstance(candidate,str) or not candidate:
-            continue
-        if PureWindowsPath(candidate)==LEGACY_ROOT or PureWindowsPath(candidate).is_relative_to(LEGACY_ROOT):
-            continue  # LM Studio's library is never an owned root
+        if not isinstance(candidate,str) or not candidate or not Path(candidate).is_absolute():
+            continue  # only explicit absolute roots; a relative root would follow the working directory
         try:
-            if resolved.is_relative_to(Path(candidate).resolve(strict=True)):
-                return True
+            owned=Path(candidate).resolve(strict=True)
         except (OSError,ValueError):
             continue
+        if _inside(owned,legacy) or _inside(legacy,owned):
+            continue  # a root inside, equal to or containing LM Studio's library is refused
+        if _inside(resolved,owned):
+            return True
     return False
+
+
+def _inside(child,parent):
+    """Case-normalised containment of resolved paths (Windows paths compare case-insensitively)."""
+    child_text=os.path.normcase(str(child)).rstrip('\\/')
+    parent_text=os.path.normcase(str(parent)).rstrip('\\/')
+    return child_text==parent_text or child_text.startswith(parent_text+os.sep)
