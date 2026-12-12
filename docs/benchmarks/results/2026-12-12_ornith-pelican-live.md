@@ -56,21 +56,30 @@ haystack and the prompt asked for just the code.
 So recall works at 28.7K prompt tokens with the needle at 85% depth,
 and KV prefix reuse works (only 4 prompt tokens uncached).
 
-Near-filled 128K recall cannot complete through the current
-controller. A 440,169-character prompt prefill ran at about 100 tok/s
-and was cancelled after 59,904 of its tokens by the proxy's fixed
-600 s backend timeout (`model_controller.py` proxy request). A
-near-filled 128K prefill needs roughly 1100 s.
+Near-filled 128K recall cannot run in a single request through the
+current controller: a 440,169-character prompt prefill ran at about
+100 tok/s and was cancelled after 59,904 tokens by the proxy's fixed
+600 s backend timeout (`model_controller.py` proxy request).
 
-Chunked prefilling, using the server's KV prefix cache, got further:
-32,901 prompt tokens in 250.156 s, then 65,787 (32,641 cached) in
-467.125 s, then a final request that the 600 s proxy timeout cancelled
-at 96,247 of about 98K tokens, with prefill down to 50.6 tok/s at that
-depth. A retry immediately after was stopped by the allocation guard's
-physical RAM early-stop limit; that stop retired through the supported
-resource path and the marker is gone. Raising the proxy timeout, or a
-faster prefill, is required before the 128K acceptance check can run.
-The guard stops are preserved in the runtime session logs.
+Chunked prefilling, using the server's KV prefix cache, works around
+it. Results:
+
+| Request | Prompt tokens | Cached | Wall s | Outcome |
+|---|---:|---:|---:|---|
+|chunk 1|29,609|0|339.875|accepted|
+|chunk 2|49,341|29,349|244.422|accepted|
+|chunk 3|69,073|49,081|318.656|accepted|
+|chunk 4|88,816|68,813|390.516|accepted|
+|final|98,697|88,556|467.875|ZX-4471-QK, stop|
+|extended single request|116,851|-|600|prefill done, cancelled after 225 generated tokens|
+|extended retry|116,626|116,622|75.594|ZX-4471-QK, stop, 114 tokens|
+
+So recall is exact at 116,626 prompt tokens, 89% of the 131,072
+configuration, needle at 72% depth. Decode at that depth fell to about
+1.5 tok/s. That is the binding limit for long-context use, and it is
+far below the 60 tok/s goal. One retry after a RAM early-stop also
+showed that stop retiring through the supported resource path.
+The guard stops are in the runtime session logs.
 
 ## Limits
 
