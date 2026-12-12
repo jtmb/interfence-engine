@@ -1,27 +1,35 @@
-# Generic four-warp table in the combined fixture
+# Generic table clarification in the combined fixture
 
-`mxjqgenj-zh-78a41k`, `202335_q6-stack-generic`. Exactness held in both
-processes, but the schedule only exercises widths one and two, so this
-run cannot characterize width eight. The width-two comparison remains
-dominated by process drift. No speed claim.
+`mxjqgenj-zh-78a41k`, `202335_q6-stack-generic`. This run changed a
+source argument that already resolved to the same value at runtime, so
+it reconfirms the `195623` configuration rather than testing a new one.
+Exactness held in both processes. The width-two timing comparison is
+still dominated by process drift. No speed claim.
 
-## Design
+## What was and was not changed
 
-`q6_stack_tiled_generic.generate` layers on `q6_stack_tiled`, itself
-generated from the pinned `180151_q6-stack` fixture. It changes one
-argument: `get_device_table_id(device.cc)` becomes
-`MMVQ_PARAMETERS_GENERIC` in the shared `run_graph` launch. The host
-reports compute 7.5, selecting the Turing table, while the sm_61 PTX
-kernel's own constexpr table is generic. At width one Turing chooses two
-warps for Q6_K and generic chooses four; at width eight, two versus four.
-Only one launch of each width per process occurs, so this does not test
-eight-wide timing.
+`q6_stack_tiled_generic.generate` replaces
+`get_device_table_id(device.cc)` with `MMVQ_PARAMETERS_GENERIC` in the
+shared `run_graph` launch. The host overload of `get_device_table_id`
+selects Turing only when `ggml_cuda_highest_compiled_arch(cc)` is at
+least Volta. This build contains only compute_61 PTX, and the fixture
+asserts that 610 is the highest compiled arch, so the parent run
+already passed the generic table. The edit is therefore a runtime
+no-op; my earlier premise that compute 7.5 selected the Turing table
+was wrong, and the earlier claim that width one ran with four warps
+"for the first time" is withdrawn.
 
-Everything else matches `195623`: same Q6_K window bank, same
-`Q6_TILED` switch for the aligned width-two arm, same Q8 KV attention at
-8192 positions, GDN, rollback and in-fixture byte assertions against the
-serial oracle. Inputs were regenerated from the preserved recipe
-(285,605,888 bytes, `ee4fb1ba...b703`) and deleted after the run.
+Because the compiled kernel's constexpr table is also generic, launch
+and kernel agreed already in `195623`. This run does not exercise width
+eight: each process runs one width-one launch and 200 width-two
+launches. It cannot characterize eight-wide timing.
+
+Everything else matches `195623`: same pinned `180151_q6-stack`
+fixture, Q6_K window bank, `Q6_TILED` switch, Q8 KV attention at 8192
+positions, GDN, rollback and serial-oracle assertions. Inputs were
+regenerated from the preserved recipe (285,605,888 bytes,
+`ee4fb1ba...b703`); the copies in both run directories were removed
+after this report was corrected.
 
 ## Warm medians, 24 rounds, first round excluded (ms)
 
@@ -37,18 +45,17 @@ serial oracle. Inputs were regenerated from the preserved recipe
 |1|2|2|1|25.3561|24.1817|-4.632%|15|
 
 Reuse-zero rows are identical code between processes and show drift of
-+8.0% and -5.8% with opposite signs across orders. After subtracting
-that drift, the reuse rows give contradictory signs (+/-3 to +3%), so no
++8.0% in order 0 and -5.9% in order 1. After subtracting that drift,
+reuse rows span roughly -3.6% to +2.9% with contradictory signs, so no
 tiled gain or loss is demonstrated. This matches `195623`.
 
 ## Checks
 
 Both processes exited zero, so every projection, attention, GDN and
-rollback assertion passed. The width-one row ran with four warps instead
-of two for the first time in this fixture, and still matched. Minimum
-free GPU memory was 2048 MiB with planes and 1942 MiB with the tiled
-bank. Controller unloaded, context 131072 and unchanged watchdog digest
-at both boundaries. Planar setup 4.3205 / 3.8689 ms, tiled 5.2506 ms.
+rollback assertion passed. Minimum free GPU memory was 2048 MiB with
+planes and 1942 MiB with the tiled bank, above the 1024 MiB floor.
+Controller unloaded, context 131072 and unchanged watchdog digest at
+both boundaries. Planar setup 4.3205 / 3.8689 ms, tiled 5.2506 ms.
 
 SHA-256:
 
