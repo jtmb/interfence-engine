@@ -1011,8 +1011,15 @@ template <ggml_type type, int J, bool fallback, bool has_fusion> static __device
 
         const block_q6_K * bxi = ggml_cuda_mmq_x_row<block_q6_K, has_fusion>(x, x_gate, kbx0, i, stride);
 
-        const int tiled_idx = tiled ? kbx0 + i*stride : 0;
-        const char * tiled_tile = tiled ? x + (tiled_idx/64)*13440 : nullptr;
+        const char * tiled_base = x;
+        int tiled_row = i;
+        if constexpr (has_fusion) {
+            constexpr int R = GGML_CUDA_MMQ_FUSION_ROWS;
+            tiled_base = (i / R) % 2 == 0 ? x : x_gate;
+            tiled_row = (i / (2*R))*R + i % R;
+        }
+        const int tiled_idx = tiled ? kbx0 + tiled_row*stride : 0;
+        const char * tiled_tile = tiled ? tiled_base + (tiled_idx/64)*13440 : nullptr;
 
         const int ql = tiled ? get_int_b2(tiled_tile + (tiled_idx%64)*128, txi) : get_int_b2(bxi->ql, txi);
         const int ql0 = (ql >> 0) & 0x0F0F0F0F;
@@ -1044,11 +1051,18 @@ template <ggml_type type, int J, bool fallback, bool has_fusion> static __device
 
         const block_q6_K * bxi = ggml_cuda_mmq_x_row<block_q6_K, has_fusion>(x, x_gate, kbx0, i, stride);
 
-        const int tiled_idx = tiled ? kbx0 + i*stride : 0;
-        const char * tiled_tile = tiled ? x + (tiled_idx/64)*13440 : nullptr;
+        const char * tiled_base = x;
+        int tiled_row = i;
+        if constexpr (has_fusion) {
+            constexpr int R = GGML_CUDA_MMQ_FUSION_ROWS;
+            tiled_base = (i / R) % 2 == 0 ? x : x_gate;
+            tiled_row = (i / (2*R))*R + i % R;
+        }
+        const int tiled_idx = tiled ? kbx0 + tiled_row*stride : 0;
+        const char * tiled_tile = tiled ? tiled_base + (tiled_idx/64)*13440 : nullptr;
 
 #if defined(AMD_MFMA_AVAILABLE) || defined(TURING_MMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
-        x_df[i*sram_stride]                     = bxi->d;
+        x_df[i*sram_stride]                     = tiled ? ((const half *)(tiled_tile + 13312))[tiled_idx%64] : bxi->d;
 #else
         x_df[i*(MMQ_TILE_NE_K/QI6_K) + i/QI6_K] = tiled ? ((const half *)(tiled_tile + 13312))[tiled_idx%64] : bxi->d;
 #endif // defined(AMD_MFMA_AVAILABLE) || defined(TURING_MMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
@@ -1066,11 +1080,18 @@ template <ggml_type type, int J, bool fallback, bool has_fusion> static __device
         const int tiled_delta = (threadIdx.x % (MMQ_TILE_NE_K/8)) / 4;
         const block_q6_K * bxi = ggml_cuda_mmq_x_row<block_q6_K, has_fusion>(x, x_gate, kbx0, i, stride) + tiled_delta;
 
-        const int tiled_idx = tiled ? kbx0 + i*stride + tiled_delta : 0;
-        const char * tiled_scales = tiled ? x + (tiled_idx/64)*13440 + 12288 + (tiled_idx%64)*16 : nullptr;
+        const char * tiled_base_s = x;
+        int tiled_row_s = i;
+        if constexpr (has_fusion) {
+            constexpr int R = GGML_CUDA_MMQ_FUSION_ROWS;
+            tiled_base_s = (i / R) % 2 == 0 ? x : x_gate;
+            tiled_row_s = (i / (2*R))*R + i % R;
+        }
+        const int tiled_idx = tiled ? kbx0 + tiled_row_s*stride + tiled_delta : 0;
+        const char * tiled_scales = tiled ? tiled_base_s + (tiled_idx/64)*13440 + 12288 + (tiled_idx%64)*16 : nullptr;
 
 #if defined(AMD_MFMA_AVAILABLE) || defined(TURING_MMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
-        x_sc[i*sram_stride + threadIdx.x%4] = get_int_b2(bxi->scales, threadIdx.x % (MMQ_TILE_NE_K/8));
+        x_sc[i*sram_stride + threadIdx.x%4] = tiled ? get_int_b2(tiled_scales, threadIdx.x % (MMQ_TILE_NE_K/8)) : get_int_b2(bxi->scales, threadIdx.x % (MMQ_TILE_NE_K/8));
 #else
         x_sc[i*(MMQ_TILE_NE_K/8) + i/8 + threadIdx.x%(MMQ_TILE_NE_K/8)] = tiled ? get_int_b2(tiled_scales, threadIdx.x%(QI6_K/8)) : get_int_b2(bxi->scales, threadIdx.x%(QI6_K/8));
 #endif // defined(AMD_MFMA_AVAILABLE) || defined(TURING_MMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
