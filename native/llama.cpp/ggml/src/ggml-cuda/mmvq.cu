@@ -1,4 +1,5 @@
 #include "mmvq.cuh"
+#include "q6-tiled.cuh"
 #include "quantize.cuh"
 #include "unary.cuh"
 #include "vecdotq.cuh"
@@ -1226,6 +1227,48 @@ static void mul_mat_vec_q_switch_ncols_dst(
             stride_channel_x, stride_channel_y, stride_channel_dst,
             ncols_dst, ids_stride, warp_size, nchannels_dst, stream);
         return;
+    }
+
+    // Converted Q6_K weights use the tiled reader. The launch configuration
+    // must match the original path exactly so results stay byte-identical.
+    if constexpr (type == GGML_TYPE_Q6_K) {
+    const bool use_tiled = !ids &&
+        fusion.gate == nullptr && fusion.x_bias == nullptr && fusion.gate_bias == nullptr &&
+        fusion.x_scale == nullptr && fusion.gate_scale == nullptr && q6_tiled_contains(vx);
+    if (use_tiled) {
+#define LAUNCH_TILED(W, SK, HI) do { \
+    constexpr int c_ncols_dst = W; \
+    constexpr bool c_small_k = SK; \
+    constexpr bool c_promoted = calc_nwarps(type, c_ncols_dst, MMVQ_PARAMETERS_GB10, false, true) != calc_nwarps(type, c_ncols_dst, MMVQ_PARAMETERS_GB10, false, false); \
+    constexpr bool c_halve_iters = (HI) && c_promoted; \
+    const std::pair<dim3, dim3> dims = calc_launch_params<type>(c_ncols_dst, nrows_x, nchannels_dst, nsamples_dst, warp_size, table_id, c_small_k, c_halve_iters); \
+    mul_mat_vec_q_switch_fusion_tiled<type, c_ncols_dst, c_small_k, c_halve_iters>( \
+        vx, vy, ids, fusion, dst, ncols_x, nchannels_y_fd, stride_row_x, stride_col_y, stride_col_dst, \
+        channel_ratio_fd, stride_channel_x, stride_channel_y, stride_channel_dst, sample_ratio_fd, \
+        stride_sample_x, stride_sample_y, stride_sample_dst, dims.first, dims.second, 0, ids_stride, stream); \
+} while (0)
+        switch (ncols_dst) {
+            case 1:
+                if (should_use_small_k(1)) {
+                    LAUNCH_TILED(1, true, false);
+                } else if (should_halve_iters()) {
+                    LAUNCH_TILED(1, false, true);
+                } else {
+                    LAUNCH_TILED(1, false, false);
+                }
+                break;
+            case 2: LAUNCH_TILED(2, false, false); break;
+            case 3: LAUNCH_TILED(3, false, false); break;
+            case 4: LAUNCH_TILED(4, false, false); break;
+            case 5: LAUNCH_TILED(5, false, false); break;
+            case 6: LAUNCH_TILED(6, false, false); break;
+            case 7: LAUNCH_TILED(7, false, false); break;
+            case 8: LAUNCH_TILED(8, false, false); break;
+            default: GGML_ABORT("fatal error");
+        }
+#undef LAUNCH_TILED
+        return;
+    }
     }
 
     switch (ncols_dst) {
