@@ -7,9 +7,11 @@ from pathlib import Path
 batch = Path(sys.argv[1])
 traces = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(batch.glob('trace-*.json'))]
 assert len(traces) == 6 and all(t['settings'] == traces[0]['settings'] for t in traces)
+indices = [t['index'] for t in traces]
+assert indices == list(range(6)), indices
 holdout = {1, 4}
-train = [t for i, t in enumerate(traces) if i not in holdout]
-test = [(i, t) for i, t in enumerate(traces) if i in holdout]
+train = [t for t in traces if t['index'] not in holdout]
+test = [t for t in traces if t['index'] in holdout]
 
 pairs = Counter()
 unigram = Counter()
@@ -19,21 +21,24 @@ for t in train:
         pairs[(prev, nxt)] += 1
         unigram[prev] += 1
     unigram[ids[-1]] += 1
-best = {ctx: max(((n, w) for (c, n), w in pairs.items() if c == ctx), default=None)
-        for ctx in {c for c, _ in pairs}}
+# Most frequent successor; ties go to the lower token ID.
+best = {}
+for (ctx, nxt), weight in pairs.items():
+    if ctx not in best or (weight, -nxt) > (best[ctx][1], -best[ctx][0]):
+        best[ctx] = (nxt, weight)
+fallback = max(unigram.items(), key=lambda item: (item[1], -item[0]))[0]
 
 hits = total = 0
 per_kind = {}
-for i, t in test:
+for t in test:
     kind = t['kind']
     h = n = 0
     ids = t['tokens']
     for prev, nxt in zip(ids, ids[1:]):
-        guess = best.get(prev)
-        guess = guess[0] if guess else unigram.most_common(1)[0][0]
+        guess = best[prev][0] if prev in best else fallback
         h += guess == nxt
         n += 1
-    per_kind[i] = (kind, h, n)
+    per_kind[t['index']] = (kind, h, n)
     hits += h
     total += n
 accuracy = hits / total
