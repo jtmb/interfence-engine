@@ -42,7 +42,7 @@ def tearDownModule():
 
 class DeclarationTests(unittest.TestCase):
     def test_only_ornith_is_declared_and_pinned(self):
-        self.assertEqual([model.id for model in m.MODELS], ['MOD-03', 'MOD-04', 'MOD-01'])
+        self.assertEqual([model.id for model in m.MODELS], ['MOD-03', 'MOD-04', 'MOD-01', 'MOD-05'])
         ornith = m.declaration('MOD-03')
         self.assertEqual(ornith.total_bytes, 5629108704)
         self.assertEqual(ornith.revision, '3296bc7a404871a72ac3f1903f561459c09b5c17')
@@ -239,6 +239,122 @@ class ProfileTests(unittest.TestCase):
         for existing in ('Ornith-1.5', 'cybertiel', 'qwen3.6', 'lmstudio:'):
             self.assertNotIn(existing, text)
         self.assertEqual(m.dump_catalog(), m.dump_catalog())
+
+
+class HybridMoeDeclarationTests(unittest.TestCase):
+    """MOD-05: Qwen4 UD-IQ1_S hybrid MoE placement is declaration data, not a name branch."""
+
+    def test_qwen4_hybrid_declaration_is_pinned_unqualified(self):
+        qwen = m.declaration('MOD-05')
+        self.assertEqual(qwen.revision, '3260a77d6f04ad2a5b227b1915b6a1d148140fad')
+        self.assertEqual(qwen.total_bytes, 9752076384 + 11520258240)
+        self.assertEqual(qwen.sidecars, ('Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf',))
+        self.assertEqual(qwen.status, 'planned_unqualified')
+        self.assertEqual(m.GUARDED_KINDS['MOD-05'], 'nvidia-qwen4-moe-v1')
+        native = m.LLAMACPP_VARIANTS['b13171-cuda12.4-sm75']
+        self.assertEqual(native['exe_sha256'], 'e88a53c7fd8918710e64d28aedd8535408ff1e2d98ca0cc14ccd03c5f3236c6a')
+        self.assertIn('llama.dll', native['dll_sha256'])
+
+    def test_profile_args_come_from_engine_args(self):
+        args = m.profile_document('MOD-05', cpu_threads=12, context_tokens=131072)['args']
+        self.assertEqual(args[:8], ['--ctx-size', '131072', '--parallel', '1', '--device', 'CUDA0', '-ngl', '99'])
+        self.assertEqual(args[8:12], ['--threads', '12', '--threads-batch', '12'])
+        self.assertEqual(args[12:], list(m.declaration('MOD-05').engine_args))
+        self.assertNotIn('none', args)
+
+    def test_dense_default_profile_bytes_are_unchanged(self):
+        self.assertEqual(m.profile_document('MOD-03', cpu_threads=12, context_tokens=131072)['args'],
+                         ['--ctx-size', '131072', '--parallel', '1', '--device', 'CUDA0', '-ngl', '99',
+                          '--load-mode', 'none', '--threads', '12', '--threads-batch', '12',
+                          '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '256',
+                          '--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0'])
+
+
+class ShardedGuardedPlanTests(unittest.TestCase):
+    IDENTITY = {'schema': 1, 'vendor': 'nvidia',
+                'name': 'NVIDIA GeForce GTX 1660 Ti', 'backend_device': 'CUDA0'}
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        root = Path(self.directory.name)
+        self.first, self.second = root / 'fixture-00001-of-00002.gguf', root / 'fixture-00002-of-00002.gguf'
+        self.first.write_bytes(b'shard-one')
+        self.second.write_bytes(b'shard-two')
+        self.exe = root / 'llama-server.exe'
+        self.exe.write_bytes(b'public-fixture-exe')
+        self.patches = [unittest.mock.patch.dict(m.QUANTIZATIONS, {'MOD-99': ('FX',)}),
+                        unittest.mock.patch.dict(m.GUARDED_KINDS, {'MOD-99': 'fixture-moe'})]
+        for patch in self.patches:
+            patch.start()
+        self.model = m.ModelDeclaration(
+            id='MOD-99', name='sharded fixture', repository='a/b', revision='0' * 40,
+            route='custom_guarded_llamacpp', quantization='FX',
+            artifacts=(small_artifact(self.first.name, b'shard-one'), small_artifact(self.second.name, b'shard-two')),
+            sidecars=(self.second.name,), engine_args=('--n-cpu-moe', '4', '--load-mode', 'dio'))
+        self.patches.append(unittest.mock.patch.object(m, 'MODELS', m.MODELS + (self.model,)))
+        self.patches.append(unittest.mock.patch.dict(m.BY_ID, {'MOD-99': self.model}))
+        for patch in self.patches[2:]:
+            patch.start()
+
+    def tearDown(self):
+        for patch in reversed(self.patches):
+            patch.stop()
+        self.directory.cleanup()
+
+    def plan(self):
+        digest = hashlib.sha256(b'public-fixture-exe').hexdigest()
+        args = ['-m', str(self.first), *m.profile_document('MOD-99', cpu_threads=4, context_tokens=131072)['args']]
+        config = {'engine': 'llamacpp', 'exe': str(self.exe), 'exe_sha256': digest,
+                  'runtime_package': 'fixture-package', 'qwen_guard': 'nvidia-cuda-v1', 'args': args,
+                  'adapter_identity': dict(self.IDENTITY)}
+        return m.guarded_plan(config, 'fixture', 19082, variant_pins={'fixture-package': {'exe_sha256': digest}})
+
+    def test_sidecar_is_verified_and_recorded(self):
+        plan = self.plan()
+        self.assertEqual(plan['artifact_kind'], 'fixture-moe')
+        self.assertEqual(plan['load_mode_requested'], 'dio')
+        self.assertEqual([Path(s['path']).name for s in plan['model']['sidecars']], [self.second.name])
+        self.assertTrue(m.verify_guarded_plan(plan))
+
+    def test_missing_or_changed_sidecar_refuses(self):
+        self.second.write_bytes(b'shard-TWO')
+        with self.assertRaisesRegex(m.ContractError, 'bytes differ|SHA-256 differs'):
+            self.plan()
+        self.second.unlink()
+        with self.assertRaisesRegex(m.ContractError, 'missing'):
+            self.plan()
+
+    def test_sidecar_on_another_drive_via_shard(self):
+        with tempfile.TemporaryDirectory() as other:
+            moved = Path(other) / self.second.name
+            moved.write_bytes(self.second.read_bytes())
+            self.second.unlink()
+            digest = hashlib.sha256(b'public-fixture-exe').hexdigest()
+            canonical = m.profile_document('MOD-99', cpu_threads=4, context_tokens=131072)['args']
+            config = {'engine': 'llamacpp', 'exe': str(self.exe), 'exe_sha256': digest,
+                      'runtime_package': 'fixture-package', 'qwen_guard': 'nvidia-cuda-v1',
+                      'args': ['-m', str(self.first), '--shard', str(moved), *canonical],
+                      'adapter_identity': dict(self.IDENTITY)}
+            pins = {'fixture-package': {'exe_sha256': digest}}
+            plan = m.guarded_plan(config, 'fixture', 19082, variant_pins=pins)
+            self.assertEqual(plan['argv'][:4], ['-m', str(self.first), '--shard', str(moved)])
+            self.assertEqual(plan['model']['sidecars'][0]['path'], str(moved))
+            self.assertTrue(m.verify_guarded_plan(plan))
+            moved.write_bytes(b'shard-TWO')
+            with self.assertRaises(m.ContractError):
+                m.verify_guarded_plan(plan)
+            moved.write_bytes(b'shard-two')
+            for bad in (['--shard', str(Path(other) / 'unreviewed.gguf')],
+                        ['--shard', str(moved), '--shard', str(moved)]):
+                with self.assertRaisesRegex(m.ContractError, 'unreviewed or repeated shard'):
+                    m.guarded_plan({**config, 'args': ['-m', str(self.first), *bad, *canonical]},
+                                   'fixture', 19082, variant_pins=pins)
+
+    def test_verify_guarded_plan_rechecks_sidecar(self):
+        plan = self.plan()
+        self.second.write_bytes(b'shard-TWO')
+        with self.assertRaises(m.ContractError):
+            m.verify_guarded_plan(plan)
 
 
 class GuardedPlanTests(unittest.TestCase):

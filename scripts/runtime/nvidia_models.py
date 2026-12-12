@@ -21,11 +21,13 @@ QUANTIZATIONS = {
     'MOD-01': ('Q4', 'Q4_K_M'),   # Pack precision plus the required PLE Q4 table.
     'MOD-03': ('Q4_K_M',),
     'MOD-04': ('Q4_K_M',),
+    'MOD-05': ('UD-IQ1_S',),
 }
 ENGINES = {'official_strata', 'custom_guarded_llamacpp'}
 BACKEND_DEVICE = {'official_strata': 'CUDA0', 'custom_guarded_llamacpp': 'CUDA0'}
 GUARDED_KIND = 'nvidia-ornith10-v1'
-GUARDED_KINDS = {'MOD-03': 'nvidia-ornith10-v1', 'MOD-04': 'nvidia-granite40-v1'}
+GUARDED_KINDS = {'MOD-03': 'nvidia-ornith10-v1', 'MOD-04': 'nvidia-granite40-v1',
+                 'MOD-05': 'nvidia-qwen4-moe-v1'}
 GUARD_NAME = 'nvidia-cuda-v1'
 # Only these reviewed CUDA llama.cpp packages may serve the guarded route.
 LLAMACPP_VARIANTS = {
@@ -47,6 +49,20 @@ LLAMACPP_VARIANTS = {
             'llama-server-impl.dll': '28d2444aec657302a267a04476cea16d0e5afc38e2744275c3d8518635f8a3d8',
             'ggml-cuda.dll': '83f696e743bcffbfe1d770dab52fc18a65a59e2f88f546e80922f1ca6ac7cbcc',
             'llama-common.dll': 'f941376165949aa4beb0b74746538f228ccddc4a6c8f8a2fc990e2b6b1ac1879',
+        },
+    },
+    # Upstream b13171 (88405c1a) built with native sm_75 SASS and GGML_CUDA_FORCE_MMQ=ON
+    # (scripts/runtime/build_ihm_llamacpp.ps1). The upstream release ships sm_75 as PTX only,
+    # which JIT-compiles every kernel on first use. Carries the opt-in
+    # llamacpp-b13171-lazy-release.patch (inactive unless LLAMA_LAZY_RELEASE=1).
+    'b13171-cuda12.4-sm75': {
+        'exe_sha256': 'e88a53c7fd8918710e64d28aedd8535408ff1e2d98ca0cc14ccd03c5f3236c6a',
+        'toolchain': 'CUDA 12.4 MSVC (sm_75 SASS, MMQ)',
+        'dll_sha256': {
+            'llama-server-impl.dll': '93e444ef1862e45ff5954016742d9b8873cd9ce9319c41de94d790c8d88532ea',
+            'ggml-cuda.dll': '531bbec77480aeefdf0d345052ce4f1c4cb7e9deb2d43443da5f32e636082561',
+            'llama-common.dll': '63f3756b762a99fc575ac65256a668ef2467acb7531a27f06ae16934903df44e',
+            'llama.dll': 'e3e7a9f0839cc6f617c4ded9c46bd22e85391253ed431e974d2dfdeec6ba1e0d',
         },
     },
 }
@@ -177,6 +193,29 @@ MODELS = (
         # prompts (2.3-6.3 tok/s) but is not viable at the owner's threshold;
         # see the qualification record. Listed failed, never qualified.
         status='failed',
+    ),
+    ModelDeclaration(
+        id='MOD-05',
+        name='Qwen4-35B-A3B UD-IQ1_S (IHM hybrid MoE)',
+        repository='unsloth/Qwen4-35B-A3B-GGUF',
+        revision='3260a77d6f04ad2a5b227b1915b6a1d148140fad',
+        route='custom_guarded_llamacpp',
+        quantization='UD-IQ1_S',
+        artifacts=(
+            Artifact('Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf', 9752076384,
+                     '4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee'),
+            Artifact('Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf', 11520258240,
+                     '419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4'),
+        ),
+        # Shard 2 holds the per-layer embedding table; llama.cpp reads it lazily from the file.
+        sidecars=('Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf',),
+        # Placement measured on the 6 GB / 16 GB host (IHM Phase 2): the first 28 expert
+        # layers in pageable host RAM, the rest and the q4_0 128K KV on the GPU; direct-I/O
+        # load keeps GPU-bound tensors out of the working set; ubatch 128 bounds prefill RAM.
+        engine_args=('--n-cpu-moe', '28', '--load-mode', 'dio', '--no-host', '--fit', 'off',
+                     '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '128',
+                     '--cache-type-k', 'q4_0', '--cache-type-v', 'q4_0'),
+        status='planned_unqualified',
     ),
 )
 BY_ID = {model.id: model for model in MODELS}
@@ -334,6 +373,13 @@ def _canonical_profile(model, cpu_threads=None, context_tokens=QUALIFICATION_CON
             'artifacts': [a.filename for a in model.artifacts],
             'engine_args': list(model.engine_args),
         }
+    # a declaration's engine_args carry its reviewed placement; others keep the dense default
+    placement = list(model.engine_args) if model.engine_args else [
+        '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '256',
+        '--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0']
+    head = ['--ctx-size', str(context_tokens), '--parallel', '1', '--device', 'CUDA0', '-ngl', '99']
+    if not model.engine_args:
+        head += ['--load-mode', 'none']
     return {
         'engine': 'llamacpp',
         'backend': 'cuda',
@@ -345,11 +391,7 @@ def _canonical_profile(model, cpu_threads=None, context_tokens=QUALIFICATION_CON
         'model': model.id,
         'quantization': model.quantization,
         'context_shift': False,
-        'args': ['--ctx-size', str(context_tokens), '--parallel', '1', '--device', 'CUDA0',
-                 '-ngl', '99', '--load-mode', 'none',
-                 '--threads', str(threads), '--threads-batch', str(threads),
-                 '--flash-attn', 'on', '--batch-size', '512', '--ubatch-size', '256',
-                 '--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0'],
+        'args': head + ['--threads', str(threads), '--threads-batch', str(threads)] + placement,
     }
 
 
@@ -463,6 +505,20 @@ def guarded_plan(config, model, port, variant_pins=None):
     model_declaration = declaration_by_file[0]
     artifact = next(a for a in model_declaration.artifacts if a.filename == model_path.name)
     rest = list(args[2:])
+    # a declared sidecar may live on another drive (e.g. a lazily read table on an SSD) via
+    # --shard PATH; it is a file location, not tuning, so it is verified but not part of the
+    # canonical argument comparison
+    sidecar_names = {a.filename for a in model_declaration.required_artifacts if a.filename != artifact.filename}
+    shard_paths = {}
+    while '--shard' in rest:
+        index = rest.index('--shard')
+        if index + 1 >= len(rest):
+            raise ContractError('guarded profile --shard needs a path')
+        shard = Path(rest[index + 1])
+        if shard.name not in sidecar_names or shard.name in shard_paths:
+            raise ContractError('guarded profile names an unreviewed or repeated shard')
+        shard_paths[shard.name] = shard
+        del rest[index:index + 2]
     if '--threads' not in rest:
         raise ContractError('guarded profile must declare its thread count')
     try:
@@ -481,6 +537,17 @@ def guarded_plan(config, model, port, variant_pins=None):
         raise ContractError('guarded profile launch arguments differ from the reviewed contract')
     identity = _guarded_identity(config)
     verify_artifact(None, artifact, model_path)
+    # every other required artifact (split shards, lookup tables) sits beside the -m file
+    # unless a --shard path names it
+    sidecars, shard_argv = [], []
+    for other in model_declaration.required_artifacts:
+        if other.filename != artifact.filename:
+            location = shard_paths.get(other.filename, model_path.parent / other.filename)
+            sidecars.append(dict(path=str(verify_artifact(None, other, location)),
+                                 bytes=other.bytes, sha256=other.sha256))
+            if other.filename in shard_paths:
+                shard_argv += ['--shard', str(location)]
+    load_mode = rest[rest.index('--load-mode') + 1] if '--load-mode' in rest else 'auto'
     return {
         'artifact_kind': GUARDED_KINDS[model_declaration.id],
         'model_contract_id': model_declaration.id,
@@ -488,15 +555,16 @@ def guarded_plan(config, model, port, variant_pins=None):
         'exe': str(exe),
         'exe_sha256': pin['exe_sha256'],
         'cwd': str(exe.parent),
-        'argv': ['-m', str(model_path), *rest, '--host', '127.0.0.1',
+        'argv': ['-m', str(model_path), *shard_argv, *rest, '--host', '127.0.0.1',
                  '--port', str(port), '--alias', model],
         'port': port,
         'context_tokens': context_tokens,
         'model': {'path': str(model_path), 'bytes': artifact.bytes,
-                  'sha256': artifact.sha256, 'quantization': model_declaration.quantization},
+                  'sha256': artifact.sha256, 'quantization': model_declaration.quantization,
+                  'sidecars': sidecars},
         'text_only': True,
         'purpose': 'managed interactive lifecycle, not a performance benchmark',
-        'load_mode_requested': 'none',
+        'load_mode_requested': load_mode,
         'profile_args_sha256': hashlib.sha256(json.dumps(rest).encode()).hexdigest(),
         'adapter_identity': identity.to_json(),
         'device': identity.backend_device,
@@ -519,4 +587,10 @@ def verify_guarded_plan(plan):
     artifact = next((a for a in model_declaration.artifacts if a.filename == path.name), None)
     if artifact is None:
         raise ContractError('guarded plan names an unreviewed model file')
-    return verify_artifact(None, artifact, path)
+    verified = verify_artifact(None, artifact, path)
+    recorded = {Path(s.get('path') or '').name: Path(s['path'])
+                for s in (plan.get('model') or {}).get('sidecars') or () if s.get('path')}
+    for other in model_declaration.required_artifacts:
+        if other.filename != artifact.filename:
+            verify_artifact(None, other, recorded.get(other.filename, path.parent / other.filename))
+    return verified
