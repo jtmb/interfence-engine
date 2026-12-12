@@ -377,7 +377,9 @@ def verify_artifact(plan):
         from bonsai_model import verify_artifact as verify_bonsai
 
         return verify_bonsai(plan)
-    if plan.get("artifact_kind") in ("nvidia-ornith10-v1", "nvidia-granite40-v1"):
+    from nvidia_models import GUARDED_KINDS
+
+    if plan.get("artifact_kind") in GUARDED_KINDS.values():
         from nvidia_models import verify_guarded_plan
 
         return verify_guarded_plan(plan)
@@ -1713,7 +1715,10 @@ def preflight_host(controller_pid=None):
 def preflight(plan, controller_pid=None):
     preflight_host(controller_pid)
     expected_engine = "da840be53711ad3e0b1a70cf335cae127379b22d96a0cc94e3143a789275f036"
-    nvidia_kind = plan.get("artifact_kind") in ("nvidia-ornith10-v1", "nvidia-granite40-v1")
+    from nvidia_models import GUARDED_KINDS
+
+    # every reviewed NVIDIA declaration, not a list of model names
+    nvidia_kind = plan.get("artifact_kind") in GUARDED_KINDS.values()
     if plan.get("artifact_kind") == "qwen4-35b-a3b-v1":
         from qwen4_runtime import verify_engine as verify_qwen4_engine
 
