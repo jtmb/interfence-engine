@@ -91,6 +91,27 @@ sits near 19-20 tok/s. A third stop marker with the same unknown
 telemetry-watchdog reason appeared between requests and was preserved
 and cleared under the same owner authorization before reloading.
 
+## Matched GPU-sampling comparison
+
+The installed backend accepts `backend_sampling: true` per request, so
+no backend update was needed. Same prompt, seed 42, default sampler
+settings, prompt caching off, max 8192 tokens. All three answers were
+byte-identical (2,354 completion tokens, 4,392 characters, natural
+stop, SHA-256 shared by all files).
+
+| Arm | Tokens | Wall s | tok/s | Change |
+|---|---:|---:|---:|---:|
+|Default sampling|2,354|117.750|19.992||
+|GPU sampling, 1st|2,354|92.485|25.453|+27.3%|
+|GPU sampling, 2nd|2,354|90.938|25.886|+29.5%|
+
+This is a regression-free matched comparison: identical sampled output,
+same request, with the GPU sampler 27-30% faster. The earlier screen
+measured 26.435 pooled and reported an 8.6 s first-use prefill and
+171 MiB more dedicated VRAM. Neither cold stall appeared in this run,
+but the one-time costs remain possible and are not excluded here. This
+is still far below 60 tok/s.
+
 ## Limits
 
 One request per condition, no repeats, no near-filled 128K recall
