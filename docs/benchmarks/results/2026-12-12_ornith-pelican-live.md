@@ -81,6 +81,16 @@ far below the 60 tok/s goal. One retry after a RAM early-stop also
 showed that stop retiring through the supported resource path.
 The guard stops are in the runtime session logs.
 
+## Repeat requests
+
+Three further Pelican requests gave one load-inclusive sample (2003
+tokens in 222.046 s) and two resident samples: 2007 tokens in 105.969 s
+(18.94 tok/s) and 2612 tokens in 133.203 s (19.61 tok/s), median 19.27.
+Together with the earlier 20.129 resident sample, the live baseline
+sits near 19-20 tok/s. A third stop marker with the same unknown
+telemetry-watchdog reason appeared between requests and was preserved
+and cleared under the same owner authorization before reloading.
+
 ## Limits
 
 One request per condition, no repeats, no near-filled 128K recall
