@@ -4,6 +4,21 @@ Full prior status log (verbatim, through 2026-11-15):
 `../history/history-2026-11-15-status-log.md`. Current goal, evidence and next
 action live in the root `HANDOFF.md`.
 
+## Qwen4-35B-A3B hybrid MoE (IHM, MOD-05) — 2026-12-12
+
+Qwen4-35B-A3B UD-IQ1_S runs through the controller and OpenCode on the GTX 1660
+Ti / 16 GB machine at 131,072 context with thinking on. It uses a native
+llama.cpp build with file-mapped host experts and owned residency, and its
+model files are on the D: SSD.
+
+- Decode: 33.91 and 35.55 tok/s in the predeclared AB/BA at 4.9K.
+- About 120K filled context: 121,037 tokens at 31.32 tok/s through OpenCode,
+  correct.
+
+This supersedes the "Qwen4 Compact removed" note below for this separate route.
+Details and limits: root `HANDOFF.md` and
+[the IHM qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/benchmarks/results/2026-12-12_ihm-qualification.md).
+
 ## NVIDIA Ornith delivery — 2026-12-10
 
 NVIDIA/CUDA support was delivered for a GTX 1660 Ti / 6 GB, 5900X, 16 GB DDR4

@@ -154,9 +154,12 @@ No request reused cached tokens (`cached_tokens` 0 everywhere).
     and positions (`content_sha256`).
 - **Recall uses a single needle at 70% depth**, not the protocol's ordered
   retrieval of three context keys.
-- **Depth is 4.9K, not near-128K.** The context is configured at 131,072, but
-  the protocol's near-128K input is not exercised. See the depth tiers above;
-  64K and near-128K are not demonstrated.
+- **The AB/BA ran at 4.9K depth, not near-128K.** The context is configured
+  at 131,072, but the matched comparison did not exercise the protocol's
+  near-128K input. About 120K filled context was shown afterwards as single
+  requests, not a matched AB/BA: 120,358 tokens standalone and 121,037 tokens
+  through OpenCode. See "About 120K filled context, owner requirement". 64K
+  was not measured separately.
 - **Memory floor.**
   - The protocol's 23 GiB admission and 1 GiB sustained floor apply to the
     legacy near-128K CyberTiel profile on its larger host. This 16 GB host
@@ -306,6 +309,10 @@ so they are not claimed here. The recorded values are:
 `engine-timings.txt`.
 - Main request (task 347): **121,037 prompt tokens** in 973.6 s (124.3 tok/s);
   decode **31.32 tok/s** (156 tokens).
+- Thinking stayed on. OpenCode reports `reasoning: 0`, yet it counted 156
+  output tokens for a 10-character answer, so the reasoning was produced but
+  the provider did not report it separately. The standalone run, with the same
+  profile, records 314 reasoning characters for its recall answer.
 - The OpenCode answer was exactly `ZX-4471-QK`, finish `stop`, input 121,037
   tokens (session `ses_d9303b909ffeJgCXUc1oX0lINB`, `opencode-run.jsonl`).
 - **A second, earlier request** (task 0) had 110,612 prompt tokens, about

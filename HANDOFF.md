@@ -1,6 +1,7 @@
 # Current handoff  -  interfence-engine (standalone)
 
-Updated 2026-12-10 for the NVIDIA Ornith delivery. Older operational observations
+Updated 2026-12-12 for the Qwen4-35B-A3B hybrid MoE (IHM) delivery; the
+2026-12-10 NVIDIA Ornith delivery follows it. Older operational observations
 below retain their original dates and are not live state. This repository is the standalone extraction of
 `libs/interfence-engine` from the private `veyra-monorepo`
 (commit `77dc53c86`, 2026-11-20). Provenance and byte-level inventory:

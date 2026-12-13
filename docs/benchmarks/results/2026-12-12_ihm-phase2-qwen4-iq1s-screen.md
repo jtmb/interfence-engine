@@ -193,7 +193,11 @@ requirement.
 
   Decode falls with depth, so 30 tok/s is not expected much beyond about 35K.
 - **64K and near 128K: not demonstrated on this 16 GB host while the owner's
-  other workloads run.**
+  other workloads run.** This Phase 2 result is superseded for near-128K: the
+  shipped mapped-host profile later decoded 120,358 tokens at 33.13 tok/s, and
+  121,037 tokens at 31.32 tok/s through OpenCode. See the
+  [qualification record](2026-12-12_ihm-qualification.md), section "About
+  120K filled context, owner requirement".
   - Deep prefill takes about 5 minutes for 32K and about 19 minutes for 128K,
     at 115-125 tok/s.
   - Every deep attempt (`120015`, `120643`, `121717`, `122102`, `122224`) was
