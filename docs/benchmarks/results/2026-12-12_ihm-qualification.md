@@ -82,6 +82,57 @@ written.
   fell short of full residency does not qualify, and is reported with its
   available RAM.
 
-## Results
+## Results (2026-12-12, run under Amendment 1)
 
-Pending.
+Raw per-position results are in `artifacts/ihm-phase2/<run_id>/result.json`.
+The driver log is `artifacts/ihm-phase2/2026-12-12_qualification-abba.log`.
+
+| Pos | Arm | Run | Admitted with | Load | Answers | Pooled decode | Lowest available | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| warm-up | A | `185006` | 6,105 MiB | 29.3 s | 1 of 1 correct | 20.6 tok/s | 151 MiB | Excluded by design. Then stopped at the 200 MiB floor. |
+| 1 | A | `185050` | 6,967 MiB | 25.5 s | 1 of 1 correct | 21.01 tok/s | 154 MiB | **Stopped** at the RAM floor at 47.4 s. Server private memory was 12,008 MiB. |
+| 2 | B | `185142` | 2,376 MiB | 14.1 s | 9 of 9 correct, natural stop | **33.91 tok/s** | 1,915 MiB | Completed. |
+| 3 | B | `185453` | 7,073 MiB | 9.6 s | 9 of 9 correct, natural stop | **35.55 tok/s** | 1,664 MiB | Completed. |
+| 4 | A | `185800` | 6,774 MiB | 26.4 s | 1 of 1 correct | 17.72 tok/s | 47 MiB | **Stopped** at the RAM floor at 49.4 s. Server private memory was 12,005 MiB. |
+
+### Per-request decode, candidate positions (tok/s)
+
+Requests are labelled `a` (arithmetic), `c` (code) and `r` (recall), followed
+by the repeat number.
+
+| Pos | a0 | c0 | r0 | a1 | c1 | r1 | a2 | c2 | r2 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | 13.9 | 28.7 | 36.7 | 39.3 | 37.2 | 37.7 | 38.9 | 38.7 | 37.3 |
+| 3 | 37.5 | 37.5 | 37.1 | 36.7 | 35.1 | 33.5 | 34.0 | 33.5 | 35.8 |
+
+- **Recall prefill (4,869 prompt tokens):** 125.0 / 136.6 / 136.4 tok/s in
+  position 2, and 124.5 / 126.7 / 121.3 tok/s in position 3.
+- **Position 2 started cold.** It was admitted with only 2.4 GiB available, while
+  the previous control's memory was still being released, and its first request
+  paged host experts in from the SSD (13.9 tok/s). The pooled figure includes
+  that request.
+- **Residency.** The owned working-set control made 20 adjustments in
+  position 2 and 100 in position 3. It never needed the 1 GiB minimum: the
+  effective caps were 4.17 GiB and 3.53 GiB.
+
+### Decision (predeclared rule)
+
+- **Candidate qualifies at the 30 tok/s target (4.9K depth tier): yes.** Both
+  candidate positions answered every request correctly with a natural stop.
+  Neither was stopped, and pooled decode was 33.91 and 35.55 tok/s.
+- **Candidate is an accepted speed change over the control: no, by rule.** Both
+  control positions were stopped by the guard, and the rule requires no stopped
+  position in either arm. The paired geometric ratio of 1.21 covers only the one
+  matched request per pair that the control completed. It is reported, not used.
+- **Why the control stops.** Upstream ignores `LLAMA_DIO_MAP_HOST`, so its host
+  experts are private copies. Its private memory reaches about 12 GB, and the
+  residency control cannot reclaim private pages fast enough (the same failure
+  as screening run `172432`). The control cannot run under the saved guards on
+  this host at all. The candidate's file-mapped host experts are exactly what
+  makes the profile runnable.
+- **When RAM is tight.** Dynamic residency keeps the model running, but slower:
+  - 8.2 tok/s with 3.9 GiB available, through the controller
+    (`180524_controller-mod05-check`).
+  - 9.49 tok/s with about 5 GiB available and the primary shard on the SSD
+    (`173930`).
+  The owner judged the goal as "≥30 tok/s when RAM allows" (2026-12-12).

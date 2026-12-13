@@ -123,6 +123,26 @@ The same 32K configuration passed in `121122` once no spike coincided. The
 failure mode is coincidence with other workloads on a 16 GB machine, not the
 engine's own growth.
 
+**Correction (2026-12-12, after Phase 2).** Later diagnosis weakens the
+"outside the engine" attribution. Only `115236` (a named `link.exe` holder) and
+`122224` (`SearchFilterHost.exe`) have a named external holder. For the others,
+flat server private bytes do not rule out the engine, for three reasons:
+
+- On Windows the CUDA backend pins the memory-mapped model by default
+  (`GGML_CUDA_REGISTER_HOST`, `ggml-cuda.cu:173-181`). That is driver-locked
+  memory, and it is not counted in the server's private bytes.
+- In `-lm mmap` mode, uploading GPU weights from the mapping costs about their
+  size in system RAM for a short time (`171844`: -3.7 GiB, recovering at about
+  170 MiB/s).
+- A first-batch transient of about +2.7 GiB was seen inside the server process.
+
+Those runs are therefore best read as "a sub-second commit or available-RAM
+drop of unproven origin, possibly GPU-driver-side". The shipped configuration
+removes the two known engine-side sources: `GGML_CUDA_REGISTER_HOST=0`, and
+file-mapped host experts with `--no-op-offload`, using adapter
+`llamacpp-dio-mapped-host-v1`. See the
+[qualification record](2026-12-12_ihm-qualification.md).
+
 ## Storage
 
 F: (`F:\Strata-data\models`, the owned library) is a WDC WD10EZEX HDD. Lazy PLE
