@@ -136,3 +136,19 @@ by the repeat number.
   - 9.49 tok/s with about 5 GiB available and the primary shard on the SSD
     (`173930`).
   The owner judged the goal as "≥30 tok/s when RAM allows" (2026-12-12).
+
+### Shipped configuration at depth, and through the controller (outside the AB/BA)
+
+- **38.5K-token recall** (`185924_maphost-shipped-recall32k`, same engine,
+  environment and arguments as candidate B): admitted with 7,094 MiB available,
+  loaded in 12.2 s. The recall over 38,539 prompt tokens was correct, with a
+  natural stop, prefill at 131.1 tok/s and decode at **35.28 tok/s**. No guard
+  stop; lowest available RAM was 1,857 MiB; 15 residency adjustments.
+- **Controller and OpenCode:** OpenCode CLI 2.4.6 with
+  `-m interfence-engine/qwen4-35b-a3b-ud-iq1s-ihm-128k` ran session
+  `ses_d93483700ffe63QXGZ5Qtrn3Co` and got back exactly `QWEN4-OPENCODE-OK`,
+  finish `stop`, 107 s wall time including the cold load.
+  - The controller reported `loaded=True` at 131,072 context, with allocation
+    `llamacpp-dio-mapped-host-v1/mmap` and guard `ready`.
+  - After `POST /v1/unload` it reported `loaded=False`, with nothing listening
+    on 19082 and no `llama-server` process left.
