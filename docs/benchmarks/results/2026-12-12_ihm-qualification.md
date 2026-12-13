@@ -93,7 +93,7 @@ The driver log is `artifacts/ihm-phase2/2026-12-12_qualification-abba.log`.
 | 1 | A | `185050` | 6,967 MiB | 25.5 s | 1 of 1 correct | 21.01 tok/s | 154 MiB | **Stopped** at the RAM floor at 47.4 s. Server private memory was 12,008 MiB. |
 | 2 | B | `185142` | 2,376 MiB | 14.1 s | 9 of 9 correct, natural stop | **33.91 tok/s** | 1,915 MiB | Completed. |
 | 3 | B | `185453` | 7,073 MiB | 9.6 s | 9 of 9 correct, natural stop | **35.55 tok/s** | 1,664 MiB | Completed. |
-| 4 | A | `185800` | 6,774 MiB | 26.4 s | 1 of 1 correct | 17.72 tok/s | 47 MiB | **Stopped** at the RAM floor at 49.4 s. Server private memory was 12,005 MiB. |
+| 4 | A | `185800` | 6,774 MiB | 26.4 s | 1 of 1 correct | 17.72 tok/s | 47 MiB | **Stopped** at the RAM floor at 49.4 s. Server private memory was 12,006 MiB. |
 
 ### Per-request decode, candidate positions (tok/s)
 
@@ -119,8 +119,9 @@ by the repeat number.
 
 Both arms ran in one driver process. The parent shell set `LLAMA_DIO_MAP_HOST=1`,
 `GGML_CUDA_REGISTER_HOST=0` and `CUDA_CACHE_MAXSIZE=4294967296` once, and every
-position inherited them (the driver log is
-`2026-12-12_qualification-abba.log`). The exact driver lines were:
+position inherited them. The driver log `2026-12-12_qualification-abba.log` does
+not contain these lines. What follows is the operator session's account of the
+command that ran, not stored evidence:
 `$env:CUDA_CACHE_MAXSIZE='4294967296'; $env:LLAMA_DIO_MAP_HOST='1';
 $env:GGML_CUDA_REGISTER_HOST='0'; Remove-Item Env:LLAMA_LAZY_RELEASE`. `ihm_screen.py` recorded only
 `LLAMA_LAZY_RELEASE` and `CUDA_CACHE_MAXSIZE` at the time, so the two mapped-host
