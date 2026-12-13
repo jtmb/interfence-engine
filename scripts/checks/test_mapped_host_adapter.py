@@ -79,6 +79,25 @@ class Mod05AllocationTests(unittest.TestCase):
             self.assertIsNone(m.declaration(other).host_allocation)
         self.assertIn('b13171-cuda12.4-sm75-maphost', m.LLAMACPP_VARIANTS)
 
+    def test_only_a_package_implementing_the_adapter_is_accepted(self):
+        import hashlib
+        import tempfile
+        self.assertEqual(m.LLAMACPP_VARIANTS['b13171-cuda12.4-sm75-maphost']['host_allocations'], (ADAPTER,))
+        self.assertNotIn('host_allocations', m.LLAMACPP_VARIANTS['b13171-cuda12.4-sm75'])
+        with tempfile.TemporaryDirectory() as directory:
+            exe = Path(directory) / 'llama-server.exe'
+            exe.write_bytes(b'fixture-exe')
+            sha = hashlib.sha256(b'fixture-exe').hexdigest()
+            main = Path(directory) / m.declaration('MOD-05').artifacts[0].filename
+            config = {'engine': 'llamacpp', 'exe': str(exe), 'exe_sha256': sha, 'runtime_package': 'fx',
+                      'args': ['-m', str(main), '--threads', '12']}
+            with self.assertRaisesRegex(m.ContractError, 'does not implement the declared host allocation'):
+                m.guarded_plan(config, 'x', 19082, variant_pins={'fx': {'exe_sha256': sha}})
+            with self.assertRaises(m.ContractError) as later:
+                m.guarded_plan(config, 'x', 19082,
+                               variant_pins={'fx': {'exe_sha256': sha, 'host_allocations': (ADAPTER,)}})
+            self.assertNotIn('host allocation', str(later.exception))  # passes the adapter gate, fails later
+
 
 if __name__ == '__main__':
     unittest.main()

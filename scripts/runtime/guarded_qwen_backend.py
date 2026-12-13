@@ -756,7 +756,9 @@ class GuardedQwen:
                 raise guard.GuardError("Unreviewed mapped-host process environment")
             self.environment.update(ADAPTERS[mapped_host].environment)
         else:
+            # neither adapter variable may leak into a plan that did not review it
             self.environment.pop("LLAMA_DIO_MAP_HOST", None)
+            self.environment.pop("GGML_CUDA_REGISTER_HOST", None)
         if screen9b or ornith9b:
             from agentic9b_runtime import environment_for_plan
 

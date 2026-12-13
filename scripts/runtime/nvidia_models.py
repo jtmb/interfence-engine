@@ -70,6 +70,9 @@ LLAMACPP_VARIANTS = {
     'b13171-cuda12.4-sm75-maphost': {
         'exe_sha256': 'e88a53c7fd8918710e64d28aedd8535408ff1e2d98ca0cc14ccd03c5f3236c6a',
         'toolchain': 'CUDA 12.4 MSVC (sm_75 SASS, MMQ, mapped host weights)',
+        # host allocation adapters this package implements; a declaration that needs one
+        # refuses every package that does not list it (the other b13171 packages ignore the flag)
+        'host_allocations': ('llamacpp-dio-mapped-host-v1',),
         'dll_sha256': {
             'llama-server-impl.dll': '93e444ef1862e45ff5954016742d9b8873cd9ce9319c41de94d790c8d88532ea',
             'ggml-cuda.dll': '531bbec77480aeefdf0d345052ce4f1c4cb7e9deb2d43443da5f32e636082561',
@@ -520,6 +523,10 @@ def guarded_plan(config, model, port, variant_pins=None):
     if len(declaration_by_file) != 1:
         raise ContractError('guarded profile names an unreviewed model file')
     model_declaration = declaration_by_file[0]
+    if model_declaration.host_allocation and \
+            model_declaration.host_allocation not in (pin.get('host_allocations') or ()):
+        raise ContractError('guarded profile package does not implement the declared host allocation: '
+                            + model_declaration.host_allocation)
     artifact = next(a for a in model_declaration.artifacts if a.filename == model_path.name)
     rest = list(args[2:])
     # a declared sidecar may live on another drive (e.g. a lazily read table on an SSD) via

@@ -237,7 +237,8 @@ def main(argv=None):
                          "saved_ram_stop_bytes": saved["ram_stop_bytes"],
                          "controller_backend_port_watched": CONTROLLER_BACKEND_PORT,
                          "wait_quiet_minutes": a.wait_quiet_minutes, "residency": a.residency},
-              "environment": {k: os.environ.get(k) for k in ("LLAMA_LAZY_RELEASE", "CUDA_CACHE_MAXSIZE")},
+              "environment": {k: os.environ.get(k) for k in ("LLAMA_LAZY_RELEASE", "CUDA_CACHE_MAXSIZE",
+                                                                      "LLAMA_DIO_MAP_HOST", "GGML_CUDA_REGISTER_HOST")},
               "correctness_check": "regex on the final answer (code is not executed)"}
 
     if listening(CONTROLLER_BACKEND_PORT) or listening(a.port):
