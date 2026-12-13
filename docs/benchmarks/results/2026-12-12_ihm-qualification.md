@@ -89,7 +89,7 @@ The driver log is `artifacts/ihm-phase2/2026-12-12_qualification-abba.log`.
 
 | Pos | Arm | Run | Admitted with | Load | Answers | Pooled decode | Lowest available | Outcome |
 |---|---|---|---|---|---|---|---|---|
-| warm-up | A | `185006` | 6,105 MiB | 29.3 s | 1 of 1 correct | 20.6 tok/s | 151 MiB | Excluded by design. Then stopped at the 200 MiB floor. |
+| warm-up | A | `185006` | 6,105 MiB | 29.3 s | 1 of 1 correct | 21.22 tok/s | 151 MiB | Excluded by design. Then stopped at the 200 MiB floor. |
 | 1 | A | `185050` | 6,967 MiB | 25.5 s | 1 of 1 correct | 21.01 tok/s | 154 MiB | **Stopped** at the RAM floor at 47.4 s. Server private memory was 12,008 MiB. |
 | 2 | B | `185142` | 2,376 MiB | 14.1 s | 9 of 9 correct, natural stop | **33.91 tok/s** | 1,915 MiB | Completed. |
 | 3 | B | `185453` | 7,073 MiB | 9.6 s | 9 of 9 correct, natural stop | **35.55 tok/s** | 1,664 MiB | Completed. |
@@ -115,6 +115,29 @@ by the repeat number.
   position 2 and 100 in position 3. It never needed the 1 GiB minimum: the
   effective caps were 4.17 GiB and 3.53 GiB.
 
+### How the arm-defining environment is evidenced
+
+Both arms ran in one driver process. The parent shell set `LLAMA_DIO_MAP_HOST=1`,
+`GGML_CUDA_REGISTER_HOST=0` and `CUDA_CACHE_MAXSIZE=4294967296` once, and every
+position inherited them (the driver log is
+`2026-12-12_qualification-abba.log`). The exact driver lines were:
+`$env:CUDA_CACHE_MAXSIZE='4294967296'; $env:LLAMA_DIO_MAP_HOST='1';
+$env:GGML_CUDA_REGISTER_HOST='0'; Remove-Item Env:LLAMA_LAZY_RELEASE`. `ihm_screen.py` recorded only
+`LLAMA_LAZY_RELEASE` and `CUDA_CACHE_MAXSIZE` at the time, so the two mapped-host
+variables do not appear in the run artifacts. The runner now records them
+(Phases 3-6 review fix); the AB/BA was not rerun for this.
+
+The evidence that the arms differed is indirect but specific:
+
+- **Peak server private memory:** 12,008 / 12,006 MiB for the control positions
+  against 7,541 / 7,541 MiB for the candidate positions. The 4.5 GiB gap is the
+  host expert weights, about 4.65 GiB, held as private copies by the control and
+  as file mappings by the candidate.
+- **Buffer type:** screening runs `172851` and `173930` used the same build and
+  environment with `-v`, and logged the host expert buffers as `CPU_Mapped`.
+- **Same environment, different builds:** the upstream build does not contain
+  the `LLAMA_DIO_MAP_HOST` code path, so it ignores the variable.
+
 ### Decision (predeclared rule)
 
 - **Candidate qualifies at the 30 tok/s target (4.9K depth tier): yes.** Both
@@ -139,11 +162,17 @@ by the repeat number.
 
 ### Shipped configuration at depth, and through the controller (outside the AB/BA)
 
-- **38.5K-token recall** (`185924_maphost-shipped-recall32k`, same engine,
-  environment and arguments as candidate B): admitted with 7,094 MiB available,
-  loaded in 12.2 s. The recall over 38,539 prompt tokens was correct, with a
-  natural stop, prefill at 131.1 tok/s and decode at **35.28 tok/s**. No guard
-  stop; lowest available RAM was 1,857 MiB; 15 residency adjustments.
+- **38.5K-token recall** (`185924_maphost-shipped-recall32k`). Same engine,
+  mapped-host environment, arguments and residency control as candidate B.
+  `CUDA_CACHE_MAXSIZE` was unset; the AB/BA set it to 4294967296. Admitted with
+  7,094 MiB available, loaded in 12.2 s.
+  - The cold first request (arithmetic, 54 tokens) decoded at 14.33 tok/s while
+    host experts paged in.
+  - The recall over 38,539 prompt tokens was correct, with a natural stop,
+    prefill at 131.1 tok/s and decode at **35.28 tok/s**.
+  - Pooled decode over both requests: 25.85 tok/s. The pool is dominated by the
+    cold request, because the recall answer is only 153 tokens long.
+  - No guard stop; lowest available RAM was 1,857 MiB; 15 residency adjustments.
 - **Controller and OpenCode:** OpenCode CLI 2.4.6 with
   `-m interfence-engine/qwen4-35b-a3b-ud-iq1s-ihm-128k` ran session
   `ses_d93483700ffe63QXGZ5Qtrn3Co` and got back exactly `QWEN4-OPENCODE-OK`,
@@ -152,3 +181,32 @@ by the repeat number.
     `llamacpp-dio-mapped-host-v1/mmap` and guard `ready`.
   - After `POST /v1/unload` it reported `loaded=False`, with nothing listening
     on 19082 and no `llama-server` process left.
+  - The OpenCode JSON event stream is kept at
+    `artifacts/ihm-phase2/2026-12-12_190511_opencode-provider-qwen4/opencode-run.jsonl`.
+    The controller status lines were read live and are not stored.
+  - That controller had been started at 18:05, before `4a9de73` (18:11) and
+    `e45b471` were committed. The same applies to the earlier controller check
+    `180524_controller-mod05-check`.
+  - **Repeated on committed code.** The idle controller was restarted (PID
+    42276) at commit `94502c8` and the OpenCode check repeated
+    (`2026-12-12_191248_opencode-provider-qwen4-committed`: `opencode-run.jsonl`
+    and `notes.txt`). Session `ses_d934143f2ffe4UqbDgz2g09Vf5` returned exactly
+    `QWEN4-OPENCODE-OK`, finish `stop`, 118 s wall time including the cold load.
+    - Status while loaded: `loaded=True`, 131,072 context,
+      `llamacpp-dio-mapped-host-v1/mmap`, guard `ready`. The backend's private
+      memory was 7,176 MiB, consistent with file-mapped host experts.
+    - After unload: `loaded=False`, nothing listening on 19082, no
+      `llama-server` process.
+
+## Scope delivered against Phases 3-6 (2026-12-12)
+
+The epic planned Phase 3 (custom expert scheduler), Phase 4 (PLE + sparse
+attention), Phase 5 (speculation) and Phase 6 (qualification). The 30 tok/s
+target qualified without the parts marked "not built".
+
+| Phase | Delivered | Not built |
+|---|---|---|
+| 3. Expert scheduler | Static placement of the first 28 expert layers on the host (`--n-cpu-moe 28`), with host experts file-mapped and the owned working-set control adapting residency to free RAM (patch `llamacpp-b13171-dio-map-host`, adapter `llamacpp-dio-mapped-host-v1`). | No custom per-token expert scheduler, expert cache or prefetcher. Placement does not move between GPU and host at runtime. |
+| 4. PLE + sparse attention | Lazy PLE from the Phase 2 patch (`llamacpp-b13171-lazy-release`, opt-in and inactive in the qualified profile), with both shards on the SSD. | No sparse attention. Attention is upstream flash attention with a q4_0 KV cache. |
+| 5. Speculation | Nothing. | Not built. This UD-IQ1_S release carries no MTP head (no sidecar in the declaration), and no draft model was evaluated. |
+| 6. Qualification | AB/BA above: the candidate qualifies at the 4.9K tier, and depth was shown to 38.5K. | 64K and near-128K depth are not demonstrated. |
