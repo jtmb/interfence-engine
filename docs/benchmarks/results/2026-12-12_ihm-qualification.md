@@ -40,7 +40,7 @@ configured context (see the
 |---|---|
 | 19,304 tokens | 32.44 tok/s, correct (`115656`) |
 | 31,938 tokens | 31.55 tok/s, correct (`121122`) |
-| 64K and near 128K | Not demonstrated. Every attempt was stopped at the 200 MiB floor by external allocation spikes from concurrent workloads on this 16 GB host. Reported as a no-go for this host under its normal workload. |
+| 64K and near 128K | Not demonstrated in screening: every attempt was stopped at the 200 MiB floor. **Superseded on 2026-12-12 by the shipped mapped-host profile:** 120,358 tokens at 33.13 tok/s standalone, and 121,037 tokens at 31.32 tok/s through OpenCode. See "About 120K filled context, owner requirement". |
 
 ### Controller integration evidence (separate from the AB/BA)
 
@@ -270,4 +270,58 @@ target qualified without the parts marked "not built".
 | 3. Expert scheduler | Static placement of the first 28 expert layers on the host (`--n-cpu-moe 28`), with host experts file-mapped and the owned working-set control adapting residency to free RAM (patch `llamacpp-b13171-dio-map-host`, adapter `llamacpp-dio-mapped-host-v1`). | No custom per-token expert scheduler, expert cache or prefetcher. Placement does not move between GPU and host at runtime. |
 | 4. PLE + sparse attention | Lazy PLE from the Phase 2 patch (`llamacpp-b13171-lazy-release`, opt-in and inactive in the qualified profile), with both shards on the SSD. | No sparse attention. Attention is upstream flash attention with a q4_0 KV cache. |
 | 5. Speculation | Nothing. | Not built. This UD-IQ1_S release carries no MTP head (no sidecar in the declaration), and no draft model was evaluated. |
-| 6. Qualification | AB/BA above: the candidate qualifies at the 4.9K tier, and depth was shown to 38.5K. | 64K and near-128K depth are not demonstrated. |
+| 6. Qualification | AB/BA above: the candidate qualifies at the 4.9K tier, and depth was shown to 38.5K. About 120K filled context was shown afterwards, standalone and through OpenCode (section below). | 64K was not measured separately. The about-120K results are single requests, not a matched AB/BA. |
+
+## About 120K filled context, owner requirement (2026-12-12)
+
+The owner restated the requirement as 30 tok/s with about 120K tokens of
+context actually filled, measured on a real OpenCode request. The owner
+required the agent to free RAM itself and prove the result. Both runs used the
+shipped configuration: `b13171-cuda12.4-sm75-maphost`, adapter
+`llamacpp-dio-mapped-host-v1`, the canonical MOD-05 arguments, and model files
+on the D: SSD. Guards were unchanged: the 200 MiB floor, the saved commit stop,
+and the saved residency policy.
+
+**Freeing RAM.** Before each run the agent emptied the working sets of every
+other process (`EmptyWorkingSet`). That closes nothing; pages fault back in on
+use. Available RAM went from 6,352 to 8,525 MiB before the standalone run, and
+from 7,323 to 8,822 MiB before the OpenCode run.
+
+**Standalone** (`200304_maphost-shipped-recall120k`):
+- Admitted with 8,391 MiB available; loaded in 14.9 s.
+- Recall over **120,358 prompt tokens**: correct, natural stop.
+- Prefill 928.3 s (129.7 tok/s); decode **33.13 tok/s** (108 tokens).
+- No guard stop. Lowest available RAM 2,197 MiB, peak private 7,149 MiB.
+- VRAM 500, then 5,713, then 500 MiB after retirement.
+
+**Through OpenCode** (`2026-12-12_202000_opencode-qwen4-120k`). OpenCode CLI
+2.4.6 attached a 3,051-line log (needle at 70% depth) to a message for
+`interfence-engine/qwen4-35b-a3b-ud-iq1s-ihm-128k`, through the controller
+(8082) to the backend (19082). The controller engine log lines are copied to
+`engine-timings.txt`.
+- Main request (task 347): **121,037 prompt tokens** in 973.6 s (124.3 tok/s);
+  decode **31.32 tok/s** (156 tokens).
+- The OpenCode answer was exactly `ZX-4471-QK`, finish `stop`, input 121,037
+  tokens (session `ses_d9303b909ffeJgCXUc1oX0lINB`, `opencode-run.jsonl`).
+- **A second, earlier request** (task 0) had 110,612 prompt tokens, about
+  10.4K fewer than the main request. It took 845.0 s of prefill and decoded at
+  34.47 tok/s.
+  - Likely cause, not separately tested: OpenCode's title-generation call
+    sends the attached file to the same model without the agent system
+    prompt.
+  - The main request waited behind it at the controller's busy gate (one 503,
+    then an OpenCode retry). The whole OpenCode run took 30.7 minutes.
+
+**Enabling fixes:**
+- The controller's backend read timeout is now a catalog setting (`f4e2b8f`;
+  the default stays 600 s), set to 3,600 s in the catalog.
+- The OpenCode provider `headerTimeout` is set to 3,600,000 ms. The default 5
+  minutes and 3 retries would otherwise abort a 15-minute prefill.
+- Both config files were backed up before editing.
+
+**Not covered:**
+- These are single requests, not a matched AB/BA.
+- Correctness is the single-needle regex check.
+- The doubled prefill from the second request is an OpenCode configuration
+  matter. Giving title generation a small model would remove it, which is the
+  owner's choice.

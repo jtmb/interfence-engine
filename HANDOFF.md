@@ -40,7 +40,14 @@ Q4 PLE engine, which remain below threshold.
   - When RAM is tight it runs at 8-10 tok/s instead of stopping.
   - Upstream llama.cpp is guard-stopped on this host, so this is not an
     accepted speed change over a control.
-  - 64K and near-128K depth are not demonstrated.
+  - About 120K filled context (2026-12-12, owner requirement): 120,358 tokens
+    at 33.13 tok/s standalone, and 121,037 tokens at **31.32 tok/s through
+    OpenCode**, with correct recall. RAM was freed by trimming other processes'
+    working sets, closing nothing. A 120K prompt takes about 16 minutes to
+    prefill.
+  - For long prompts through OpenCode, the controller catalog sets
+    `backend_read_timeout_seconds: 3600` and the OpenCode provider sets
+    `headerTimeout: 3600000`.
   - Speculation and sparse attention were not built.
 - **Commits.** Local `main` up to the IHM record commits; not pushed.
 
