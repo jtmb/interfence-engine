@@ -6,7 +6,45 @@ below retain their original dates and are not live state. This repository is the
 (commit `77dc53c86`, 2026-11-20). Provenance and byte-level inventory:
 `docs/operations/2026-11-24-standalone-extraction.md`.
 
-## Current delivery  -  2026-12-10
+## Current delivery  -  2026-12-12: Qwen4-35B-A3B hybrid MoE (IHM, MOD-05)
+
+The IHM epic qualified Qwen4-35B-A3B UD-IQ1_S (MOD-05, Unsloth revision
+`3260a77d`) on this GTX 1660 Ti / 5900X / 16 GB host. Configuration: 131,072
+context, thinking on, the first 28 expert layers on the host, q4_0 KV.
+
+**This supersedes the 2026-12-10 "Qwen4 removed below 30 tok/s" rows below for
+this route.** Those rows measured the official Strata Compact engine and the
+Q4 PLE engine, which remain below threshold.
+
+- **Engine.**
+  - Native llama.cpp `b13171` build for sm_75, with the opt-in patch
+    `scripts/runtime/patches/llamacpp-b13171-dio-map-host.patch`.
+  - Variant pin `b13171-cuda12.4-sm75-maphost`, installed at
+    `F:\Strata-data\install\llamacpp-b13171-cuda12.4-sm75-maphost`.
+  - Host experts are file-mapped (reviewed adapter
+    `llamacpp-dio-mapped-host-v1`). The owned working-set control adapts
+    residency to free RAM, under the saved 2 GiB headroom and the 200 MB guards.
+- **Model files.** Both shards live on the D: SSD at
+  `D:\Interfence-data\models\unsloth-Qwen4-35B-A3B-GGUF-3260a77d\`. This is an
+  owner exception to the F: library: when RAM is short, experts are re-read
+  from the file. The catalog declares the location in
+  `model_library_extra_roots`.
+- **Controller and OpenCode.** Catalog entry `qwen4-35b-a3b-ud-iq1s-ihm-128k`,
+  profile `qwen4-35b-a3b-ud-iq1s-ihm-128k-maphost.json`. OpenCode reaches it as
+  provider model `interfence-engine/qwen4-35b-a3b-ud-iq1s-ihm-128k`.
+- **Results**, from the AB/BA record at
+  `docs/benchmarks/results/2026-12-12_ihm-qualification.md`:
+  - Candidate positions decoded at **33.91 and 35.55 tok/s** pooled, all
+    answers correct, no guard stop.
+  - At 38.5K depth it decoded at 35.28 tok/s.
+  - When RAM is tight it runs at 8-10 tok/s instead of stopping.
+  - Upstream llama.cpp is guard-stopped on this host, so this is not an
+    accepted speed change over a control.
+  - 64K and near-128K depth are not demonstrated.
+  - Speculation and sparse attention were not built.
+- **Commits.** Local `main` up to the IHM record commits; not pushed.
+
+## Previous delivery  -  2026-12-10
 
 The owner requested NVIDIA/CUDA support for his father's GTX 1660 Ti (6 GB),
 Ryzen 5900X, 16 GB DDR4 and SATA machine. The offered model is **Ornith 1.0 9B

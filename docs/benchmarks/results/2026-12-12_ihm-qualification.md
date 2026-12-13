@@ -115,6 +115,64 @@ by the repeat number.
   position 2 and 100 in position 3. It never needed the 1 GiB minimum: the
   effective caps were 4.17 GiB and 3.53 GiB.
 
+### Protocol evidence per position (from each position's `result.json`)
+
+**What TTFT means here.** Requests are non-streaming, so client-side
+time-to-first-token was not measured. TTFT below is the engine's prompt
+(prefill) time, `prompt_ms`, of the request.
+- *Fresh TTFT* is the first request after load.
+- *Warm TTFT* is the range over later short requests (arithmetic and code,
+  38-51 prompt tokens).
+- *Recall prompt time* covers 4,869 prompt tokens.
+
+No request reused cached tokens (`cached_tokens` 0 everywhere).
+
+| Pos | Load | Fresh TTFT | Warm TTFT | Recall prompt time | Output tokens per request | Raw decode seconds / tokens | VRAM before / loaded / after retirement | Retired |
+|---|---|---|---|---|---|---|---|---|
+| 1 A | 25.5 s | 4.11 s | n/a (stopped) | n/a | 51 | 2.43 s / 51 | 423 / 5,636 / 423 MiB | yes |
+| 2 B | 14.1 s | 5.27 s (cold experts) | 0.53-2.15 s | 38.95 / 35.65 / 35.71 s | 54, 391, 153 each repeat | 52.91 s / 1,794 | 423 / 5,636 / 423 MiB | yes |
+| 3 B | 9.6 s | 0.74 s | 0.64-0.85 s | 39.10 / 38.43 / 40.14 s | 54, 391, 153 each repeat | 50.46 s / 1,794 | 423 / 5,636 / 423 MiB | yes |
+| 4 A | 26.4 s | 4.72 s | n/a (stopped) | n/a | 51 | 2.88 s / 51 | 423 / 5,636 / 423 MiB | yes |
+
+- **GPU headroom.** The GTX 1660 Ti has 6,144 MiB of VRAM. With the model
+  loaded, total use was 5,636 MiB, leaving about 500 MiB.
+- **Retirement.** "Retired" means the runner stopped the server and VRAM
+  returned to its pre-load value. The stopped control positions were retired
+  the same way after the guard fired.
+- **Copied experts.** Peak private memory is in the environment section below:
+  the control holds the host experts as private copies, the candidate as file
+  mappings.
+
+### Deviations from protocol.md, stated explicitly
+
+- **Correctness is a regex check on the final answer.**
+  - Arithmetic must contain `391` as a standalone number.
+  - The code answer must contain `def is_prime(n`. It is not executed, so this
+    is not the protocol's "complete independent correctness pass".
+  - Recall must reproduce the needle.
+  - All candidate answers also have identical content hashes across repeats
+    and positions (`content_sha256`).
+- **Recall uses a single needle at 70% depth**, not the protocol's ordered
+  retrieval of three context keys.
+- **Depth is 4.9K, not near-128K.** The context is configured at 131,072, but
+  the protocol's near-128K input is not exercised. See the depth tiers above;
+  64K and near-128K are not demonstrated.
+- **Memory floor.**
+  - The protocol's 23 GiB admission and 1 GiB sustained floor apply to the
+    legacy near-128K CyberTiel profile on its larger host. This 16 GB host
+    cannot satisfy them for any 35B model.
+  - These positions ran with the IHM benchmark guards: a 200 MiB RAM floor, the
+    saved commit stop, a watched controller backend port, and admission at
+    2,048 MiB under Amendment 1.
+  - The floor equals the saved interactive default. It is not stricter, as
+    AGENTS.md asks benchmark guards to be. The Phase 2 subtask accepted this
+    under the owner's 16 GB directive, and it is recorded here as a deviation.
+- **Integration and lifecycle coverage is partial.**
+  - Covered: OpenCode answering through the controller, plus unload and
+    retirement.
+  - Not exercised: scoped OpenCode file edits, cancellation, safe retry, and a
+    saved-session reopen.
+
 ### How the arm-defining environment is evidenced
 
 Both arms ran in one driver process. The parent shell set `LLAMA_DIO_MAP_HOST=1`,
