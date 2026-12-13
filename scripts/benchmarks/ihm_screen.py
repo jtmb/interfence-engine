@@ -41,6 +41,9 @@ PROMPTS = {
     "code": ("Write a Python function `is_prime(n: int) -> bool` that returns True for prime numbers. "
              "Reply with only one Python code block.", 4096, r"def is_prime\(n"),
     "recall": (None, 2048, None),  # built at runtime: filler with a code at a fixed depth
+    # the frozen Pelican prompt and 8192-token cap of pelican_decode.py; the regex only checks
+    # that an SVG closed - pelican_decode.verified_svg is the real validity check
+    "pelican": ("Generate an SVG of a pelican riding a bicycle", 8192, r"</svg>"),
 }
 NEEDLE = "ZX-4471-QK"
 
@@ -87,6 +90,27 @@ def vram_used_mib():
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=15).stdout.strip().splitlines()
         return int(out[0])
+    except Exception:
+        return None
+
+
+def gpu_process_memory_mib(pid):
+    """Dedicated and shared (system-memory) GPU usage of one process from the WDDM counters, or None.
+
+    Shared usage is where the driver places allocations that do not fit in dedicated VRAM.
+    """
+    if os.name != "nt" or not pid:
+        return None
+    script = ("$s=(Get-Counter -ErrorAction SilentlyContinue "
+              f"'\\GPU Process Memory(pid_{int(pid)}_*)\\Dedicated Usage',"
+              f"'\\GPU Process Memory(pid_{int(pid)}_*)\\Shared Usage').CounterSamples;"
+              "$d=($s|?{$_.Path -like '*dedicated usage'}|Measure-Object CookedValue -Sum).Sum;"
+              "$h=($s|?{$_.Path -like '*shared usage'}|Measure-Object CookedValue -Sum).Sum;"
+              "\"$d $h\"")
+    try:
+        out = subprocess.run(["powershell.exe", "-NoProfile", "-Command", script], capture_output=True,
+                             text=True, timeout=30).stdout.split()
+        return {"dedicated_mib": int(float(out[0])) // MIB, "shared_mib": int(float(out[1])) // MIB}
     except Exception:
         return None
 
@@ -303,6 +327,7 @@ def main(argv=None):
             time.sleep(1)
         report["load_s"] = round(time.time() - t0, 1)
         report["vram_loaded_mib"] = vram_used_mib()
+        report["gpu_process_memory_after_load"] = gpu_process_memory_mib(proc.pid)
         report["available_after_load_bytes"] = psutil.virtual_memory().available
         names = [n for n in a.prompts.split(",") if n]
         if a.recall_tokens:
@@ -326,6 +351,7 @@ def main(argv=None):
                        "predicted_ms": t.get("predicted_ms"), "decode_tps": t.get("predicted_per_second"),
                        "draft_n": t.get("draft_n"), "draft_n_accepted": t.get("draft_n_accepted"),
                        "content_sha256": hashlib.sha256(content.encode()).hexdigest()}
+                row["gpu_process_memory"] = gpu_process_memory_mib(proc.pid)
                 report["prompts"].append(row)
                 (out / f"answer-{name}-{rep}.txt").write_text(content, encoding="utf-8")
                 print(json.dumps({k: row[k] for k in ("prompt", "repeat", "finish", "correct", "prompt_n",
