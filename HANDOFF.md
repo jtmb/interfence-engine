@@ -43,7 +43,8 @@ Q4 PLE engine, which remain below threshold.
   - About 120K filled context (2026-12-12, owner requirement): 120,358 tokens
     at 33.13 tok/s standalone, and 121,037 tokens at **31.32 tok/s through
     OpenCode**, with correct recall. RAM was freed by trimming other processes'
-    working sets, closing nothing. A 120K prompt takes about 16 minutes to
+    working sets, closing nothing: 8.1-8.2 GiB were available at start, and
+    the lowest during the OpenCode run was 1.9 GiB. A 120K prompt takes about 16 minutes to
     prefill.
   - For long prompts through OpenCode, the controller catalog sets
     `backend_read_timeout_seconds: 3600` and the OpenCode provider sets

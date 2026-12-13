@@ -284,8 +284,13 @@ and the saved residency policy.
 
 **Freeing RAM.** Before each run the agent emptied the working sets of every
 other process (`EmptyWorkingSet`). That closes nothing; pages fault back in on
-use. Available RAM went from 6,352 to 8,525 MiB before the standalone run, and
-from 7,323 to 8,822 MiB before the OpenCode run.
+use. The before and after figures printed during the session were not stored,
+so they are not claimed here. The recorded values are:
+
+- Standalone: 8,391 MiB available at admission (`result.json`).
+- OpenCode run: 8,419 MiB available when OpenCode started (`notes.txt`), and
+  8,289 MiB at the controller's baseline sample
+  (`controller-guard-summary.json`).
 
 **Standalone** (`200304_maphost-shipped-recall120k`):
 - Admitted with 8,391 MiB available; loaded in 14.9 s.
@@ -311,6 +316,15 @@ from 7,323 to 8,822 MiB before the OpenCode run.
     prompt.
   - The main request waited behind it at the controller's busy gate (one 503,
     then an OpenCode retry). The whole OpenCode run took 30.7 minutes.
+- Guard and RAM state from the controller's own session record, summarised in
+  `controller-guard-summary.json`:
+  - Status `bounded_inference_completed`; retired.
+  - RAM and commit early stops are both 200,000,000 B, the saved interactive
+    values, unchanged.
+  - Lowest available RAM 1,946 MiB; lowest commit headroom 10,180 MiB.
+  - Peak GPU dedicated 5,814 MiB and shared 970 MiB.
+- The exact `opencode run` command, with provider and model, is in
+  `notes.txt`.
 
 **Enabling fixes:**
 - The controller's backend read timeout is now a catalog setting (`f4e2b8f`;
