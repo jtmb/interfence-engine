@@ -197,3 +197,108 @@ projection provides more coverage; its overall economics still need
 actual verification and draft measurements. These small corpora do
 not establish thinking, chat, tool-call, or near-128K behavior.
 No draft was trained or loaded.
+
+## VRAM over-commit localization (2026-12-12, session 912ae915)
+
+Every run below used the same setup:
+
+- Base model: the exact verified file (`5720d1f671b4…`, 5,629,108,704 B), its
+  digest checked against the MOD-03 declaration by
+  `scripts/benchmarks/ornith_kv_placement_abba.ps1`.
+- Engine: `b13146-cuda12.4-mmq` (`96353e93…`).
+- Request: the frozen Pelican prompt, greedy seed 42, thinking on, cap 8192.
+- Runner: the guarded `scripts/benchmarks/ihm_screen.py`, with a 200 MiB floor
+  and the saved commit stop. Every position retired cleanly with no guard stop.
+
+The run directories are under `artifacts/ihm-phase2/`.
+
+### Buffers at 131072 context
+
+From the `-v` server log, load only:
+
+| Buffer | Size |
+| --- | ---: |
+| `CUDA0` weights | 4,812.25 MiB |
+| `CUDA_Host` weights (`token_embd`) | 545.62 MiB |
+| `CUDA0` Q8 KV (8 full-attention layers) | 2,176.00 MiB |
+| `CUDA0` recurrent state (24 linear-attention layers) | 50.25 MiB |
+| `CUDA0` compute | 608.28 MiB |
+
+That is 7,646 MiB of device buffers before the CUDA context, on a 6,144 MiB
+card with about 380-500 MiB already used by the desktop. The server reports
+`common_fit_params: failed to fit params to free device memory`. The new
+per-process WDDM counter in the runner shows how much of it the driver placed
+in system memory.
+
+### Placement screens
+
+| Run | Configuration | Shared GPU memory | Decode tok/s | Output |
+| --- | --- | ---: | ---: | --- |
+| `205321` / `205831` | A: installed 128K profile | 3,076 / 2,948 MiB | 24.20 / 24.28 | 1,559 tokens, SHA `d47e6ad69d`, natural stop |
+| `205443` / `205636` | B: A + `--no-kv-offload` | 1,066 / 1,028 MiB | 21.42 / 21.51 | 1,724 tokens, SHA `90c8198cf1` |
+| `210257` | B + `-ub 64` | 904 MiB | 21.46 | same as B |
+| `210649` | A + `-ub 64` (compute buffer 536 MiB) | 2,824 MiB | 24.11 | same as A |
+| `210506` | A at context 4096 (KV 68 MiB, compute 54 MiB) | 646 MiB | **41.13** | same as A (byte-identical) |
+
+- **Placement alone costs 41%.** At 4096 context the output is byte-identical
+  to the 128K control, so the 24.2 against 41.1 tok/s gap is placement and
+  memory, not arithmetic.
+- **Host KV is rejected.** It also moves the recurrent state to the host, the
+  device compute buffer grows to 809-884 MiB, and about 0.9-1.0 GB still spills.
+  It is slower in both orders.
+- **The compute buffer scales with context, not micro-batch.**
+- **No placement fits 128K Q8 in 6 GB with the full model on the GPU.**
+
+### Verification cost without spill
+
+Measured with `llama-bench` on the same model, Q8 KV, depth 1,536, 5
+repetitions (`2026-12-12_ornith-verify-cost-bench.jsonl`):
+
+| Tokens per step | 1 | 2 | 4 | 8 | 16 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ms per step | 24.85 | 26.58 | 36.80 | 58.43 | 59.86 |
+
+Plain decode (`tg64`) runs at 41.37 tok/s, 24.17 ms per token.
+
+Required acceptance for 60 tok/s, assuming zero-cost drafts, a constant
+per-position acceptance `p`, and expected committed tokens per step of
+`sum(p^i, i = 0..k-1)`:
+
+| Width | Required `p` |
+| ---: | ---: |
+| 2 | about 0.60 |
+| 4 | about 0.62 |
+| 16 | about 0.73 |
+
+These numbers apply only to a spill-free placement. The 128K configuration
+cannot provide one.
+
+### Built-in draft-free n-gram speculation at 131072
+
+| Mode | Decode tok/s | Drafted / accepted | Output SHA |
+| --- | ---: | ---: | --- |
+| `ngram-mod` | 23.15 | 690 / 44 (6%) | `5bda51f2f9` |
+| `ngram-map-k` | 23.82 | 1,318 / 201 (15%) | `19de6f351c` |
+| `ngram-cache` | 22.72 | 2,315 / 761 (33%) | `bbfcc1d6ad` |
+| `ngram-simple` | 24.21 | 1,579 / 262 (17%) | `4115d62854` |
+
+None is faster than the 24.2 control. All finished with a natural stop and a
+closed SVG. Every output differs from the control's `d47e6ad69d`, because
+batched verification takes a different kernel path from single-token decode.
+These modes therefore do not preserve greedy byte-identity.
+
+### Bounds that follow
+
+1. Plain decode of the 4.8 GB of device weights is bounded by 288 GB/s, about
+   60 tok/s at 100% efficiency. The spill-free measurement is 41.1 tok/s.
+2. The required 131072 Q8 configuration needs about 7.6 GB of device buffers,
+   so it spills on this card and decodes at 24.2 tok/s.
+3. Reaching 60 tok/s needs both of these:
+   - a spill-free placement, which the required configuration rules out;
+   - per-token draft acceptance of at least about 60% at width 2. The best
+     acceptance measured so far is 47% for an off-the-shelf 0.8B draft, which
+     does not fit in VRAM; 33% for `ngram-cache`; and about 20% for real-ID
+     neural drafts.
+
+No measured or identified permitted path on this hardware reaches 60 tok/s
+under the card's fixed constraints: the exact base, 131072 context, and Q8 KV.
