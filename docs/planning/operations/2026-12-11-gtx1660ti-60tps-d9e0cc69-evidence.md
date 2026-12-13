@@ -224,8 +224,8 @@ From the `-v` server log, load only:
 | `CUDA0` recurrent state (24 linear-attention layers) | 50.25 MiB |
 | `CUDA0` compute | 608.28 MiB |
 
-That is 7,646 MiB of device buffers before the CUDA context, on a 6,144 MiB
-card with about 380-500 MiB already used by the desktop. The server reports
+That is 7,647 MiB of device buffers before the CUDA context, on a 6,144 MiB
+card that had 347-500 MiB in use before each load. The server reports
 `common_fit_params: failed to fit params to free device memory`. The new
 per-process WDDM counter in the runner shows how much of it the driver placed
 in system memory.
@@ -240,6 +240,29 @@ in system memory.
 | `210649` | A + `-ub 64` (compute buffer 536 MiB) | 2,824 MiB | 24.11 | same as A |
 | `210506` | A at context 4096 (KV 68 MiB, compute 54 MiB) | 646 MiB | **41.13** | same as A (byte-identical) |
 
+AB/BA positions in full. Prefill and first response are the engine's
+`prompt_ms` for the 20-token prompt; requests are non-streaming. Wall time is
+the whole request. Memory is per process after load, from the WDDM counters,
+plus the runner's host samples.
+
+| Pos | Arm | Load | First response | Prefill | Wall | Decode tokens / ms | Dedicated / shared | Peak private | Lowest available |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | A | 9.1 s | 531 ms | 37.7 tok/s | 64.9 s | 1,559 / 64,389 | 5,372 / 3,076 MiB | 9,210 MiB | 4,316 MiB |
+| 2 | B | 24.7 s | 638 ms | 31.4 tok/s | 81.3 s | 1,724 / 80,429 | 5,430 / 1,066 MiB | 9,532 MiB | 4,134 MiB |
+| 3 | B | 26.8 s | 571 ms | 35.0 tok/s | 80.7 s | 1,724 / 80,108 | 5,468 / 1,028 MiB | 9,533 MiB | 4,143 MiB |
+| 4 | A | 31.8 s | 539 ms | 37.1 tok/s | 64.7 s | 1,559 / 64,161 | 5,500 / 2,948 MiB | 9,175 MiB | 4,589 MiB |
+
+**Output difference between the arms.** Each arm is byte-identical across its
+own two positions. The arms differ from each other, and both answers are valid
+SVGs: `pelican_decode.verified_svg` accepts every answer listed in this
+section. The answers diverge at character 103 (A draws the bicycle frame
+first, B a background), and the reasoning lengths differ (704 against 736
+characters), so the split starts early. The likely cause, not separately
+tested, is that B computes attention on the CPU, so its arithmetic differs
+from CUDA flash attention and a greedy near-tie flips. A runs at 4096 and
+131072 context, and A at `-ub 64`, all keep the identical output, which fits
+that explanation.
+
 - **Placement alone costs 41%.** At 4096 context the output is byte-identical
   to the 128K control, so the 24.2 against 41.1 tok/s gap is placement and
   memory, not arithmetic.
@@ -251,8 +274,9 @@ in system memory.
 
 ### Verification cost without spill
 
-Measured with `llama-bench` on the same model, Q8 KV, depth 1,536, 5
-repetitions (`2026-12-12_ornith-verify-cost-bench.jsonl`):
+Measured with `llama-bench` on the same model, Q8 KV, depth 1,536
+(`2026-12-12_ornith-verify-cost-bench.jsonl`). The batched rows use 5
+repetitions; `tg64` uses 3.
 
 | Tokens per step | 1 | 2 | 4 | 8 | 16 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -264,14 +288,30 @@ Required acceptance for 60 tok/s, assuming zero-cost drafts, a constant
 per-position acceptance `p`, and expected committed tokens per step of
 `sum(p^i, i = 0..k-1)`:
 
-| Width | Required `p` |
-| ---: | ---: |
-| 2 | about 0.60 |
-| 4 | about 0.62 |
-| 16 | about 0.73 |
+| Width | ms per step | Required committed tokens per step | Required `p` |
+| ---: | ---: | ---: | ---: |
+| 2 | 26.58 | 1.595 | 0.595 |
+| 4 | 36.80 | 2.208 | 0.61 |
+| 8 | 58.43 | 3.506 | 0.74 |
+| 16 | 59.86 | 3.592 | 0.72 |
 
-These numbers apply only to a spill-free placement. The 128K configuration
-cannot provide one.
+These numbers apply only to a spill-free placement, which the 128K
+configuration cannot provide.
+
+**Priced on the corrected baseline, the actual 131072 spilled placement,
+speculation is a no-go:**
+
+- One token costs 41.3 ms (24.2 tok/s), so 60 tok/s needs 2.48 committed
+  tokens per step.
+- The earlier session's measured 8-token verify at 128K costs 130.9 ms, which
+  needs 7.85 of a possible 8 committed tokens: `p` of about 0.995.
+
+`p` here is a per-position conditional acceptance. The drafter figures quoted
+below are aggregate accepted/drafted ratios, which are not per-position
+probabilities. The plan file says the same about the 47% figure. They show
+the drafters' scale, not a direct comparison with `p`. The decisive evidence
+for the drafters available at 128K is end-to-end: the n-gram runs below are
+not faster than the control.
 
 ### Built-in draft-free n-gram speculation at 131072
 
@@ -282,10 +322,12 @@ cannot provide one.
 | `ngram-cache` | 22.72 | 2,315 / 761 (33%) | `bbfcc1d6ad` |
 | `ngram-simple` | 24.21 | 1,579 / 262 (17%) | `4115d62854` |
 
-None is faster than the 24.2 control. All finished with a natural stop and a
-closed SVG. Every output differs from the control's `d47e6ad69d`, because
-batched verification takes a different kernel path from single-token decode.
-These modes therefore do not preserve greedy byte-identity.
+None is faster than the pooled control of 24.26 tok/s (3,118 tokens over
+128.55 s); `ngram-simple` is 0.05 below it. All finished with a natural stop, and every answer passes
+`verified_svg`. Every output differs from the control's `d47e6ad69d`, so these
+modes do not preserve greedy byte-identity. The likely cause, not separately
+tested, is that batched verification takes a different kernel path from
+single-token decode.
 
 ### Bounds that follow
 
@@ -295,10 +337,23 @@ These modes therefore do not preserve greedy byte-identity.
    so it spills on this card and decodes at 24.2 tok/s.
 3. Reaching 60 tok/s needs both of these:
    - a spill-free placement, which the required configuration rules out;
-   - per-token draft acceptance of at least about 60% at width 2. The best
-     acceptance measured so far is 47% for an off-the-shelf 0.8B draft, which
-     does not fit in VRAM; 33% for `ngram-cache`; and about 20% for real-ID
-     neural drafts.
+   - per-position draft acceptance of about 0.6 or more at width 2. The
+     aggregate rates measured so far are 47% for an off-the-shelf 0.8B draft,
+     which does not fit in VRAM; 33% for `ngram-cache`; and about 20% for
+     real-ID neural drafts. These are aggregates, not per-position values (see
+     above).
 
 No measured or identified permitted path on this hardware reaches 60 tok/s
 under the card's fixed constraints: the exact base, 131072 context, and Q8 KV.
+
+### Go/no-go
+
+- **No-go:** explicit host KV (`--no-kv-offload`) as shipped upstream.
+- **No-go:** the built-in n-gram drafters at 131072.
+- **No-go:** speculation priced on the corrected 128K baseline (above).
+- **Owner decision, 2026-12-12:** retarget the card from 60 tok/s to
+  recovering 128K decode toward the spill-free 41 tok/s.
+- **Next candidate:** an engine change that keeps the KV cache on the host
+  while the recurrent state and weights stay on the device. Upstream's flag
+  moves both. The candidate must also explain the 809-884 MiB device compute
+  buffer seen with host KV.
