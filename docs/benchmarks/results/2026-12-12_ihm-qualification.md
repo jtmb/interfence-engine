@@ -133,8 +133,10 @@ The evidence that the arms differed is indirect but specific:
   against 7,541 / 7,541 MiB for the candidate positions. The 4.5 GiB gap is the
   host expert weights, about 4.65 GiB, held as private copies by the control and
   as file mappings by the candidate.
-- **Buffer type:** screening runs `172851` and `173930` used the same build and
-  environment with `-v`, and logged the host expert buffers as `CPU_Mapped`.
+- **Buffer type:** screening run `172851` used the same build and environment
+  with `-v`, and logged the host expert buffers as `CPU_Mapped` (2,848.00,
+  1,848.00 and 272.81 MiB), beside `CUDA0` at 3,856.77 MiB. Run `173930` did not
+  use `-v`, so it logs no buffer lines.
 - **Same environment, different builds:** the upstream build does not contain
   the `LLAMA_DIO_MAP_HOST` code path, so it ignores the variable.
 
