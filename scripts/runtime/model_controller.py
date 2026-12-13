@@ -409,6 +409,13 @@ class Controller:
         self.last_request = clock()
         self.requests = 0
         self.idle_seconds = catalog.get("idle_timeout_seconds", 300)
+        # Socket read timeout for proxied inference. The backend sends nothing until a
+        # long prompt is prefilled (a 120K prompt takes ~15 min on a 6 GB card), so a
+        # catalog may raise it; default and bounds keep a hung backend from blocking forever.
+        read = catalog.get("backend_read_timeout_seconds", 600)
+        if type(read) is not int or not 60 <= read <= 7200:
+            raise ValueError("backend_read_timeout_seconds must be an integer from 60 to 7200")
+        self.backend_read_seconds = read
         self.last_error = None
         self.last_metrics = None
         self.retiring = False
@@ -1296,7 +1303,8 @@ def handler(controller):
                 }
                 headers["Accept-Encoding"] = "identity"
             connection, response = controller.backend.request(
-                self.command, self.path, body, headers, timeout=600
+                self.command, self.path, body, headers,
+                timeout=controller.backend_read_seconds,
             )
             response_headers = response.getheaders()
             content_type = next(
