@@ -1,5 +1,6 @@
 """Owned model storage; LM Studio inventory is not an inference-library source."""
 import copy
+import os
 from pathlib import Path, PureWindowsPath
 
 MODEL_ROOT = Path(r'F:\Strata-data\models')
@@ -29,16 +30,48 @@ def primary_model(config):
     return values[0] if len(values)==1 and isinstance(values[0],str) else None
 
 
-def profile_in_library(config,root):
+def profile_in_library(config,root,extra_roots=()):
+    """True when the profile's primary model is a file inside an owned library root.
+
+    ``extra_roots`` are additional owned roots the catalog declares explicitly
+    (``model_library_extra_roots``), e.g. an SSD for models whose weights are paged
+    from the file; LM Studio's inventory is never one of them.
+    """
     engine=config.get('engine') or 'strata'
     if not isinstance(engine,str) or engine.lower() not in ('strata','llamacpp'):
         return False
     model=primary_model(config)
     if not model:
         return False
+    roots=[root,*(extra_roots or ())]
     try:
-        library=Path(root).resolve(strict=True)
         path=Path(model)
-        return path.is_file() and path.resolve(strict=True).is_relative_to(library)
+        if not path.is_file():
+            return False
+        resolved=path.resolve(strict=True)
+        legacy=Path(str(LEGACY_ROOT)).resolve(strict=False)
     except (OSError,ValueError):
         return False
+    if _inside(resolved,legacy):
+        return False  # LM Studio's library is never owned, whatever root or link reaches it
+    for candidate in roots:
+        if isinstance(candidate,os.PathLike):
+            candidate=os.fspath(candidate)
+        if not isinstance(candidate,str) or not candidate or not Path(candidate).is_absolute():
+            continue  # only explicit absolute roots; a relative root would follow the working directory
+        try:
+            owned=Path(candidate).resolve(strict=True)
+        except (OSError,ValueError):
+            continue
+        if _inside(owned,legacy) or _inside(legacy,owned):
+            continue  # a root inside, equal to or containing LM Studio's library is refused
+        if _inside(resolved,owned):
+            return True
+    return False
+
+
+def _inside(child,parent):
+    """Case-normalised containment of resolved paths (Windows paths compare case-insensitively)."""
+    child_text=os.path.normcase(str(child)).rstrip('\\/')
+    parent_text=os.path.normcase(str(parent)).rstrip('\\/')
+    return child_text==parent_text or child_text.startswith(parent_text+os.sep)

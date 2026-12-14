@@ -1,0 +1,27 @@
+diff --git a/src/llama-memory-recurrent.cpp b/src/llama-memory-recurrent.cpp
+index 0af0557..49ca85a 100644
+--- a/src/llama-memory-recurrent.cpp
++++ b/src/llama-memory-recurrent.cpp
+@@ -8,6 +8,7 @@
+ 
+ #include <algorithm>
+ #include <cassert>
++#include <cstdlib>
+ #include <cstring>
+ #include <limits>
+ #include <map>
+@@ -90,7 +91,13 @@ llama_memory_recurrent::llama_memory_recurrent(
+ 
+         ggml_backend_buffer_type_t buft = ggml_backend_cpu_buffer_type();
+ 
+-        if (offload) {
++        // LLAMA_RS_OFFLOAD=1 keeps the recurrent state on the layer device even when KV offload is off
++        static const bool rs_offload = [] {
++            const char * env = getenv("LLAMA_RS_OFFLOAD");
++            return env && atoi(env) != 0;
++        }();
++
++        if (offload || rs_offload) {
+             auto * dev = model.dev_layer(i);
+             buft = ggml_backend_dev_buffer_type(dev);
+ 

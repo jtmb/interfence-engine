@@ -112,7 +112,7 @@ def document():
                             'This does not reserve host RAM, lower private commitment or change pagefiles. '
                             'GPU layers/context cannot be hot-resized by this backend. '
                             'Disable adaptive residency to restore strict GPU/paging stops. '
-                            'Startup timeout: 90 seconds.'}
+                            'Startup timeout: 240 seconds.'}
 
 
 def load():

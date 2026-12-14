@@ -4,7 +4,38 @@ Full prior status log (verbatim, through 2026-11-15):
 `../history/history-2026-11-15-status-log.md`. Current goal, evidence and next
 action live in the root `HANDOFF.md`.
 
-## Current - 2026-12-06
+## Qwen4-35B-A3B hybrid MoE (IHM, MOD-05) — 2026-12-12
+
+Qwen4-35B-A3B UD-IQ1_S runs through the controller and OpenCode on the GTX 1660
+Ti / 16 GB machine at 131,072 context with thinking on. It uses a native
+llama.cpp build with file-mapped host experts and owned residency, and its
+model files are on the D: SSD.
+
+- Decode: 33.91 and 35.55 tok/s in the predeclared AB/BA at 4.9K.
+- About 120K filled context: 121,037 tokens at 31.32 tok/s through OpenCode,
+  correct.
+
+This supersedes the "Qwen4 Compact removed" note below for this separate route.
+Details and limits: root `HANDOFF.md` and
+[the IHM qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/benchmarks/results/2026-12-12_ihm-qualification.md).
+
+## NVIDIA Ornith delivery — 2026-12-10
+
+NVIDIA/CUDA support was delivered for a GTX 1660 Ti / 6 GB, 5900X, 16 GB DDR4
+and SATA machine. The offered model is **Ornith 1.0 9B Q4_K_M at 131,072 tokens
+(a thinking model)**, one at a time through the guarded llama.cpp CUDA (MMQ build) route. Qwen4-35B-A3B Compact was re-added at the owner's request via the official Strata engine, measured 2.1 tok/s decode at 131,072 context here, and removed again the same day as not acceptable (provider entry and candidate copy deleted; weights retained).
+Granite 4.0 H Tiny was removed at the owner's request because it has no
+thinking/reasoning channel (its 72.34 tok/s at 124,061 filled tokens stay in the
+record as history). The owner removed Inkling 2 Mini SQ-10 and Qwen4 Compact after
+they measured 12.9-14.9 and 2.3-6.3 tok/s; their history stays in the
+[qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
+The [plan](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md),
+[handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+and [tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+carry the implementation, test and live-qualification evidence. No current
+listener or idle state was observed after the trials; every model was retired.
+
+## Previous operational record — 2026-12-06
 
 - **CyberTiel live control and same-engine second request (2026-12-06).** Owner
   authorised a live load. The machine was verified idle first. On the installed

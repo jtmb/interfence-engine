@@ -26,6 +26,9 @@ node_modules/
 # Logs (evidence lives in docs/, not loose logs)
 *.log
 
+# Local permanent Strata install (private runtime state; restored from deploy/)
+/strata/
+
 # Editor and OS noise
 .vs/
 .vscode/

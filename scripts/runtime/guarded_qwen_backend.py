@@ -503,6 +503,10 @@ def runtime_plan(config, model, port):
         from bonsai_model import runtime_plan as bonsai_runtime_plan
 
         return bonsai_runtime_plan(config, model, port)
+    if config.get("qwen_guard") == "nvidia-cuda-v1":
+        from nvidia_models import guarded_plan
+
+        return guarded_plan(config, model, port)
     if config.get("qwen_guard") != "conservative-v1" or port != 19082:
         raise guard.GuardError("Unreviewed guarded runtime profile/binding")
     if (
@@ -743,6 +747,18 @@ class GuardedQwen:
         self.parent_owner = parent_owner
         self.environment = os.environ.copy()
         self.environment["LLAMA_API_KEY"] = key
+        mapped_host = (self.plan.get("allocation_policy") or {}).get("adapter")
+        if mapped_host == "llamacpp-dio-mapped-host-v1":
+            from allocation_adapters import ADAPTERS
+
+            # only the adapter's exact reviewed variables, nothing inherited or extra
+            if self.plan.get("environment_overrides") != ADAPTERS[mapped_host].environment:
+                raise guard.GuardError("Unreviewed mapped-host process environment")
+            self.environment.update(ADAPTERS[mapped_host].environment)
+        else:
+            # neither adapter variable may leak into a plan that did not review it
+            self.environment.pop("LLAMA_DIO_MAP_HOST", None)
+            self.environment.pop("GGML_CUDA_REGISTER_HOST", None)
         if screen9b or ornith9b:
             from agentic9b_runtime import environment_for_plan
 
@@ -836,6 +852,16 @@ class GuardedQwen:
                 "require_dedicated_vram_reserve": True,
                 "limit_shared_gpu_growth": True,
             }
+        identity_document = config.get("adapter_identity")
+        if benchmark is None and identity_document:
+            # Adapter-neutral guarded admission: the identity-checked NVIDIA
+            # reader produces the same sample shape the unchanged Policy takes.
+            from device_telemetry import AdapterIdentity, GuardedTelemetry
+
+            identity = AdapterIdentity.from_json(identity_document)
+            self.guard_options["telemetry_factory"] = (
+                lambda identity=identity: GuardedTelemetry(identity)
+            )
         if benchmark is None:
             # Explicit owner change for managed interactive use, not a benchmark
             # relaxation. Both sampler and foreground checks receive this value.
@@ -944,6 +970,15 @@ class GuardedQwen:
             from agentic9b_models import WORK
 
             self.output_root = WORK / "runtime"
+        from nvidia_models import GUARDED_KINDS
+
+        if self.plan.get("artifact_kind") in GUARDED_KINDS.values():
+            # Portable owned output for this guarded route; the historical
+            # screen directory is not part of a fresh target install.
+            from model_controller import ROOT as CONTROLLER_ROOT
+
+            self.output_root = CONTROLLER_ROOT / "runtime" / "sessions"
+            self.output_root.mkdir(parents=True, exist_ok=True)
         self.marker = self.output_root / (self.family + "-managed-admission.json")
         self.marker_bytes = None
         self.start_error = None
@@ -1135,8 +1170,11 @@ class GuardedQwen:
             marker_raw = self.marker.read_bytes()
             marker = json.loads(marker_raw)
             failure = marker.get("reason") or failure
+            from nvidia_models import GUARDED_KINDS
+
             if (
                 self.family != "cybertiel"
+                and self.plan.get("artifact_kind") not in GUARDED_KINDS.values()
                 or "benchmark_guard" in self.plan
                 or marker.get("state") != "stopped_requires_review"
                 or marker.get("model") != self.plan["argv"][-1]

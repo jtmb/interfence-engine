@@ -1,6 +1,6 @@
 # Shared repository memory
 
-This short index points to durable, source-backed project decisions shared by Codex and OpenCode. Keep active assignments and current acceptance status in the project handoff. Existing ChatGPT memory remains intact.
+This short index points to durable, source-backed project decisions for agents working on this repository. Keep active assignments and current acceptance status in the project handoff.
 
 ## Notes
 

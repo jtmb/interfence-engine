@@ -31,6 +31,7 @@ extern "system" { fn CryptUnprotectData(a: *const Blob, b: *mut usize, c: *const
 #[link(name = "kernel32")]
 extern "system" { fn LocalFree(p: *mut u8) -> *mut u8; }
 fn key() -> Result<String, String> {
+    if let Some(value) = std::env::var("STRATA_API_KEY").ok().filter(|v| !v.trim().is_empty()) { return Ok(value); }
     let mut raw = fs::read(PathBuf::from(std::env::var("LOCALAPPDATA").map_err(|_| "LOCALAPPDATA unavailable")?).join(r"Strata\uncensored-api-key.dpapi")).map_err(|_| "Protected controller key unavailable")?;
     let input = Blob { len: raw.len() as u32, data: raw.as_mut_ptr() };
     let mut output = Blob { len: 0, data: std::ptr::null_mut() };
@@ -43,6 +44,20 @@ fn key() -> Result<String, String> {
         result
     }
 }
+const CONTROLLER_ORIGIN: &str = "http://192.168.0.13:8082";
+fn valid_origin(value: Option<String>) -> Result<String, String> {
+    match value {
+        None => Ok(CONTROLLER_ORIGIN.into()),
+        Some(origin) if origin == CONTROLLER_ORIGIN => Ok(origin),
+        Some(origin) => match origin.strip_prefix("http://127.0.0.1:") {
+            Some(port) if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => Ok(origin),
+            _ => Err("Controller origin must be the fixed host or a local loopback URL".into()),
+        },
+    }
+}
+fn controller_origin() -> Result<String, String> {
+    valid_origin(std::env::var("STRATA_CONTROLLER_ORIGIN").ok())
+}
 #[derive(Debug)]
 struct ApiError { message: String, unavailable: bool }
 impl ApiError {
@@ -52,8 +67,9 @@ impl From<ApiError> for String { fn from(error: ApiError) -> Self { error.messag
 fn api(method: &str, route: &str, body: Option<Value>) -> Result<Value, ApiError> {
     // Fixed, owner-approved controller. Never transmit its key to a user-entered URL.
     let token = key().map_err(ApiError::local)?;
+    let origin = controller_origin().map_err(ApiError::local)?;
     let agent = ureq::AgentBuilder::new().try_proxy_from_env(false).redirects(0).timeout_connect(Duration::from_secs(2)).timeout_read(Duration::from_secs(if method == "GET" { 4 } else { 600 })).build();
-    let request = agent.request(method, &format!("http://192.168.0.13:8082{route}")).set("Authorization", &format!("Bearer {token}"));
+    let request = agent.request(method, &format!("{origin}{route}")).set("Authorization", &format!("Bearer {token}"));
     let response = match body { Some(v) => request.send_json(v), None => request.call() };
     match response {
         Ok(r) => r.into_json().map_err(|_| ApiError::local("Invalid controller response. Refresh status before retrying.")),
@@ -152,7 +168,14 @@ fn official_start_action(requested: Option<&str>) -> Result<String, String> {
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 enum SocketState { Refused, Listening, Unknown }
 
-fn controller_address() -> SocketAddr { SocketAddr::from(([192,168,0,13],8082)) }
+fn controller_address() -> SocketAddr {
+    if let Ok(origin) = controller_origin() {
+        if let Some(rest) = origin.strip_prefix("http://") {
+            if let Ok(address) = rest.parse() { return address; }
+        }
+    }
+    SocketAddr::from(([192,168,0,13],8082))
+}
 fn backend_address() -> SocketAddr { SocketAddr::from(([127,0,0,1],19082)) }
 
 /// One bounded TCP observation. A plain connect is needed because Windows maps
@@ -500,6 +523,21 @@ mod client_tests {
             );
             assert!(result.is_err());
             assert_eq!(peer_calls.get(),0,"requested={requested:?} must not touch the peer");
+        }
+    }
+}
+
+#[cfg(test)]
+mod origin_tests {
+    use super::valid_origin;
+
+    #[test]
+    fn controller_origin_defaults_and_accepts_only_owned_targets() {
+        assert_eq!(valid_origin(None).unwrap(), "http://192.168.0.13:8082");
+        assert_eq!(valid_origin(Some("http://192.168.0.13:8082".into())).unwrap(), "http://192.168.0.13:8082");
+        assert_eq!(valid_origin(Some("http://127.0.0.1:8082".into())).unwrap(), "http://127.0.0.1:8082");
+        for refused in ["http://10.0.0.5:8082", "https://127.0.0.1:8082", "http://127.0.0.1:", "http://127.0.0.1:8082.evil"] {
+            assert!(valid_origin(Some(refused.into())).is_err(), "{refused} must refuse");
         }
     }
 }

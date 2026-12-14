@@ -1,11 +1,104 @@
 # Current handoff  -  interfence-engine (standalone)
 
-Updated 2026-12-06. This repository is the standalone extraction of
+Updated 2026-12-12 for the Qwen4-35B-A3B hybrid MoE (IHM) delivery; the
+2026-12-10 NVIDIA Ornith delivery follows it. Older operational observations
+below retain their original dates and are not live state. This repository is the standalone extraction of
 `libs/interfence-engine` from the private `veyra-monorepo`
 (commit `77dc53c86`, 2026-11-20). Provenance and byte-level inventory:
 `docs/operations/2026-11-24-standalone-extraction.md`.
 
-## State
+## Current delivery  -  2026-12-12: Qwen4-35B-A3B hybrid MoE (IHM, MOD-05)
+
+The IHM epic qualified Qwen4-35B-A3B UD-IQ1_S (MOD-05, Unsloth revision
+`3260a77d`) on this GTX 1660 Ti / 5900X / 16 GB host. Configuration: 131,072
+context, thinking on, the first 28 expert layers on the host, q4_0 KV.
+
+**This supersedes the 2026-12-10 "Qwen4 removed below 30 tok/s" rows below for
+this route.** Those rows measured the official Strata Compact engine and the
+Q4 PLE engine, which remain below threshold.
+
+- **Engine.**
+  - Native llama.cpp `b13171` build for sm_75, with the opt-in patch
+    `scripts/runtime/patches/llamacpp-b13171-dio-map-host.patch`.
+  - Variant pin `b13171-cuda12.4-sm75-maphost`, installed at
+    `F:\Strata-data\install\llamacpp-b13171-cuda12.4-sm75-maphost`.
+  - Host experts are file-mapped (reviewed adapter
+    `llamacpp-dio-mapped-host-v1`). The owned working-set control adapts
+    residency to free RAM, under the saved 2 GiB headroom and the 200 MB guards.
+- **Model files.** Both shards live on the D: SSD at
+  `D:\Interfence-data\models\unsloth-Qwen4-35B-A3B-GGUF-3260a77d\`. This is an
+  owner exception to the F: library: when RAM is short, experts are re-read
+  from the file. The catalog declares the location in
+  `model_library_extra_roots`.
+- **Controller and OpenCode.** Catalog entry `qwen4-35b-a3b-ud-iq1s-ihm-128k`,
+  profile `qwen4-35b-a3b-ud-iq1s-ihm-128k-maphost.json`. OpenCode reaches it as
+  provider model `interfence-engine/qwen4-35b-a3b-ud-iq1s-ihm-128k`.
+- **Results**, from the AB/BA record at
+  `docs/benchmarks/results/2026-12-12_ihm-qualification.md`:
+  - Candidate positions decoded at **33.91 and 35.55 tok/s** pooled, all
+    answers correct, no guard stop.
+  - At 38.5K depth it decoded at 35.28 tok/s.
+  - When RAM is tight it runs at 8-10 tok/s instead of stopping.
+  - Upstream llama.cpp is guard-stopped on this host, so this is not an
+    accepted speed change over a control.
+  - About 120K filled context (2026-12-12, owner requirement): 120,358 tokens
+    at 33.13 tok/s standalone, and 121,037 tokens at **31.32 tok/s through
+    OpenCode**, with correct recall. RAM was freed by trimming other processes'
+    working sets, closing nothing: 8.1-8.2 GiB were available at start, and
+    the lowest during the OpenCode run was 1.9 GiB. A 120K prompt takes about 16 minutes to
+    prefill.
+  - For long prompts through OpenCode, the controller catalog sets
+    `backend_read_timeout_seconds: 3600` and the OpenCode provider sets
+    `headerTimeout: 3600000`.
+  - Speculation and sparse attention were not built.
+- **Commits.** Local `main` up to the IHM record commits; not pushed.
+
+## Previous delivery  -  2026-12-10
+
+The owner requested NVIDIA/CUDA support for his father's GTX 1660 Ti (6 GB),
+Ryzen 5900X, 16 GB DDR4 and SATA machine. The offered model is **Ornith 1.0 9B
+Q4_K_M at 131,072 tokens through the guarded llama.cpp CUDA route** (a thinking
+model), one model loaded at a time. Granite 4.0 H Tiny was removed at the
+owner's request because it has no thinking/reasoning channel; its measurements
+stay in the qualification record as history. The owner removed Inkling 2 Mini
+SQ-10 and Qwen4 Compact after they measured below the 30 tok/s threshold; their
+measurements stay in the qualification record as history.
+
+- [Implementation plan and pinned-source audit](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Fresh-session handoff](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+- [Structured tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/plan.json)
+- [Planning validation](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/VALIDATION.md)
+
+The audit baseline is `99973fbc315334df80bb4b4acc368c28ff29ef25`. CUDA compute
+code was already vendored; the package selection, NVIDIA guard telemetry, exact
+model/profile contract and launch integration are implemented (WP-01 to WP-08).
+This work grants no new load, activation or promotion authority.
+
+### Live target result (2026-12-10, this GTX 1660 Ti machine)
+
+Owner viability threshold: **>=30 decode tok/s** at the fixed text-only 4K
+profile. Measured with complete correct answers and clean retirement:
+
+| Model | Decode tok/s | Outcome |
+| --- | --- | --- |
+| Ornith 1.0 9B Q4_K_M (llama.cpp b13146 CUDA 12.4 MMQ build, all layers on GPU, `--load-mode none`) | **42.8-44.7 at 4K; 33.57 at empty 131,072** | **offered model (thinking)** |
+| Granite 4.0 H Tiny Q4_K_M (131,072 context, Q8 KV) | **72.34 at 124,061 filled tokens; 92.72 at 62,061** | removed by owner (no thinking) |
+| Qwen4-35B-A3B Compact + Q4 PLE (official Strata, 131,072 ctx) | **2.1 decode / 2.2 prefill short** | removed by owner (not acceptable) |
+| Inkling 2 Mini SQ-10 (removed by owner) | 12.9-14.9 | measured, below threshold |
+| Qwen4 Compact + Q4 PLE (removed by owner) | 2.3-6.3; 4K prefill fails | measured, below threshold |
+
+The full record, package pins and sweep evidence are in
+[the qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md).
+Inkling pinned only 1.38 GiB of experts in VRAM; Qwen's 23 GiB active state
+exceeds the 22 GiB of VRAM+RAM. Both would need more memory or a different engine
+placement to approach 30 tok/s; Ornith already clears it.
+
+WP-01 to WP-08 are implemented, independently reviewed and accepted. PR #1 is
+merged as `01e604cd`; the implementation, registration and this record are
+committed and pushed on `main` so a fresh clone contains the same source, tests
+and evidence.
+
+## Previous operational state — recorded 2026-12-06
 
 - **Nothing is running: verified idle boundary (2026-12-06).** Controller PID
   9704 EXITED on 2026-12-06; nothing listens on 8082/8083/19082/19083 and no
@@ -149,7 +242,7 @@ Updated 2026-12-06. This repository is the standalone extraction of
   `artifacts/` (`scripts/runtime/artifact_root.py`, override
   `INTERFENCE_ARTIFACT_ROOT`).
 
-## Objective and next action
+## Previous operational workstream — objective and next action
 
 - **December 6 board checkpoint:** the read-only deployment inventory, frozen
   test errors, fixed GPU-placement limit, unexercised pressure observation,
@@ -189,3 +282,4 @@ snapshots.
 Benchmarks are paused. Earlier speed schedules remain stopped. Protected targets
 are listed in `AGENTS.md`; never retry a refused delete or move through another
 path.
+

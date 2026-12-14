@@ -91,7 +91,9 @@ COPIED_LOADER_RECORD = re.compile(
     re.MULTILINE,
 )
 INITIAL_TELEMETRY_TIMEOUT = 30.0  # No model process exists during sensor setup.
-STARTUP_TIMEOUT = 90.0
+# Cold weight reads can take ~120 s (5.6 GB at ~46 MB/s measured on F:);
+# 90 s falsely timed out healthy cold loads and fenced the route.
+STARTUP_TIMEOUT = 240.0
 NS = {"e": "http://schemas.microsoft.com/win/2004/08/events/event"}
 
 
@@ -375,6 +377,12 @@ def verify_artifact(plan):
         from bonsai_model import verify_artifact as verify_bonsai
 
         return verify_bonsai(plan)
+    from nvidia_models import GUARDED_KINDS
+
+    if plan.get("artifact_kind") in GUARDED_KINDS.values():
+        from nvidia_models import verify_guarded_plan
+
+        return verify_guarded_plan(plan)
     model = Path(plan["model"]["path"])
     if model.stat().st_size != plan["model"]["bytes"]:
         raise GuardError("Target artifact size differs")
@@ -1390,7 +1398,7 @@ def run_guard(
             report["spawn_attempted"] = True
             process = popen(
                 [plan["exe"], *plan["argv"]],
-                cwd=ROOT,
+                cwd=plan.get("cwd") or ROOT,
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=err,
@@ -1707,6 +1715,10 @@ def preflight_host(controller_pid=None):
 def preflight(plan, controller_pid=None):
     preflight_host(controller_pid)
     expected_engine = "da840be53711ad3e0b1a70cf335cae127379b22d96a0cc94e3143a789275f036"
+    from nvidia_models import GUARDED_KINDS
+
+    # every reviewed NVIDIA declaration, not a list of model names
+    nvidia_kind = plan.get("artifact_kind") in GUARDED_KINDS.values()
     if plan.get("artifact_kind") == "qwen4-35b-a3b-v1":
         from qwen4_runtime import verify_engine as verify_qwen4_engine
 
@@ -1718,20 +1730,44 @@ def preflight(plan, controller_pid=None):
         from agentic9b_runtime import verify_engine
 
         expected_engine = verify_engine(plan)
+    if nvidia_kind:
+        from nvidia_models import LLAMACPP_VARIANTS
+
+        pin = LLAMACPP_VARIANTS.get(plan.get("runtime_package") or "")
+        if pin is None or plan.get("exe_sha256") != pin["exe_sha256"]:
+            raise GuardError("NVIDIA guarded plan does not name a reviewed CUDA package")
+        expected_engine = pin["exe_sha256"]
     if hashlib.sha256(Path(plan["exe"]).read_bytes()).hexdigest() != expected_engine:
         raise GuardError("Installed executable identity differs")
     device = subprocess.run(
         [plan["exe"], "--list-devices"],
         capture_output=True,
         text=True,
-        timeout=5,
+        timeout=30,
         creationflags=0x08000000,
     )
-    if device.returncode or not re.search(
+    if nvidia_kind:
+        identity = plan.get("adapter_identity")
+        if not isinstance(identity, dict):
+            identity = {}
+        name = identity.get("name")
+        device_name = plan.get("device")
+        if not name or not device_name:
+            raise GuardError("NVIDIA guarded plan lacks an adapter identity")
+        if device.returncode or not re.search(
+            re.escape(device_name) + r":\s+" + re.escape(name) + r"\s+\(",
+            device.stdout + device.stderr,
+        ):
+            raise GuardError(
+                device_name + " cannot be matched to the declared NVIDIA adapter"
+            )
+        plan["device_preflight"] = device_name + ": " + name + " (enumeration only)"
+    elif device.returncode or not re.search(
         r"Vulkan0:\s+AMD Radeon RX 7900 XT\s+\(", device.stdout + device.stderr
     ):
         raise GuardError("Vulkan0 cannot be matched to the monitored RX7900XT")
-    plan["device_preflight"] = "Vulkan0: AMD Radeon RX 7900 XT (enumeration only)"
+    else:
+        plan["device_preflight"] = "Vulkan0: AMD Radeon RX 7900 XT (enumeration only)"
     verify_artifact(plan)
     for key in ("TEMP", "TMP", "TMPDIR"):
         if not os.environ.get(key) or not Path(

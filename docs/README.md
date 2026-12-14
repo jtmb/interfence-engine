@@ -1,5 +1,11 @@
 # Documentation
 
+Delivered NVIDIA/CUDA work (2026-12-10):
+
+- [GTX 1660 Ti NVIDIA/CUDA plan, scoped to Ornith after owner removal of Inkling/Qwen](https://github.com/jtmb/interfence-engine/blob/main/docs/planning/operations/2026-12-10-nvidia-1660ti-three-models.md)
+- [Ornith qualification record](https://github.com/jtmb/interfence-engine/blob/main/docs/operations/2026-12-10-nvidia-1660ti-qualification.md)
+- [Fresh-session handoff and delivered tracker](https://github.com/jtmb/interfence-engine/blob/main/docs/handoff/2026-12-10-nvidia-1660ti/HANDOFF.md)
+
 Start with [usage](operations/usage.md) and [status](operations/status.md).
 Current operational guides are:
 
@@ -62,3 +68,4 @@ Benchmark work uses [protocol](benchmarks/protocol.md) and the preserved
 `history/` contains only provenance records needed by repository checks.
 Outdated plans, research notes and operational logs were removed in the
 2026-11-08 cleanup; benchmark results and their summaries were retained.
+

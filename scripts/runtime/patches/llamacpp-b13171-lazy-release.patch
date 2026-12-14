@@ -1,0 +1,79 @@
+diff --git a/src/llama-impl.cpp b/src/llama-impl.cpp
+index 9c39c92..60ed747 100644
+--- a/src/llama-impl.cpp
++++ b/src/llama-impl.cpp
+@@ -9,7 +9,10 @@
+ #include <cinttypes>
+ #include <climits>
+ #include <cstdarg>
++#include <cstdlib>
+ #include <cstring>
++#include <mutex>
++#include <unordered_map>
+ #include <vector>
+ 
+ struct llama_logger_state {
+@@ -36,6 +39,20 @@ void llama_prefetch_rows(const ggml_tensor * tensor, const int32_t * rows, size_
+         mr.push_back({ base + (size_t) rows[i] * tensor->nb[1], row_bytes });
+     }
+ 
++    // LLAMA_LAZY_RELEASE=1: the rows of the previous call are consumed, drop them from the working set
++    static const bool release = [] {
++        const char * env = getenv("LLAMA_LAZY_RELEASE");
++        return env && atoi(env) != 0;
++    }();
++    if (release) {
++        static std::mutex mutex;
++        static std::unordered_map<const ggml_tensor *, std::vector<llama_memory_range>> previous;
++        std::lock_guard<std::mutex> lock(mutex);
++        auto & prev = previous[tensor];
++        llama_release_pages(prev);
++        prev = mr;
++    }
++
+     llama_prefetch(std::move(mr));
+ }
+ 
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+index 5f158b6..1c53252 100644
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -1062,6 +1062,27 @@ const bool llama_mlock::SUPPORTED = true;
+ const bool llama_mlock::SUPPORTED = false;
+ #endif
+ 
++void llama_release_pages(const llama_memory_ranges & mr) {
++#if defined(_WIN32)
++    static const size_t page = [] {
++        SYSTEM_INFO info;
++        GetSystemInfo(&info);
++        return (size_t) info.dwPageSize;
++    }();
++    for (const auto & range : mr) {
++        if (!range.addr || range.size == 0) {
++            continue;
++        }
++        const uintptr_t first = (uintptr_t) range.addr / page * page;
++        const uintptr_t last  = ((uintptr_t) range.addr + range.size + page - 1) / page * page;
++        // on pages that are not locked, VirtualUnlock only removes them from the working set
++        VirtualUnlock((LPVOID) first, (SIZE_T) (last - first));
++    }
++#else
++    GGML_UNUSED(mr);
++#endif
++}
++
+ void llama_prefetch(llama_memory_ranges mr) {
+ #if defined(__linux__) || defined(__APPLE__) || (defined(_WIN32) && _WIN32_WINNT >= 0x602)
+     if (mr.empty()) {
+diff --git a/src/llama-mmap.h b/src/llama-mmap.h
+index 6f2645e..6207e16 100644
+--- a/src/llama-mmap.h
++++ b/src/llama-mmap.h
+@@ -89,3 +89,6 @@ using llama_memory_ranges = std::vector<llama_memory_range>;
+ 
+ // Prefetch the host pages covering these memory ranges.
+ void llama_prefetch(llama_memory_ranges mr);
++
++// drop the pages of the ranges from the process working set; they stay in the OS file cache
++void llama_release_pages(const llama_memory_ranges & mr);

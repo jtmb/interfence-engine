@@ -107,6 +107,45 @@ class CopiedWeights:
         return original
 
 
+class DirectIOMappedHostWeights:
+    """Direct I/O for device weights, read-only file mapping for host weights (llama.cpp patch
+    llamacpp-b13171-dio-map-host), with the CUDA backend's mapped-memory pinning disabled.
+
+    The arguments are unchanged; only a reviewed process environment is added, so the OS (and the
+    owned physical-residency control) can reclaim host weight pages instead of holding a private copy.
+    """
+
+    id = "llamacpp-dio-mapped-host-v1"
+    interactive_default = "file-backed"
+    environment = {"LLAMA_DIO_MAP_HOST": "1", "GGML_CUDA_REGISTER_HOST": "0"}
+
+    def prepare(self, plan):
+        if "benchmark_guard" in plan or "allocation_policy" in plan or "environment_overrides" in plan:
+            raise ValueError("Mapped host weights require an untransformed interactive recipe")
+        args = plan["argv"]
+        load_flags = [arg for arg in args if arg.split("=", 1)[0] in ("--load-mode", "-lm")]
+        if load_flags != ["--load-mode"] or args[args.index("--load-mode") + 1:][:1] != ["dio"]:
+            raise ValueError("Mapped host weights require exactly one explicit --load-mode dio")
+        result = copy.deepcopy(plan)
+        result["allocation_policy"] = dict(
+            adapter=self.id, version=1, original_mode="dio", effective_mode="mmap",
+            original_argv_sha256=argv_hash(args),
+            explanation="Device weights load with direct I/O; host weights are read-only file mappings "
+                        "that the OS and the owned working-set control can reclaim; no pinning, no private copy.",
+            preserves="Same model bytes, precision, context, caches, GPU/CPU placement, threads and sampling.",
+            tradeoff="When RAM is short, host weight pages are re-read from the model file and decode slows.")
+        result["environment_overrides"] = dict(self.environment)
+        return result
+
+    def restore(self, plan):
+        original = copy.deepcopy(plan)
+        del original["allocation_policy"]
+        del original["environment_overrides"]
+        if self.prepare(original) != plan:
+            raise ValueError("Allocation record differs from the exact reviewed mapped-host recipe")
+        return original
+
+
 def prepare_interactive_allocation(plan):
     capabilities = plan.get('allocation_capabilities')
     if capabilities is None: return copy.deepcopy(plan)  # Unreviewed backends retain their saved allocation.
@@ -130,3 +169,4 @@ def restore_allocation_recipe(plan):
 
 register_allocation_adapter(FileBackedWeights())
 register_allocation_adapter(CopiedWeights())
+register_allocation_adapter(DirectIOMappedHostWeights())

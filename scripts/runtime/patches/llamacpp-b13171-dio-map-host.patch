@@ -1,0 +1,84 @@
+diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
+index ca75d58..c502223 100644
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -10,6 +10,7 @@
+ #include <array>
+ #include <cinttypes>
+ #include <cstdint>
++#include <cstdlib>
+ #include <cstring>
+ #include <future>
+ #include <regex>
+@@ -564,6 +565,12 @@ llama_model_loader::llama_model_loader(
+     this->use_mmap      = load_mode == LLAMA_LOAD_MODE_MMAP || load_mode == LLAMA_LOAD_MODE_MMAP_MLOCK || load_mode == LLAMA_LOAD_MODE_AUTO;
+     this->use_direct_io = load_mode == LLAMA_LOAD_MODE_DIRECT_IO;
+ 
++    // map host weights from the file so the OS can reclaim their pages; device weights still use direct I/O
++    {
++        const char * env = getenv("LLAMA_DIO_MAP_HOST");
++        this->map_host_weights = this->use_direct_io && env && atoi(env) != 0;
++    }
++
+     if (!fname.empty()) {
+         // Load the main GGUF
+         struct ggml_context * ctx = NULL;
+@@ -1590,7 +1597,7 @@ void llama_model_loader::done_getting_tensors(bool partial) const {
+ 
+ void llama_model_loader::init_mappings(bool prefetch, llama_mlocks * mlock_mmaps) {
+     // note: read_lazy also requires mmap; this condition make sure it's usable even when --load-mode is not set to mmap
+-    if (use_mmap || lazy.any()) {
++    if (use_mmap || lazy.any() || map_host_weights) {
+         mappings.reserve(files.size());
+         mmaps_used.reserve(files.size());
+         for (uint32_t idx = 0; idx < files.size(); idx++) {
+@@ -1879,7 +1886,19 @@ bool llama_model_loader::load_all_data(
+ 
+         size_t n_size = ggml_nbytes(cur);
+ 
+-        const bool from_mapping = use_mmap || lazy.has(cur);
++        bool from_mapping = use_mmap || lazy.has(cur);
++
++        // with map_host_weights, a tensor is mapped only when one of this context's buffers wraps its file data
++        if (!from_mapping && map_host_weights && weight->idx < mappings.size()) {
++            const uint8_t * data = (const uint8_t *) mappings.at(weight->idx)->addr() + weight->offs;
++            for (const auto & buf : bufs) {
++                const uint8_t * base = (const uint8_t *) ggml_backend_buffer_get_base(buf);
++                if (base && base <= data && data + n_size <= base + ggml_backend_buffer_get_size(buf)) {
++                    from_mapping = true;
++                    break;
++                }
++            }
++        }
+ 
+         if (from_mapping) {
+             const auto & mapping = mappings.at(weight->idx);
+diff --git a/src/llama-model-loader.h b/src/llama-model-loader.h
+index e2db739..10350b9 100644
+--- a/src/llama-model-loader.h
++++ b/src/llama-model-loader.h
+@@ -79,6 +79,8 @@ struct llama_model_loader {
+ 
+     bool use_mmap = false;
+     bool use_direct_io = false;
++    // direct I/O for device weights, file mapping for host weights (LLAMA_DIO_MAP_HOST=1)
++    bool map_host_weights = false;
+     bool check_tensors;
+     bool no_alloc;
+     bool load_mtp;
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 992d060..0e354c4 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -2064,7 +2064,10 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+         // a lazy context is mapped whatever the load mode, but the memory-fit pass maps nothing
+         const bool is_lazy_mapped = ctx_key.lazy && !ml.no_alloc;
+ 
+-        if ((ml.use_mmap || is_lazy_mapped) && use_mmap_buffer && buffer_from_host_ptr_supported && is_default_buft) {
++        // with map_host_weights, CPU contexts are mapped while device contexts still load with direct I/O
++        const bool is_host_mapped = ml.map_host_weights && ggml_backend_dev_type(dev) == GGML_BACKEND_DEVICE_TYPE_CPU;
++
++        if ((ml.use_mmap || is_lazy_mapped || is_host_mapped) && use_mmap_buffer && buffer_from_host_ptr_supported && is_default_buft) {
+             GGML_ASSERT(!ml.no_alloc);
+             const size_t max_size = ggml_get_max_tensor_size(ctx);
+ 
