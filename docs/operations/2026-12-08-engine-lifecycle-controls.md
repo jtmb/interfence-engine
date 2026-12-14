@@ -577,6 +577,35 @@ only. A static DLL search mapping is expected order, not evidence of what is
 loaded; which DLLs, model members and PLE data are actually loaded needs the
 separately authorized live observation below.
 
+**Offline-prepared inspector (not run against any installed state).** The
+read-only pass now has a strict tool, `scripts/checks/inspect_official_startup.py`
+with synthetic tests `scripts/checks/test_inspect_official_startup.py`. It takes
+an explicit `--root` (and `--models-root` only when `--hash-models` is asked),
+requires a plain absolute root with every ancestor checked, selects the same
+lexicographically last `candidate-*\control\run-qwen4*.bat` the app selects,
+applies the same launch grammar (`--engine strata`, port `8083`, absolute
+`python.exe` and `serve\server.py` under the root, exactly one `--config`),
+and reports exact SHA-256 and size for the launcher, bound configuration,
+interpreter and serve entrypoint. It reports the initial and effective working
+directory (including each `cd /d` target) and refuses any redirect that is
+outside the plain owned root or not a plain directory, not merely the final
+one. Configuration output is allow-listed to `model_name`, `max_ctx` and other
+key names only; the model asset path and name are reported intentionally, while
+free-form values, environment, credentials and log text are never read or
+printed. It performs no import, launch, install or network action, and model
+hashing is opt-in because the assets are large.
+Tests: 9 synthetic cases (plain fixture with exact hashes, opt-in model hash,
+wrong port, batch metacharacters, a final redirect outside the root, an
+outside redirect followed by an inside one, the cross-candidate interpreter
+shape with `candidate-0.1.52` Python and `candidate-0.1.75.2` launcher/config,
+relative root, malformed configuration, missing interpreter) - 9 passed,
+exit 0; the static repository check exited 0 with `failures: []`
+(`artifacts/checks/2026-12-14_official-startup-inspector-unittest.log` and
+`...-repository-check.log`). It has **not** been run against installed paths:
+owner authorization for that target machine is still required, and the
+recorded environment was not inspected. Independent review of this tool is
+pending.
+
 **Dynamic proof needs a distinct authorization.** Actual loaded members, the
 fate of the owning process and its children, the exact 8083 listener owner,
 rollback of any written path, and an owned idle boundary cannot be established
@@ -1549,6 +1578,52 @@ were excluded because of provenance.
 No installed state is claimed, and no prior withheld trial is lifted. This
 review does not approve installation, activation or any trial, including a
 copied-model trial, and it proves no live behavior.
+
+### Controller bundle r4 - offline review only (2026-12-14)
+
+Independent **ACCEPT** applies only to this isolated offline bundle. It is a
+side-by-side candidate revision; nothing was installed, activated or deployed.
+Reviewer model: Muse Ember 1.1 Free (`opencode-go/muse-ember-1.1-free`).
+
+- Parent r3 (`artifacts/checks/2026-12-08-controller-bundle-offline-r3`),
+  canonical `2478114b327b4ceb640e7eac2fdf6a1e56b954c2ceb5bb32f00477ec38cc5a47`,
+  manifest file SHA-256
+  `ec1a5e37944571c4a8f7dd3ee4cf662a6e998168d7ee6f8d21d7730773933295`, was
+  unchanged before and after the run.
+- r4 canonical
+  `464d24ea0924073893d48f288f071ac5a2d49103c51d92c46e0141175537e943`;
+  manifest file SHA-256
+  `7ddb49cf4e3e5aaa7a7561b2d6b70f3471e48db20c83536d5ddc5377d86c7e64`
+  (17,600 bytes). Receipt:
+  `artifacts/checks/2026-12-14_controller-bundle-offline-r4.log`; driver:
+  `artifacts/checks/2026-12-14-controller-bundle-offline-r4/driver/verify_controller_bundle_r4.py`.
+- Exactly two of the 34 members differ from r3; the other 32 are byte-identical:
+  - `expert_placement.py`
+    `2ccde37e…ab87` -> `fce724ad8063e9cc98774b171810e4ca54184050eb8ab34e6eda9f40fdac7933`
+    (13,651 bytes), the reviewed working source (reserve refusal, saved CPU
+    experts counted against the RAM reserve, gate/up pair completeness,
+    duplicate tensor name refusal).
+  - `windows_memory_census.py`
+    `fccb6db1…5dae` -> `0b9a3c494fd6d4d6f76262f693181b5045d9ac11574d760fb945b8ab3f4cb4b1`
+    (15,284 bytes), the accepted reconstruction from the r3 bytes. The
+    differently formatted working-source file `0286be5d…` stays excluded.
+- Focused bundled-bytes verification: `CensusContractTests` 16 and
+  `test_expert_placement` 20 - **36/36 tests OK, shell exit 0**. Both modules
+  were imported from the r4 directory and the tests bound those objects. No
+  r3-unchanged suite was rerun.
+- Audit: no file access under installed or model roots; the sole non-bundle
+  repository helper pulled by the census test chain is `monitor_bootstrap`
+  (test-helper import, not a controller member); one recorded
+  `ctypes.dlopen` (`kernel32`). That classification covers only
+  `ctypes.dlopen` events, not import-machinery or OS-loader DLLs. Owned sandbox
+  removed.
+- Withholding is not lifted: `prior_withholding_scopes_lifted` is false and the
+  retained original withheld pins `native_allocation_runtime.py`
+  (`eee98957…`) and `qwen36_allocation_guard.py` (`1f2099bf…`) are unchanged.
+  `native_allocation_runtime.py` still lacks exact native RAM-gate evidence.
+- Limits: offline synthetic tests only. No live controller, model, GPU, UI,
+  benchmark or installation evidence; no deployment or card acceptance.
+- Offline `delivery_check`: ok, no failures.
 
 These are candidate inputs only. No module, manifest, package or profile above
 is approved, and no build, install, launch or live action is claimed.
