@@ -249,8 +249,9 @@ another. This checklist alone grants no permission to act.
 
 ## Prospective rollback boundary (not executed)
 
-**Status: prospective only - no capture, script, approval or action exists.**
-No installed-equality claim is made.
+**Status: prospective only - no capture, approval or action exists; an offline
+capture/restore script is prepared (2026-12-14 follow-up below).** No
+installed-equality claim is made.
 
 - A whole-root restore is not byte-exact or selective. `restore_strata.py`
   copies snapshot runtime modules, rewrites JSON (`models.json`, profiles,
@@ -279,8 +280,9 @@ No installed-equality claim is made.
 
 ### Official Qwen4 stopped-to-loaded trial - pre-change rollback evidence (prospective, not captured)
 
-**Status: prospective only - no capture, backup, approval or action exists,
-and no fresh idle is claimed.** This is the exact fail-closed evidence a
+**Status: prospective only - no capture, backup, approval or action exists
+(an offline selective write-set tool and cleanup proposal exist as of
+2026-12-14 below), and no fresh idle is claimed.** This is the exact fail-closed evidence a
 narrowly scoped official Qwen4 `Stopped` -> `Loaded` startup trial needs
 before any change. Exact installed paths beyond the cited records are
 UNKNOWN until capture.
@@ -687,6 +689,25 @@ by the non-executing pass. They need a separate, separately authorized live
 phase with an owned idle boundary, a captured write set and an owner-scoped
 stop. None is authorized, demonstrated or claimed here; the prospective trial
 above remains NON-RUNNABLE.
+
+**Offline write-set tool and cleanup proposal (2026-12-14, not live).** The
+selective capture/restore helper `scripts/runtime/official_trial_writeset.py`
+with synthetic tests `scripts/checks/test_official_trial_writeset.py` now exists
+offline: 11 tests passed, exit 0, and the documented repository check exited 0
+with `failures: []`
+(`artifacts/checks/2026-12-14_official-trial-writeset-{unittest,repository-check}.log`).
+It refuses links/reparse points, outside-root and duplicate targets,
+directories, credential-looking names and an existing receipt; logs are
+metadata-only and never rewritten; restore preflights every target and backup
+hash before mutating anything. It captured nothing and performs no process or
+memory action. A proposed managed owner-scoped cleanup route (detached
+per-engine broker owning a Windows Job Object with kill-on-job-close, verified
+Stop through its own job handle only, no name/port stop or unpinned fallback) is
+recorded in
+`docs/operations/2026-12-14-official-trial-writeset-and-owner-cleanup.md`; it is
+proposal only, not implemented. Owner decision on that design and scope, an
+authorized write-set capture, and a separate live authorization remain unmet.
+The stopped-to-loaded trial stays NON-RUNNABLE.
 
 **Owner-pipe fixture boundary.**
 `scripts/checks/test_official_owner_pipe_contract.py` pins the Windows handle
