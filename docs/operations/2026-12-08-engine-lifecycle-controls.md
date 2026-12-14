@@ -548,11 +548,13 @@ tokenizer location is inferred. The exact resolved effective cwd - including any
 relative imports, DLL resolution and model-asset paths. The inventory's bounded
 repository/artifact read found no repository mirror of these inputs, and the
 installed host was not assessed (`:12`, `:129`;
-`2026-12-09_qwen4-startup-offline-inventory.log:6`, `:12`).
+`2026-12-09_qwen4-startup-offline-inventory.log:6`, `:12`). The authorized
+read-only installed pass recorded below (2026-12-14) captured these pins; the
+unknown status in this paragraph is the 2026-12-09 offline state.
 
-**Separate non-executing installed verification (not performed, not authorized
-here).** If the owner separately authorizes a read-only installed pass, it could
-establish:
+**Separate non-executing installed verification (prepared offline; performed
+2026-12-14 under owner authorization - see below).** If the owner separately
+authorizes a read-only installed pass, it could establish:
 
 - canonical paths for each officially pinned input, with ownership, containment
   and non-reparse ancestry;
@@ -577,34 +579,106 @@ only. A static DLL search mapping is expected order, not evidence of what is
 loaded; which DLLs, model members and PLE data are actually loaded needs the
 separately authorized live observation below.
 
-**Offline-prepared inspector (not run against any installed state).** The
-read-only pass now has a strict tool, `scripts/checks/inspect_official_startup.py`
-with synthetic tests `scripts/checks/test_inspect_official_startup.py`. It takes
-an explicit `--root` (and `--models-root` only when `--hash-models` is asked),
-requires a plain absolute root with every ancestor checked, selects the same
+**Authorized installed read-only inspection (2026-12-14).** The owner approved
+a single read-only, non-executing installed pass, and it was executed with
+`scripts/checks/inspect_official_startup.py` (tests
+`scripts/checks/test_inspect_official_startup.py`). The tool takes an explicit
+`--root` (and `--models-root` only when `--hash-models` is asked), requires a
+plain absolute root with every ancestor checked, selects the same
 lexicographically last `candidate-*\control\run-qwen4*.bat` the app selects,
 applies the same launch grammar (`--engine strata`, port `8083`, absolute
 `python.exe` and `serve\server.py` under the root, exactly one `--config`),
 and reports exact SHA-256 and size for the launcher, bound configuration,
 interpreter and serve entrypoint. It reports the initial and effective working
-directory (including each `cd /d` target) and refuses any redirect that is
+directory (including each `cd /d` target) and refuses every redirect that is
 outside the plain owned root or not a plain directory, not merely the final
-one. Configuration output is allow-listed to `model_name`, `max_ctx` and other
-key names only; the model asset path and name are reported intentionally, while
-free-form values, environment, credentials and log text are never read or
-printed. It performs no import, launch, install or network action, and model
-hashing is opt-in because the assets are large.
-Tests: 9 synthetic cases (plain fixture with exact hashes, opt-in model hash,
-wrong port, batch metacharacters, a final redirect outside the root, an
-outside redirect followed by an inside one, the cross-candidate interpreter
-shape with `candidate-0.1.52` Python and `candidate-0.1.75.2` launcher/config,
-relative root, malformed configuration, missing interpreter) - 9 passed,
-exit 0; the static repository check exited 0 with `failures: []`
+one. Configuration output is allow-listed to `model_name`, `max_ctx` and the
+reviewed fields (`cwd`, `log`, `tokenizer`, `qwen4_mtp`, `qwen4_mtp_mode`,
+`lib_dirs`, `drafting`, `effort`, `thinking`, `backend`, `arch`,
+`open_browser`, `shape_title`, `state_epoch`); other keys report names only.
+Free-form configuration values, environment and credentials are never printed,
+and log text is never read. Model assets and tokenizer contents are hashed
+only when `--hash-models` is passed with an absolute `--models-root`; a
+tokenizer directory must be plain and contained in the owned or models root.
+The optional `--component-root` pass hashes bounded plain top-level files and
+`rocm\bin` DLLs and only counts other directories, refusing links or reparse
+points; it makes no import, dependency-graph or loaded-set claim. The tool
+performs no import, launch, install or network action.
+Tests: 13 synthetic cases (plain fixture with exact hashes, opt-in model hash,
+tokenizer directory hashing and containment refusal, component-root
+fingerprint and missing-root refusal, strict integer `--max-ctx`, declared
+`cwd` mismatch, wrong port, batch metacharacters, a final redirect outside the
+root, an outside redirect followed by an inside one, the cross-candidate
+interpreter shape with `candidate-0.1.52` Python and `candidate-0.1.75.2`
+launcher/config, relative root, malformed configuration, missing interpreter)
+- 13 passed, exit 0; the static repository check exited 0 with `failures: []`
 (`artifacts/checks/2026-12-14_official-startup-inspector-unittest.log` and
-`...-repository-check.log`). It has **not** been run against installed paths:
-owner authorization for that target machine is still required, and the
-recorded environment was not inspected. Independent review of this tool is
-pending.
+`...-repository-check.log`). The final installed pass ran:
+
+    python -B scripts/checks/inspect_official_startup.py --root D:\Codex\strata
+        --models-root F:\Strata-data --hash-models
+        --component-root %LOCALAPPDATA%\Strata\components\shapes\q4_lite\engine\0.1.75.1-windows-x86_64-hip-rdna3
+
+and exited 0 (`inspected`). The ignored raw receipt is
+`artifacts/checks/2026-12-14_official-startup-installed-inspection-final.log`;
+the durable allow-listed pin record is
+`docs/operations/2026-12-14-official-startup-installed-pins.json`.
+
+Exact pins captured (SHA-256, bytes): launcher
+`run-qwen4-35b-a3b-compact.bat` `dba187fe8febc1df3e055f9c295d9598a13b2ed1e177f061a0430067d0507575`
+(371); bound config `strata-qwen4-35b-a3b-compact.json`
+`fae3a8ef670b9173864cb6891e3f29c474da84e89d3c690bebb7b5b61e663d7b`
+(1,387); interpreter `candidate-0.1.52\control\python\python.exe`
+`5d4228a6447fbd60653132ca692fbcf1da95c8229b05ad50176f5046b2401e90`
+(91,648); serve `candidate-0.1.75.2\control\serve\server.py`
+`3559e37576da8673cf409883c93104aff7f7448d03d005bec919cb1482bc6474`
+(683,865); model `Qwen4-35B-A3B-Compact.strata`
+`57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829`
+(11,489,329,152); PLE `Qwen4-35B-A3B-PLE-Q4.gguf`
+`2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60`
+(11,520,226,288); vision `Qwen4-35B-A3B-Vision.strata`
+`950cf1924f70cc7022d77a8608e2530441c877c4668095571392ded39f2005b0`
+(893,190,144); MTP `Qwen4-35B-A3B-MTP.strata`
+`a88c15d27b271bb379ff03755c49bea761d5c17ec55ddb0b3ef36e1a3eebcbc2`
+(375,226,368); tokenizer directory
+`D:\Codex\strata\strata-native\packs\qwen4-35b-a3b-compact\tokenizer`
+(5 files, 10,088,624 bytes total, composite
+`84afa2fa8932c18a065188e29d02d5b97cbf47118973477ae5560aa4fe4f9f53`);
+installed engine component
+`%LOCALAPPDATA%\Strata\components\shapes\q4_lite\engine\0.1.75.1-windows-x86_64-hip-rdna3`
+(27 hashed files, composite
+`99a0dd28a6508ff4dac019517151549bf4a2305655afda3323152cecc01d2e5c`),
+including `strata.exe` `2a8be838f8e559769fea15337963f6cd1fbdb6ed126e4c57bbcce5d81e85352f`
+(119,545,344), `strata-q4-lite.exe`
+`f277b7f5b0ac2ccb3ad51ec9b97e2e5a753baffa31b2b1b970d8b0a31cc263fd`
+(54,568,960), `engine-component.json`
+`6e9bf49c3f90f23b93c9516a161f6f835e103d9784a6dee812e925ed425652d0`
+(250,419) and `BUILD.json`
+`c26b49529eeb4505bbb2fab0476ae7bd2271e94846b6d700e9885b4ccee5ae9d`
+(1,936); other component directories are counted only (`licenses` 6/52,676;
+`tuning` 2/2,056; `rocm` 1,035 files, 347,560,703 bytes overall, with its
+`rocm\bin` DLLs included among the 27 hashed files). The two composite digests
+are curator-computed as the SHA-256 of the sorted LF-terminated
+`name sha256 size` rows (or `path sha256 size` for the component) from the
+final log; the tool itself does not emit them. Initial and
+effective working directory both resolve to the plain owned
+`D:\Codex\strata\candidate-0.1.75.2\control`; the BAT has one `cd /d` to that
+same directory, and the config `cwd` matches it. Allow-listed config fields:
+`model_name` `qwen4-35b-a3b-compact`, `max_ctx` 131072, `arch`
+`qwen4exp_q4_lite`, `backend` `hip`, `drafting` `off`, `effort` `high`,
+`thinking` `on`, `qwen4_mtp_mode` `auto`, `open_browser` false, `state_epoch`
+1, `lib_dirs` empty, plus the paths above; other keys present are only
+`args_written` and `ui_thinking_written` (names only). Log metadata: path
+`D:\Codex\strata\candidate-0.1.75.2\control\strata-qwen4-35b-a3b-compact.log`,
+exists true, 18,712 bytes, `content_read` false.
+
+This pass establishes presence, identity and static path expectations only.
+Nothing was spawned or imported; loaded DLLs, model/PLE members, listener
+ownership and the actual 8083 state are not observed. Independent review
+returned a scoped ACCEPT (Muse Ember 1.1 Free) with non-blocking suggestions
+only; it covers this read-only tool and pin record, not live, cleanup or
+rollback acceptance. The live trial remains NON-RUNNABLE and needs its own
+distinct authorization.
 
 **Dynamic proof needs a distinct authorization.** Actual loaded members, the
 fate of the owning process and its children, the exact 8083 listener owner,

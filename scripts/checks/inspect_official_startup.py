@@ -9,7 +9,12 @@ request text, and never echoes free-form arguments, environment or credentials.
 Usage (run only with explicit owner authorization for the target machine):
 
     python -B scripts/checks/inspect_official_startup.py --root <owned-root>
-        [--models-root <dir>] [--hash-models]
+        [--models-root <dir>] [--hash-models] [--component-root <dir>]
+
+Model and tokenizer contents are hashed only when --hash-models is passed with
+an absolute --models-root. --component-root fingerprints the installed engine
+component directory (top-level files and rocm\\bin DLLs; other directories are
+counted only).
 
 Exit codes: 0 inspected, 1 a required input is unresolved, 2 refused
 (unsafe or invalid input). Output is one JSON object on stdout.
@@ -253,20 +258,139 @@ def parse_config(path: Path) -> dict:
         ctx_index = args.index("--max-ctx")
         if ctx_index + 1 >= len(args):
             raise Refused("configuration --max-ctx has no value")
-        try:
-            max_ctx = int(args[ctx_index + 1])
-        except ValueError as error:
-            raise Refused("configuration --max-ctx is not an integer") from error
-    known = {"exe", "port", "model_name", "args"}
+        if not re.fullmatch(r"[0-9]+", args[ctx_index + 1]):
+            raise Refused("configuration --max-ctx is not a plain integer")
+        max_ctx = int(args[ctx_index + 1])
+    assets = {}
+    for option in ("--model", "--ple-gguf", "--vision"):
+        if option in args:
+            position = args.index(option)
+            if position + 1 < len(args) and args[position + 1]:
+                assets[option] = args[position + 1]
+    reviewed = {
+        "cwd": str,
+        "log": str,
+        "tokenizer": str,
+        "lib_dirs": list,
+        "drafting": str,
+        "effort": str,
+        "thinking": str,
+        "backend": str,
+        "arch": str,
+        "qwen4_mtp": str,
+        "qwen4_mtp_mode": str,
+        "open_browser": bool,
+        "shape_title": str,
+        "state_epoch": int,
+    }
+    fields = {}
+    for key, kind in reviewed.items():
+        if key not in data:
+            continue
+        value = data[key]
+        if kind is int:
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise Refused(f"configuration {key} is not an integer")
+        elif kind is bool:
+            if not isinstance(value, bool):
+                raise Refused(f"configuration {key} is not a boolean")
+        elif kind is str:
+            if not isinstance(value, str):
+                raise Refused(f"configuration {key} is not a string")
+        else:
+            if not isinstance(value, list) or not all(
+                isinstance(item, str) for item in value
+            ):
+                raise Refused(f"configuration {key} is not a string list")
+        fields[key] = value
+    known = {"exe", "port", "model_name", "args"} | set(reviewed)
     return {
         "model_name": model_name,
         "model": model,
         "max_ctx": max_ctx,
+        "assets": assets,
+        "fields": fields,
         "other_key_names": sorted(str(key) for key in data if key not in known),
     }
 
 
-def inspect(root: Path, models_root: Path | None, hash_models: bool) -> dict:
+def component_report(component_root: Path | None) -> dict | None:
+    if component_root is None:
+        return None
+    if not component_root.is_absolute() or not component_root.is_dir():
+        raise Refused("component root must be an absolute existing directory")
+    if not plain_ancestry(component_root):
+        raise Refused("component root or an ancestor is not plain")
+
+    def walk(path: Path, budget: list[int]) -> tuple[int, int]:
+        count = 0
+        size = 0
+        for entry in sorted(path.iterdir(), key=lambda item: item.name):
+            budget[0] -= 1
+            if budget[0] < 0:
+                raise Refused("component directory is too large to count")
+            try:
+                info = os.lstat(entry)
+            except OSError as error:
+                raise Refused(
+                    "component directory entry cannot be inspected"
+                ) from error
+            if (
+                stat.S_ISLNK(info.st_mode)
+                or getattr(info, "st_file_attributes", 0) & 0x400
+            ):
+                raise Refused("component directory contains a link or reparse point")
+            if stat.S_ISDIR(info.st_mode):
+                nested_count, nested_size = walk(entry, budget)
+                count += nested_count
+                size += nested_size
+            elif stat.S_ISREG(info.st_mode):
+                count += 1
+                size += info.st_size
+        return count, size
+
+    hashed = []
+    aggregate = {}
+    for item in sorted(component_root.iterdir(), key=lambda entry: entry.name):
+        info = os.lstat(item)
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+            raise Refused("component root contains a link or reparse point")
+        if stat.S_ISREG(info.st_mode):
+            if not plain_file(item) or info.st_size > 512 * 2**20:
+                raise Refused("component top-level file is not a bounded plain file")
+            hashed.append(
+                {"path": item.name, "size": info.st_size, "sha256": sha256(item)}
+            )
+        elif stat.S_ISDIR(info.st_mode):
+            count, size = walk(item, [8192])
+            aggregate[item.name] = {"files": count, "total_size": size}
+    rocm_bin = component_root / "rocm" / "bin"
+    if rocm_bin.is_dir() and plain_ancestry(rocm_bin):
+        for item in sorted(rocm_bin.iterdir()):
+            if item.is_file() and item.suffix.lower() == ".dll":
+                if not plain_file(item) or item.stat().st_size > 512 * 2**20:
+                    raise Refused("component DLL is not a bounded plain file")
+                hashed.append(
+                    {
+                        "path": item.relative_to(component_root).as_posix(),
+                        "size": item.stat().st_size,
+                        "sha256": sha256(item),
+                    }
+                )
+    return {
+        "root": str(component_root.resolve()),
+        "hashed": hashed,
+        "directory_aggregates": aggregate,
+        "limits": "directories other than rocm\\bin are counted, not hashed; no dependency graph or loaded-set claim",
+    }
+
+
+def inspect(
+    root: Path,
+    models_root: Path | None,
+    hash_models: bool,
+    component_root: Path | None = None,
+) -> dict:
     if not root.is_absolute() or not root.is_dir():
         raise Refused("root must be an absolute existing directory")
     if not plain_ancestry(root):
@@ -342,21 +466,121 @@ def inspect(root: Path, models_root: Path | None, hash_models: bool) -> dict:
     record("python", parsed["python"])
     record("serve", parsed["serve"])
 
-    model = Path(settings["model"])
-    model_items = {}
-    if hash_models:
-        if models_root is None or not models_root.is_absolute():
-            raise Refused("--hash-models requires an absolute --models-root")
-        if not contained(model, models_root):
-            raise Refused("model is outside the declared models root")
-        if not plain_file(model):
-            raise Refused("model is not a plain regular file")
-        model_items[str(model)] = {
-            "size": model.stat().st_size,
-            "sha256": sha256(model),
+    if settings["fields"].get("cwd"):
+        declared_cwd = Path(settings["fields"]["cwd"])
+        if not declared_cwd.is_absolute() or not plain_ancestry(declared_cwd):
+            raise Refused("configuration cwd is not an absolute plain directory")
+        if declared_cwd.resolve() != effective.resolve():
+            raise Refused(
+                "configuration cwd differs from the effective working directory"
+            )
+    asset_items = {}
+    for option, raw in settings["assets"].items():
+        asset = Path(raw)
+        if not asset.is_absolute():
+            raise Refused(f"{option} asset path is not absolute")
+        if hash_models:
+            if models_root is None or not models_root.is_absolute():
+                raise Refused("--hash-models requires an absolute --models-root")
+            if not contained(asset, models_root):
+                raise Refused(f"{option} asset is outside the declared models root")
+            if not plain_file(asset):
+                raise Refused(f"{option} asset is not a plain regular file")
+            asset_items[str(asset)] = {
+                "option": option,
+                "size": asset.stat().st_size,
+                "sha256": sha256(asset),
+            }
+        else:
+            asset_items[str(asset)] = {
+                "option": option,
+                "size": None,
+                "sha256": None,
+                "hashed": False,
+            }
+    extra_assets = {}
+    for label in ("qwen4_mtp", "tokenizer"):
+        raw = settings["fields"].get(label)
+        if not raw or not Path(raw).is_absolute():
+            continue
+        candidate = Path(raw)
+        if label == "tokenizer" and candidate.is_dir():
+            if not plain_ancestry(candidate):
+                raise Refused("tokenizer directory is not plain")
+            in_owned = contained(candidate, root) or (
+                models_root is not None and contained(candidate, models_root)
+            )
+            if not in_owned:
+                raise Refused(
+                    "tokenizer directory is outside the owned and models roots"
+                )
+            files = sorted(item for item in candidate.rglob("*") if item.is_file())
+            if len(files) > 64:
+                raise Refused("tokenizer directory has too many files to fingerprint")
+            if hash_models:
+                rows = []
+                for item in files:
+                    if not plain_file(item) or item.stat().st_size > 64 * 2**20:
+                        raise Refused("tokenizer file is not a bounded plain file")
+                    rows.append(
+                        {
+                            "name": item.relative_to(candidate).as_posix(),
+                            "size": item.stat().st_size,
+                            "sha256": sha256(item),
+                        }
+                    )
+                extra_assets[label] = {
+                    "path": str(candidate),
+                    "kind": "directory",
+                    "hashed": True,
+                    "files": rows,
+                    "count": len(rows),
+                    "total_size": sum(row["size"] for row in rows),
+                }
+            else:
+                rows = [
+                    {
+                        "name": item.relative_to(candidate).as_posix(),
+                        "size": item.stat().st_size,
+                        "sha256": None,
+                    }
+                    for item in files
+                ]
+                extra_assets[label] = {
+                    "path": str(candidate),
+                    "kind": "directory",
+                    "hashed": False,
+                    "files": rows,
+                    "count": len(rows),
+                    "total_size": sum(row["size"] for row in rows),
+                }
+            continue
+        if (
+            hash_models
+            and models_root is not None
+            and contained(candidate, models_root)
+            and plain_file(candidate)
+        ):
+            extra_assets[label] = {
+                "path": str(candidate),
+                "size": candidate.stat().st_size,
+                "sha256": sha256(candidate),
+            }
+        else:
+            extra_assets[label] = {
+                "path": str(candidate),
+                "size": candidate.stat().st_size if candidate.exists() else None,
+                "sha256": None,
+            }
+    log_meta = None
+    if settings["fields"].get("log"):
+        log_path = Path(settings["fields"]["log"])
+        log_meta = {
+            "path": str(log_path),
+            "exists": log_path.exists(),
+            "size": log_path.stat().st_size if log_path.exists() else None,
+            "content_read": False,
         }
-    else:
-        model_items[str(model)] = {"size": None, "sha256": None, "hashed": False}
 
     return {
         "status": "inspected",
@@ -369,10 +593,14 @@ def inspect(root: Path, models_root: Path | None, hash_models: bool) -> dict:
         "configuration": {
             "model_name": settings["model_name"],
             "max_ctx": settings["max_ctx"],
+            "fields": settings["fields"],
             "other_key_names": settings["other_key_names"],
         },
         "items": items,
-        "models": model_items,
+        "assets": asset_items,
+        "extra_assets": extra_assets,
+        "log_metadata": log_meta,
+        "engine_component": component_report(component_root),
         "limits": [
             "read-only metadata and hashes; nothing launched, imported or executed",
             "static expected paths only; loaded DLLs, model members and PLE data are not observed",
@@ -390,7 +618,12 @@ def main(argv: list[str] | None = None) -> int:
         "--models-root", default=None, help="declared models root for --hash-models"
     )
     parser.add_argument(
-        "--hash-models", action="store_true", help="hash the model asset (slow)"
+        "--hash-models", action="store_true", help="hash the model assets (slow)"
+    )
+    parser.add_argument(
+        "--component-root",
+        default=None,
+        help="optional installed engine component directory to fingerprint",
     )
     arguments = parser.parse_args(argv)
     try:
@@ -398,6 +631,7 @@ def main(argv: list[str] | None = None) -> int:
             Path(arguments.root),
             Path(arguments.models_root) if arguments.models_root else None,
             arguments.hash_models,
+            Path(arguments.component_root) if arguments.component_root else None,
         )
     except Refused as error:
         print(json.dumps({"status": "refused", "reason": str(error)}, indent=1))

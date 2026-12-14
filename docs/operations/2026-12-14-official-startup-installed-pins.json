@@ -1,0 +1,297 @@
+{
+ "assets": {
+  "model": {
+   "option": "--model",
+   "path": "F:\\Strata-data\\strata\\qwen4-35b-a3b\\Qwen4-35B-A3B-Compact.strata",
+   "sha256": "57bd0ebba1813cbbc0677803fe63ea35a09bb6131273da765a8a2dde979a4829",
+   "size": 11489329152
+  },
+  "ple": {
+   "option": "--ple-gguf",
+   "path": "F:\\Strata-data\\strata\\qwen4-35b-a3b\\Qwen4-35B-A3B-PLE-Q4.gguf",
+   "sha256": "2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60",
+   "size": 11520226288
+  },
+  "vision": {
+   "option": "--vision",
+   "path": "F:\\Strata-data\\strata\\qwen4-35b-a3b\\Qwen4-35B-A3B-Vision.strata",
+   "sha256": "950cf1924f70cc7022d77a8608e2530441c877c4668095571392ded39f2005b0",
+   "size": 893190144
+  }
+ },
+ "assurances": [
+  "independent Reviewer scoped ACCEPT (Muse Ember 1.1 Free) for this read-only tool revision and pin record",
+  "no live, cleanup, rollback or loaded-set acceptance claimed"
+ ],
+ "authorization": "owner approved one read-only, non-executing installed inspection on 2026-12-14",
+ "candidate": "candidate-0.1.75.2",
+ "configuration": {
+  "path": "D:\\Codex\\strata\\candidate-0.1.75.2\\control\\strata-qwen4-35b-a3b-compact.json",
+  "sha256": "fae3a8ef670b9173864cb6891e3f29c474da84e89d3c690bebb7b5b61e663d7b",
+  "size": 1387
+ },
+ "configuration_fields": {
+  "fields": {
+   "arch": "qwen4exp_q4_lite",
+   "backend": "hip",
+   "cwd": "D:\\Codex\\strata\\candidate-0.1.75.2\\control",
+   "drafting": "off",
+   "effort": "high",
+   "lib_dirs": [],
+   "log": "D:\\Codex\\strata\\candidate-0.1.75.2\\control\\strata-qwen4-35b-a3b-compact.log",
+   "open_browser": false,
+   "qwen4_mtp": "F:\\Strata-data\\strata\\qwen4-35b-a3b\\Qwen4-35B-A3B-MTP.strata",
+   "qwen4_mtp_mode": "auto",
+   "shape_title": "Qwen Qwen4-35B-A3B",
+   "state_epoch": 1,
+   "thinking": "on",
+   "tokenizer": "D:\\Codex\\strata\\strata-native\\packs\\qwen4-35b-a3b-compact\\tokenizer"
+  },
+  "max_ctx": 131072,
+  "model_name": "qwen4-35b-a3b-compact",
+  "other_key_names": [
+   "args_written",
+   "ui_thinking_written"
+  ]
+ },
+ "date": "2026-12-14",
+ "effective_working_directory": "D:\\Codex\\strata\\candidate-0.1.75.2\\control",
+ "engine_component": {
+  "composite_algorithm": "sha256 of sorted LF-terminated rows: path sha256 size",
+  "composite_sha256": "99a0dd28a6508ff4dac019517151549bf4a2305655afda3323152cecc01d2e5c",
+  "directory_aggregates": {
+   "licenses": {
+    "files": 6,
+    "total_size": 52676
+   },
+   "rocm": {
+    "files": 1035,
+    "total_size": 347560703
+   },
+   "tuning": {
+    "files": 2,
+    "total_size": 2056
+   }
+  },
+  "hashed": [
+   {
+    "path": "BUILD.json",
+    "sha256": "c26b49529eeb4505bbb2fab0476ae7bd2271e94846b6d700e9885b4ccee5ae9d",
+    "size": 1936
+   },
+   {
+    "path": "amd_comgr.dll",
+    "sha256": "0dd4e51ff6c32354b859ce8d91bd056eeb6cf4b42bc42fa6e7728ab5637cc954",
+    "size": 124121600
+   },
+   {
+    "path": "amdhip64_7.dll",
+    "sha256": "344386dd39b2bba7060d62720054b9375401f23f2bcd29d730dd8d43019683cd",
+    "size": 16399360
+   },
+   {
+    "path": "engine-component.json",
+    "sha256": "6e9bf49c3f90f23b93c9516a161f6f835e103d9784a6dee812e925ed425652d0",
+    "size": 250419
+   },
+   {
+    "path": "msvcp140.dll",
+    "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+    "size": 557728
+   },
+   {
+    "path": "msvcp140_atomic_wait.dll",
+    "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479",
+    "size": 50304
+   },
+   {
+    "path": "rocm_kpack.dll",
+    "sha256": "2e9734ffe6f6eefe1ff660a55dc85fffbcd2d66f794fce4878c6d95a55787b48",
+    "size": 181248
+   },
+   {
+    "path": "strata-device.exe",
+    "sha256": "a27a0fac0e03fa8ea924a3141616642fb3bc4c625b01dc4b7ad39a15754865d5",
+    "size": 110080
+   },
+   {
+    "path": "strata-q4-lite.exe",
+    "sha256": "f277b7f5b0ac2ccb3ad51ec9b97e2e5a753baffa31b2b1b970d8b0a31cc263fd",
+    "size": 54568960
+   },
+   {
+    "path": "strata-vision-hip.exe",
+    "sha256": "1e1873dfee50d03204c9289f474c7f8dae6910eef078fbc6e668b3ba4d657adb",
+    "size": 1219072
+   },
+   {
+    "path": "strata-vision.exe",
+    "sha256": "b9bd8d281aad88a36bfc516bee088eddcf303856c40fc9adf5cd480f2c8d95c1",
+    "size": 622592
+   },
+   {
+    "path": "strata.exe",
+    "sha256": "2a8be838f8e559769fea15337963f6cd1fbdb6ed126e4c57bbcce5d81e85352f",
+    "size": 119545344
+   },
+   {
+    "path": "vcruntime140.dll",
+    "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+    "size": 124544
+   },
+   {
+    "path": "vcruntime140_1.dll",
+    "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+    "size": 49792
+   },
+   {
+    "path": "rocm/bin/amd_comgr.dll",
+    "sha256": "0dd4e51ff6c32354b859ce8d91bd056eeb6cf4b42bc42fa6e7728ab5637cc954",
+    "size": 124121600
+   },
+   {
+    "path": "rocm/bin/amdhip64_7.dll",
+    "sha256": "344386dd39b2bba7060d62720054b9375401f23f2bcd29d730dd8d43019683cd",
+    "size": 16399360
+   },
+   {
+    "path": "rocm/bin/hipblas.dll",
+    "sha256": "1c51904da5e29f1a7747ebf9704ed45694126cbc5f9f401fa1f106341ee12a7d",
+    "size": 809472
+   },
+   {
+    "path": "rocm/bin/libhipblaslt.dll",
+    "sha256": "4ecfc8e9407f89f9434b11533338738c42180eda4ee9478922d6c8c6ceb76795",
+    "size": 2490880
+   },
+   {
+    "path": "rocm/bin/libtensilelite-host.dll",
+    "sha256": "42f7cc0dae9db45664e54f988349744e4aa204f96e2833a6e540b3d3c839bf24",
+    "size": 4263424
+   },
+   {
+    "path": "rocm/bin/msvcp140.dll",
+    "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+    "size": 557728
+   },
+   {
+    "path": "rocm/bin/msvcp140_atomic_wait.dll",
+    "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479",
+    "size": 50304
+   },
+   {
+    "path": "rocm/bin/origami.dll",
+    "sha256": "11d1cf82a4983bb4f0114e797d5a8b7b2fb9ea9d84bd47dffbac5c214d528a1a",
+    "size": 375296
+   },
+   {
+    "path": "rocm/bin/rocblas.dll",
+    "sha256": "36d8d37d422ca4259b3ee8a4f41ed16bc845a8fdf656c45f1cdd31dc3744106c",
+    "size": 21071872
+   },
+   {
+    "path": "rocm/bin/rocm_kpack.dll",
+    "sha256": "2e9734ffe6f6eefe1ff660a55dc85fffbcd2d66f794fce4878c6d95a55787b48",
+    "size": 181248
+   },
+   {
+    "path": "rocm/bin/rocsolver.dll",
+    "sha256": "e610462b06f9bd0cbb93f9dbe07763f970026fe15426ef8a0cd8eefb284d614b",
+    "size": 26807296
+   },
+   {
+    "path": "rocm/bin/vcruntime140.dll",
+    "sha256": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+    "size": 124544
+   },
+   {
+    "path": "rocm/bin/vcruntime140_1.dll",
+    "sha256": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+    "size": 49792
+   }
+  ],
+  "hashed_count": 27,
+  "limits": "directories other than rocm\\bin are counted, not hashed; no dependency graph or loaded-set claim",
+  "root": "%LOCALAPPDATA%\\Strata\\components\\shapes\\q4_lite\\engine\\0.1.75.1-windows-x86_64-hip-rdna3"
+ },
+ "initial_working_directory": "D:\\Codex\\strata\\candidate-0.1.75.2\\control",
+ "launcher": {
+  "path": "D:\\Codex\\strata\\candidate-0.1.75.2\\control\\run-qwen4-35b-a3b-compact.bat",
+  "sha256": "dba187fe8febc1df3e055f9c295d9598a13b2ed1e177f061a0430067d0507575",
+  "size": 371
+ },
+ "local_evidence_log": "artifacts/checks/2026-12-14_official-startup-installed-inspection-final.log",
+ "log_metadata": {
+  "content_read": false,
+  "exists": true,
+  "path": "D:\\Codex\\strata\\candidate-0.1.75.2\\control\\strata-qwen4-35b-a3b-compact.log",
+  "size": 18712
+ },
+ "models_root": "F:\\Strata-data",
+ "mtp": {
+  "path": "F:\\Strata-data\\strata\\qwen4-35b-a3b\\Qwen4-35B-A3B-MTP.strata",
+  "sha256": "a88c15d27b271bb379ff03755c49bea761d5c17ec55ddb0b3ef36e1a3eebcbc2",
+  "size": 375226368
+ },
+ "python": {
+  "path": "D:\\Codex\\strata\\candidate-0.1.52\\control\\python\\python.exe",
+  "sha256": "5d4228a6447fbd60653132ca692fbcf1da95c8229b05ad50176f5046b2401e90",
+  "size": 91648
+ },
+ "redirects": [
+  {
+   "contained_in_root": true,
+   "path": "D:\\Codex\\strata\\candidate-0.1.75.2\\control",
+   "plain": true
+  }
+ ],
+ "root": "D:\\Codex\\strata",
+ "run_status": "inspected (exit 0)",
+ "scope_notes": [
+  "read-only metadata and SHA-256 only; nothing launched, imported, installed or executed",
+  "no network, no environment dump, no credentials, no log or request text read",
+  "allow-listed configuration fields and paths only; free-form values omitted",
+  "static expected paths only: no loaded DLL, loaded model member, PLE data, process identity or listener ownership claim"
+ ],
+ "serve": {
+  "path": "D:\\Codex\\strata\\candidate-0.1.75.2\\control\\serve\\server.py",
+  "sha256": "3559e37576da8673cf409883c93104aff7f7448d03d005bec919cb1482bc6474",
+  "size": 683865
+ },
+ "tokenizer": {
+  "composite_algorithm": "sha256 of sorted LF-terminated rows: name sha256 size",
+  "composite_sha256": "84afa2fa8932c18a065188e29d02d5b97cbf47118973477ae5560aa4fe4f9f53",
+  "count": 5,
+  "files": [
+   {
+    "name": "chat_template.jinja",
+    "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+    "size": 11670
+   },
+   {
+    "name": "merges.txt",
+    "sha256": "080cf95432173729d160346b7882bd2a644b07f7a3813a3eb73f4e66787bfde9",
+    "size": 3600844
+   },
+   {
+    "name": "token_type.json",
+    "sha256": "24739ef50021e09da75d23163a5e8f2a64559644d1d0754357adb1a810155e31",
+    "size": 744231
+   },
+   {
+    "name": "tokenizer.json",
+    "sha256": "434aa7a00aad5203229b18107eca86b70d42c2afd29efa302d9f43a25cc9638c",
+    "size": 463
+   },
+   {
+    "name": "vocab.json",
+    "sha256": "b90cc35ccd13a6a76e0604fb9c4f8deb7fd561a4160287dc05e14ef49920b65a",
+    "size": 5731416
+   }
+  ],
+  "kind": "directory",
+  "path": "D:\\Codex\\strata\\strata-native\\packs\\qwen4-35b-a3b-compact\\tokenizer",
+  "total_size": 10088624
+ },
+ "tool": "scripts/checks/inspect_official_startup.py"
+}

@@ -33,16 +33,53 @@ def build_root(
     python.write_bytes(b"MZ-test-python")
     serve.write_text("print('placeholder')\n", encoding="utf-8")
     config = candidate / "strata-qwen4-test.json"
-    model = base / "models" / "model.strata"
-    model.parent.mkdir()
-    model.write_bytes(b"model-bytes")
+    models = base / "models"
+    models.mkdir()
+    model = models / "model.strata"
+    ple = models / "ple.gguf"
+    vision = models / "vision.strata"
+    mtp = models / "mtp.strata"
+    tokenizer = models / "tokenizer"
+    tokenizer.mkdir()
+    for path, data in (
+        (model, b"model-bytes"),
+        (ple, b"ple-bytes"),
+        (vision, b"vision-bytes"),
+        (mtp, b"mtp-bytes"),
+        (tokenizer / "tokenizer.json", b"tokenizer-bytes"),
+        (tokenizer / "vocab.json", b"vocab-bytes"),
+    ):
+        path.write_bytes(data)
     config.write_text(
         json.dumps(
             {
                 "exe": inspector.CONFIG_EXE,
                 "port": port,
                 "model_name": "qwen4-test",
-                "args": ["--model", str(model), "--max-ctx", "131072"],
+                "args": [
+                    "--model",
+                    str(model),
+                    "--ple-gguf",
+                    str(ple),
+                    "--max-ctx",
+                    "131072",
+                    "--vision",
+                    str(vision),
+                ],
+                "cwd": str(candidate),
+                "tokenizer": str(tokenizer),
+                "qwen4_mtp": str(mtp),
+                "qwen4_mtp_mode": "auto",
+                "effort": "high",
+                "thinking": "on",
+                "backend": "hip",
+                "arch": "qwen4exp_q4_lite",
+                "drafting": "off",
+                "open_browser": False,
+                "shape_title": "Qwen4 test",
+                "state_epoch": 1,
+                "log": str(base / "logs" / "engine.log"),
+                "lib_dirs": [],
                 "kv": "int8",
                 "secret_token": "SHOULD_NOT_LEAK",
             }
@@ -99,7 +136,17 @@ class InspectorTests(unittest.TestCase):
             self.assertEqual(report["configuration"]["max_ctx"], 131072)
             self.assertIn("kv", report["configuration"]["other_key_names"])
             self.assertNotIn("SHOULD_NOT_LEAK", json.dumps(report))
-            self.assertIsNone(report["models"][str(model)]["sha256"])
+            self.assertIsNone(report["assets"][str(model)]["sha256"])
+            self.assertFalse(report["extra_assets"]["tokenizer"]["hashed"])
+            self.assertEqual(report["extra_assets"]["tokenizer"]["count"], 2)
+            self.assertTrue(
+                all(
+                    row["sha256"] is None
+                    for row in report["extra_assets"]["tokenizer"]["files"]
+                )
+            )
+            self.assertFalse(report["log_metadata"]["content_read"])
+            self.assertFalse(report["log_metadata"]["exists"])
 
     def test_hashes_model_only_with_declared_models_root(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -119,8 +166,100 @@ class InspectorTests(unittest.TestCase):
             )
             self.assertEqual(code, 0, report)
             self.assertEqual(
-                report["models"][str(model)]["sha256"], inspector.sha256(model)
+                report["assets"][str(model)]["sha256"], inspector.sha256(model)
             )
+            self.assertTrue(report["extra_assets"]["tokenizer"]["hashed"])
+            by_name = {
+                row["name"]: row for row in report["extra_assets"]["tokenizer"]["files"]
+            }
+            self.assertEqual(
+                by_name["tokenizer.json"]["sha256"],
+                inspector.sha256(base / "models" / "tokenizer" / "tokenizer.json"),
+            )
+            self.assertEqual(
+                by_name["vocab.json"]["sha256"],
+                inspector.sha256(base / "models" / "tokenizer" / "vocab.json"),
+            )
+            self.assertEqual(
+                report["extra_assets"]["qwen4_mtp"]["sha256"],
+                inspector.sha256(base / "models" / "mtp.strata"),
+            )
+
+    def test_component_root_fingerprints_top_files_and_rocm_dlls(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            build_root(base)
+            component = base / "component"
+            (component / "rocm" / "bin").mkdir(parents=True)
+            (component / "nested").mkdir()
+            (component / "strata.exe").write_bytes(b"exe-bytes")
+            (component / "BUILD.json").write_bytes(b"{}")
+            (component / "rocm" / "bin" / "hip.dll").write_bytes(b"dll-bytes")
+            (component / "nested" / "data.txt").write_bytes(b"data")
+            code, report = run(
+                ["--root", str(base), "--component-root", str(component)]
+            )
+            self.assertEqual(code, 0, report)
+            hashes = {
+                row["path"]: row["sha256"]
+                for row in report["engine_component"]["hashed"]
+            }
+            self.assertEqual(
+                hashes["strata.exe"], inspector.sha256(component / "strata.exe")
+            )
+            self.assertEqual(
+                hashes["rocm/bin/hip.dll"],
+                inspector.sha256(component / "rocm" / "bin" / "hip.dll"),
+            )
+            self.assertIn("strata.exe", hashes)
+            self.assertIn("BUILD.json", hashes)
+            self.assertEqual(
+                report["engine_component"]["directory_aggregates"]["nested"],
+                {"files": 1, "total_size": 4},
+            )
+            code, report = run(
+                ["--root", str(base), "--component-root", str(component / "missing")]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(report["status"], "refused")
+
+    def test_refuses_tokenizer_directory_outside_roots(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp) / "root"
+            base.mkdir()
+            outside = Path(temp) / "outside-tokenizer"
+            outside.mkdir()
+            (outside / "tokenizer.json").write_bytes(b"x")
+            _, _, config, _, _, _ = build_root(base)
+            data = json.loads(config.read_text(encoding="utf-8"))
+            data["tokenizer"] = str(outside)
+            config.write_text(json.dumps(data), encoding="utf-8")
+            code, report = run(["--root", str(base)])
+            self.assertEqual(code, 2)
+            self.assertIn("tokenizer directory", report["reason"])
+
+    def test_refuses_declared_cwd_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            _, _, config, _, _, _ = build_root(base)
+            data = json.loads(config.read_text(encoding="utf-8"))
+            data["cwd"] = str(base)
+            config.write_text(json.dumps(data), encoding="utf-8")
+            code, report = run(["--root", str(base)])
+            self.assertEqual(code, 2)
+            self.assertIn("cwd", report["reason"])
+
+    def test_refuses_non_digit_max_ctx(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            _, _, config, _, _, _ = build_root(base)
+            data = json.loads(config.read_text(encoding="utf-8"))
+            args = data["args"]
+            args[args.index("--max-ctx") + 1] = "13_1072"
+            config.write_text(json.dumps(data), encoding="utf-8")
+            code, report = run(["--root", str(base)])
+            self.assertEqual(code, 2)
+            self.assertIn("max-ctx", report["reason"])
 
     def test_refuses_wrong_port_and_metacharacters(self):
         with tempfile.TemporaryDirectory() as temp:
